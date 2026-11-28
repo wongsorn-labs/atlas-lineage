@@ -17,9 +17,18 @@ function hashString(value: string): number {
   return Math.abs(hash);
 }
 
+const THAI_LETTERS = /[\u0E00-\u0E7F]/;
+const THAI_CONSONANT = /[\u0E01-\u0E2E]/;
+
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
+  // Thai names often start with a leading vowel (เ แ โ ใ ไ) that is written first but
+  // is not the sound people hear first, so use the first consonant as the single initial.
+  if (THAI_LETTERS.test(parts[0])) {
+    const consonant = parts[0].match(THAI_CONSONANT)?.[0];
+    if (consonant) return consonant;
+  }
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
