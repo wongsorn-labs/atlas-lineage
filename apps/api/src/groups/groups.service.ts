@@ -5,10 +5,11 @@ import {
   renameGroup,
   setGroupSortOrder,
   mergeGroups,
+  reorderGroups,
   countPeriodsInGroup,
   deleteGroup,
 } from '@wongsorn-labs/atlas-lineage-db';
-import { groupKey, UpdateGroupSchema } from '@wongsorn-labs/atlas-lineage-shared';
+import { groupKey, ReorderGroupsSchema, UpdateGroupSchema } from '@wongsorn-labs/atlas-lineage-shared';
 import { BadRequestException } from '@nestjs/common';
 
 @Injectable()
@@ -45,6 +46,20 @@ export class GroupsService {
       return { merged: false, group: moved };
     }
     return { merged: false, group: current };
+  }
+
+  /** Saves the whole lane order in one call. The ids must be exactly this tree's groups. */
+  async reorder(treeId: number, body: unknown) {
+    const parsed = ReorderGroupsSchema.safeParse(body);
+    if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]?.message ?? 'Invalid order');
+    const ids = parsed.data.groupIds;
+    const existing = await findGroups(treeId);
+    const existingIds = new Set(existing.map((g) => g.id));
+    if (ids.length !== existingIds.size || ids.some((id) => !existingIds.has(id))) {
+      throw new BadRequestException('The order must list every group of this tree exactly once');
+    }
+    await reorderGroups(treeId, ids);
+    return findGroups(treeId);
   }
 
   async remove(id: number, treeId: number) {

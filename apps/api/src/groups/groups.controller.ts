@@ -16,6 +16,13 @@ export class GroupsController {
     return this.service.findAll(treeId);
   }
 
+  // Declared before ':id' so "order" is not read as a group id.
+  @Patch('order')
+  @RequireRoles('editor')
+  reorder(@Query('treeId', ParseIntPipe) treeId: number, @Body() body: unknown) {
+    return this.service.reorder(treeId, body);
+  }
+
   @Patch(':id')
   @RequireRoles('editor')
   update(
