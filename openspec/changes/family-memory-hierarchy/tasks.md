@@ -12,4 +12,4 @@
 - [ ] Not done: friend and school groups as timelines
 - [ ] Not done: migration of existing production data (requires explicit approval and a backup first)
 - [ ] Not done: enforce `tree_members` roles (issue #9); owner check currently uses the tree role from membership
-- [ ] Not done: i18n strings for new UI are in code defaults, not in `locales/*.json`
+- [x] i18n: every string is in both `en.json` and `th.json`; no default text passed to `t()`
