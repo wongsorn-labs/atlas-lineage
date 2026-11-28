@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { useHierarchy } from '../hooks/useHierarchy';
 import { Avatar } from './ui/avatar';
@@ -11,14 +12,14 @@ interface HierarchyViewProps {
 }
 
 /** Generations are relative to the centre person: negative = older, positive = younger. */
-function generationTitle(generation: number, t: (key: string, fallback: string) => string): string {
+function generationTitle(generation: number, t: TFunction): string {
   switch (generation) {
-    case -2: return t('hierarchy.genGrand', 'ปู่ย่าตายาย');
-    case -1: return t('hierarchy.genParents', 'พ่อแม่');
-    case 0: return t('hierarchy.genSame', 'รุ่นเดียวกัน');
-    case 1: return t('hierarchy.genChildren', 'ลูก');
-    case 2: return t('hierarchy.genGrandchildren', 'หลาน');
-    default: return generation < 0 ? t('hierarchy.genOlder', 'รุ่นก่อน') : t('hierarchy.genYounger', 'รุ่นหลัง');
+    case -2: return t('hierarchy.genGrand');
+    case -1: return t('hierarchy.genParents');
+    case 0: return t('hierarchy.genSame');
+    case 1: return t('hierarchy.genChildren');
+    case 2: return t('hierarchy.genGrandchildren');
+    default: return generation < 0 ? t('hierarchy.genOlder') : t('hierarchy.genYounger');
   }
 }
 
@@ -28,7 +29,6 @@ function generationTitle(generation: number, t: (key: string, fallback: string) 
  */
 export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyViewProps) {
   const { t } = useTranslation();
-  const tr = (key: string, fallback: string) => t(key, fallback);
   const [chosen, setChosen] = useState<number | null>(null);
   const rootId = chosen ?? persons[0]?.id ?? null;
   const { data: nodes = [], isLoading, isError, refetch } = useHierarchy(treeId, rootId);
@@ -42,7 +42,7 @@ export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyView
       <div className="mx-auto max-w-lg space-y-5">
         <header className="space-y-2">
           <label htmlFor="hierarchy-root" className="block text-sm font-medium text-(--text-primary)">
-            {tr('hierarchy.centre', 'ศูนย์กลางของผัง')}
+            {t('hierarchy.centre')}
           </label>
           <select
             id="hierarchy-root"
@@ -56,12 +56,12 @@ export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyView
             ))}
           </select>
           <p className="text-xs text-(--text-muted)">
-            {tr('hierarchy.hint', 'แตะที่คนใดก็ได้เพื่อดูผังจากคนนั้น')}
+            {t('hierarchy.hint')}
           </p>
         </header>
 
         {persons.length === 0 && (
-          <p className="text-sm text-(--text-muted)">{tr('hierarchy.empty', 'ยังไม่มีคนในกลุ่ม เพิ่มคนแรกจากปุ่ม + ได้เลย')}</p>
+          <p className="text-sm text-(--text-muted)">{t('hierarchy.empty')}</p>
         )}
 
         {isLoading && <p role="status" className="text-sm text-(--text-muted)">{t('app.loading')}</p>}
@@ -78,7 +78,7 @@ export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyView
         {orderedGenerations.map((g) => (
           <section key={g} aria-labelledby={`gen-${g}`} className="space-y-2">
             <h2 id={`gen-${g}`} className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
-              {generationTitle(g, tr)}
+              {generationTitle(g, t)}
               <span className="h-px flex-1 border-t border-dashed border-(--border)" aria-hidden="true" />
             </h2>
             <ul className="space-y-2">

@@ -126,7 +126,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
             type="button"
             className="flex size-10 items-center justify-center rounded-full"
             onClick={() => setMenuOpen(true)}
-            aria-label={t('sidebar.menu', { defaultValue: 'เมนู' })}
+            aria-label={t('sidebar.menu')}
             data-testid="user-menu-button"
           >
             <Avatar name={user?.email ?? '?'} className="size-9 text-[11px]" />
@@ -170,19 +170,19 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('sidebar.menu', { defaultValue: 'เมนู' })}</DialogTitle>
+            <DialogTitle>{t('sidebar.menu')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 text-sm">
             <section className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
-                {t('sidebar.groupSection', { defaultValue: 'กลุ่ม' })}
+                {t('sidebar.groupSection')}
               </h3>
               <p className="text-(--text-secondary)">{currentTree?.name}</p>
               <TreeSwitcher />
             </section>
             <section className="space-y-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
-                {t('sidebar.accountSection', { defaultValue: 'บัญชี' })}
+                {t('sidebar.accountSection')}
               </h3>
               <FieldDefinitionsDialog treeId={currentTreeId} canEdit={currentTree?.role === 'owner'} />
               <PendingLinkRequestsDialog />

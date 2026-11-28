@@ -171,9 +171,9 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
       </div>
 
       <div className="absolute bottom-3 left-3 z-(--z-dropdown) glass-card max-w-[60%] px-3 py-2 text-xs text-(--text-secondary)" data-testid="chart-legend">
-        <p>{t('chart.legendLines', { defaultValue: 'เส้น = พ่อแม่ไปหาลูก' })}</p>
-        <p>{t('chart.legendCouple', { defaultValue: '♥ = คู่สมรสหรือคู่ชีวิต' })}</p>
-        <p>{t('chart.legendTap', { defaultValue: 'แตะคนเพื่อดูรายละเอียด' })}</p>
+        <p>{t('chart.legendLines')}</p>
+        <p>{t('chart.legendCouple')}</p>
+        <p>{t('chart.legendTap')}</p>
       </div>
 
       <div className="absolute inset-0 overflow-auto">
@@ -200,7 +200,7 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
                   />
                 )}
                 <text x={-MARGIN + 8} y={y + CARD_HEIGHT / 2 + 4} fontSize={12} fontWeight={600} className="fill-(--text-muted)">
-                  {t('chart.generation', { number: i + 1, defaultValue: `รุ่น ${i + 1}` })}
+                  {t('chart.generation', { number: i + 1 })}
                 </text>
               </g>
             ))}
@@ -264,7 +264,7 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
                     className="fill-(--bg-card) stroke-(--border)"
                     strokeWidth={1}
                   />
-                  <g aria-label={t('chart.coupleLabel', { defaultValue: 'คู่สมรสหรือคู่ชีวิต' })} role="img">
+                  <g aria-label={t('chart.coupleLabel')} role="img">
                     <circle cx={seamX} cy={-8} r={10} className="fill-(--gold)" />
                     <text x={seamX} y={-4} textAnchor="middle" fontSize={11} className="fill-(--text-primary)">♥</text>
                   </g>

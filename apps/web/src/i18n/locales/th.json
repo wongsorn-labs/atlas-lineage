@@ -25,7 +25,10 @@
     "yearToAria": "กรองถึงปีเกิด",
     "peopleCount_other": "{{count}} คน",
     "filteredFrom": " (กรองจากทั้งหมด {{count}} คน)",
-    "noResults": "ไม่พบบุคคล"
+    "noResults": "ไม่พบบุคคล",
+    "accountSection": "บัญชี",
+    "groupSection": "กลุ่ม",
+    "menu": "เมนู"
   },
   "chart": {
     "mapView": "แผนที่",
@@ -33,7 +36,14 @@
     "empty": "เพิ่มบุคคลและความสัมพันธ์เพื่อดูผังตระกูล",
     "zoomIn": "ซูมเข้า",
     "zoomOut": "ซูมออก",
-    "ariaLabel": "ผังตระกูล"
+    "ariaLabel": "ผังตระกูล",
+    "coupleLabel": "คู่สมรสหรือคู่ชีวิต",
+    "generation": "รุ่น {{number}}",
+    "hierarchyView": "ลำดับชั้น",
+    "legendCouple": "♥ = คู่สมรสหรือคู่ชีวิต",
+    "legendLines": "เส้น = พ่อแม่ไปหาลูก",
+    "legendTap": "แตะคนเพื่อดูรายละเอียด",
+    "timelineView": "ไทม์ไลน์"
   },
   "person": {
     "addTitle": "เพิ่มบุคคล",
@@ -73,7 +83,9 @@
     "editAction": "แก้ไข",
     "addRelationAction": "เพิ่มความสัมพันธ์",
     "unlinkAction": "เลิกเชื่อม",
-    "deleteAction": "ลบคนนี้"
+    "deleteAction": "ลบคนนี้",
+    "nickname": "ชื่อที่เรียก",
+    "nicknamePlaceholder": "เช่น ต้น"
   },
   "relationship": {
     "addTitle": "เพิ่มความสัมพันธ์สำหรับ {{name}}",
@@ -95,7 +107,11 @@
       "sibling": "พี่น้อง",
       "spouse": "คู่สมรส",
       "partner": "คู่รัก"
-    }
+    },
+    "side": "ฝั่งของครอบครัว",
+    "sideMaternal": "ฝั่งแม่",
+    "sidePaternal": "ฝั่งพ่อ",
+    "sideUnknown": "ไม่ระบุ"
   },
   "tree": {
     "selectLabel": "เลือกต้นไม้ครอบครัว",
@@ -178,6 +194,69 @@
   },
   "saving": "กำลังบันทึก…",
   "timeline": {
-    "ongoing": "ปัจจุบัน"
+    "ongoing": "ปัจจุบัน",
+    "add": "เพิ่มช่วงเวลา",
+    "addTitle": "เพิ่มช่วงเวลาที่รู้จัก",
+    "annCancel": "ยกเลิกการย้ายกลุ่ม {{name}}",
+    "annEnd": "วางกลุ่ม {{name}} แล้ว",
+    "annOver": "{{name}} อยู่เหนือกลุ่ม {{over}}",
+    "annStart": "ยกกลุ่ม {{name}}",
+    "choosePerson": "เลือกคน",
+    "delete": "ลบ",
+    "deleteGroup": "ลบกลุ่ม",
+    "dragHandle": "ลากเพื่อย้ายกลุ่ม {{name}}",
+    "dragInstructions": "กด Space เพื่อยกกลุ่ม ใช้ลูกศรขึ้นลงเพื่อย้าย กด Space อีกครั้งเพื่อวาง หรือ Esc เพื่อยกเลิก",
+    "empty": "ยังไม่มีช่วงเวลา เพิ่มช่วงแรกจากปุ่มด้านบนได้เลย",
+    "existing": "ช่วงเวลาที่มีอยู่",
+    "from": "ปีเริ่ม",
+    "group": "กลุ่ม",
+    "groupPlaceholder": "เช่น เพื่อนสมัยประถม",
+    "hint": "แต่ละแถวคือกลุ่ม การ์ดคือช่วงปีที่รู้จักกัน",
+    "merged": "รวมกลุ่มแล้ว ช่วงเวลาทั้งหมดย้ายไปอยู่ในกลุ่มที่มีชื่อนี้",
+    "noPeriods": "ยังไม่มีช่วงเวลาในกลุ่มนี้",
+    "person": "คน",
+    "rename": "เปลี่ยนชื่อ",
+    "renameAria": "ชื่อกลุ่ม",
+    "reorderFailed": "บันทึกลำดับไม่สำเร็จ ลองอีกครั้ง",
+    "required": "เลือกคน ใส่ชื่อกลุ่ม และปีเริ่ม",
+    "save": "บันทึกช่วงเวลา",
+    "stillKnows": "ยังรู้จักกันอยู่",
+    "title": "ไทม์ไลน์ความรู้จัก",
+    "to": "ปีสิ้นสุด"
+  },
+  "fields": {
+    "add": "เพิ่มฟิลด์",
+    "category": "หมวด",
+    "delete": "ลบ",
+    "empty": "ยังไม่มีฟิลด์",
+    "label": "ชื่อฟิลด์",
+    "labelRequired": "กรอกชื่อฟิลด์",
+    "manage": "ตั้งค่าฟิลด์ของกลุ่ม",
+    "restricted": "จำกัดการเห็น",
+    "title": "ฟิลด์ของกลุ่ม",
+    "type": "ประเภท",
+    "visibility": "การมองเห็น",
+    "visibleToEditors": "เฉพาะผู้แก้ไข",
+    "visibleToMembers": "ทุกคนในกลุ่ม"
+  },
+  "hierarchy": {
+    "centre": "ศูนย์กลางของผัง",
+    "hint": "แตะที่คนใดก็ได้เพื่อดูผังจากคนนั้น",
+    "empty": "ยังไม่มีคนในกลุ่ม เพิ่มคนแรกจากปุ่ม + ได้เลย",
+    "genChildren": "ลูก",
+    "genGrand": "ปู่ย่าตายาย",
+    "genGrandchildren": "หลาน",
+    "genOlder": "รุ่นก่อน",
+    "genParents": "พ่อแม่",
+    "genSame": "รุ่นเดียวกัน",
+    "genYounger": "รุ่นหลัง"
+  },
+  "photo": {
+    "cancel": "ยกเลิก",
+    "hint": "ลากเพื่อจัดตำแหน่ง ระบบจะย่อเป็น {{size}}px",
+    "label": "รูปถ่าย",
+    "remove": "ลบรูป",
+    "use": "ใช้รูปนี้",
+    "zoom": "ซูม"
   }
 }

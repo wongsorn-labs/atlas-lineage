@@ -147,7 +147,7 @@ export default function App() {
             aria-pressed={viewMode === 'hierarchy'}
           >
             <GitBranch className="size-4.5" />
-            {t('chart.hierarchyView', 'ลำดับชั้น')}
+            {t('chart.hierarchyView')}
           </button>
           <button
             type="button"
@@ -158,7 +158,7 @@ export default function App() {
             aria-pressed={viewMode === 'timeline'}
           >
             <Clock className="size-4.5" />
-            {t('chart.timelineView', { defaultValue: 'ไทม์ไลน์' })}
+            {t('chart.timelineView')}
           </button>
         </div>
 

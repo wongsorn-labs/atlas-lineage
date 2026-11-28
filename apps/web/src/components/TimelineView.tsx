@@ -69,7 +69,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   }, [groups, periodsByGroup]);
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
   const yearsLabel = (p: KnowledgePeriod) =>
-    p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' })}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
+    p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing')}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
 
 
   const nameOfLane = (id: string | number) => lanes.find((l) => l.group.id === Number(id))?.group.name ?? '';
@@ -81,7 +81,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
     const to = ids.indexOf(Number(over.id));
     if (from === -1 || to === -1) return;
     reorder.mutate(arrayMove(ids, from, to), {
-      onError: () => setNotice(t('timeline.reorderFailed', { defaultValue: 'บันทึกลำดับไม่สำเร็จ ลองอีกครั้ง' })),
+      onError: () => setNotice(t('timeline.reorderFailed')),
     });
   };
 
@@ -90,8 +90,8 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-(--text-primary)">{t('timeline.title', { defaultValue: 'ไทม์ไลน์ความรู้จัก' })}</h2>
-            <p className="text-xs text-(--text-muted)">{t('timeline.hint', { defaultValue: 'แต่ละแถวคือกลุ่ม การ์ดคือช่วงปีที่รู้จักกัน' })}</p>
+            <h2 className="text-sm font-semibold text-(--text-primary)">{t('timeline.title')}</h2>
+            <p className="text-xs text-(--text-muted)">{t('timeline.hint')}</p>
           </div>
           {canEdit && (
             <AddPeriodDialog
@@ -114,7 +114,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
         )}
         {!isLoading && !isError && periods.length === 0 && (
           <p className="text-sm text-(--text-muted)">
-            {t('timeline.empty', { defaultValue: 'ยังไม่มีช่วงเวลา เพิ่มช่วงแรกจากปุ่มด้านบนได้เลย' })}
+            {t('timeline.empty')}
           </p>
         )}
 
@@ -140,17 +140,15 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
                 onDragEnd={handleDragEnd}
                 accessibility={{
                   announcements: {
-                    onDragStart: ({ active }) => t('timeline.annStart', { defaultValue: `ยกกลุ่ม ${nameOfLane(active.id)}`, name: nameOfLane(active.id) }),
+                    onDragStart: ({ active }) => t('timeline.annStart', { name: nameOfLane(active.id) }),
                     onDragOver: ({ active, over }) =>
-                      over ? t('timeline.annOver', { defaultValue: `${nameOfLane(active.id)} อยู่เหนือกลุ่ม ${nameOfLane(over.id)}`, name: nameOfLane(active.id), over: nameOfLane(over.id) }) : undefined,
+                      over ? t('timeline.annOver', { name: nameOfLane(active.id), over: nameOfLane(over.id) }) : undefined,
                     onDragEnd: ({ active, over }) =>
-                      over ? t('timeline.annEnd', { defaultValue: `วางกลุ่ม ${nameOfLane(active.id)} แล้ว`, name: nameOfLane(active.id) }) : undefined,
-                    onDragCancel: ({ active }) => t('timeline.annCancel', { defaultValue: `ยกเลิกการย้ายกลุ่ม ${nameOfLane(active.id)}`, name: nameOfLane(active.id) }),
+                      over ? t('timeline.annEnd', { name: nameOfLane(active.id) }) : undefined,
+                    onDragCancel: ({ active }) => t('timeline.annCancel', { name: nameOfLane(active.id) }),
                   },
                   screenReaderInstructions: {
-                    draggable: t('timeline.dragInstructions', {
-                      defaultValue: 'กด Space เพื่อยกกลุ่ม ใช้ลูกศรขึ้นลงเพื่อย้าย กด Space อีกครั้งเพื่อวาง หรือ Esc เพื่อยกเลิก',
-                    }),
+                    draggable: t('timeline.dragInstructions'),
                   },
                 }}
               >
@@ -214,7 +212,7 @@ function AddPeriodDialog({
   const submit = async () => {
     setError(null);
     if (!personId || !groupName.trim() || !fromYear) {
-      setError(t('timeline.required', { defaultValue: 'เลือกคน ใส่ชื่อกลุ่ม และปีเริ่ม' }));
+      setError(t('timeline.required'));
       return;
     }
     try {
@@ -233,15 +231,15 @@ function AddPeriodDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" size="sm">{t('timeline.add', { defaultValue: 'เพิ่มช่วงเวลา' })}</Button>} />
+      <DialogTrigger render={<Button type="button" size="sm">{t('timeline.add')}</Button>} />
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('timeline.addTitle', { defaultValue: 'เพิ่มช่วงเวลาที่รู้จัก' })}</DialogTitle>
+          <DialogTitle>{t('timeline.addTitle')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
           <div>
-            <Label htmlFor="period-person">{t('timeline.person', { defaultValue: 'คน' })}</Label>
+            <Label htmlFor="period-person">{t('timeline.person')}</Label>
             <select
               id="period-person"
               data-testid="period-person"
@@ -249,21 +247,21 @@ function AddPeriodDialog({
               value={personId}
               onChange={(e) => setPersonId(e.target.value)}
             >
-              <option value="">{t('timeline.choosePerson', { defaultValue: 'เลือกคน' })}</option>
+              <option value="">{t('timeline.choosePerson')}</option>
               {persons.map((p) => (
                 <option key={p.id} value={p.id}>{p.nickname ?? p.name}</option>
               ))}
             </select>
           </div>
           <div>
-            <Label htmlFor="period-group">{t('timeline.group', { defaultValue: 'กลุ่ม' })}</Label>
+            <Label htmlFor="period-group">{t('timeline.group')}</Label>
             <Input
               id="period-group"
               data-testid="period-group"
               list="period-groups"
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
-              placeholder={t('timeline.groupPlaceholder', { defaultValue: 'เช่น เพื่อนสมัยประถม' })}
+              placeholder={t('timeline.groupPlaceholder')}
             />
             <datalist id="period-groups">
               {existingGroups.map((g) => <option key={g} value={g} />)}
@@ -272,35 +270,35 @@ function AddPeriodDialog({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="period-from">
-                {t('timeline.from', { defaultValue: 'ปีเริ่ม' })} {buddhistEra && '(พ.ศ.)'}
+                {t('timeline.from')} {buddhistEra && '(พ.ศ.)'}
               </Label>
               <Input id="period-from" data-testid="period-from" type="number" value={fromYear} onChange={(e) => setFromYear(e.target.value)} />
             </div>
             <div>
               <Label htmlFor="period-to">
-                {t('timeline.to', { defaultValue: 'ปีสิ้นสุด' })} {buddhistEra && '(พ.ศ.)'}
+                {t('timeline.to')} {buddhistEra && '(พ.ศ.)'}
               </Label>
               <Input id="period-to" data-testid="period-to" type="number" value={toYear} disabled={ongoing} onChange={(e) => setToYear(e.target.value)} />
             </div>
           </div>
           <label className="flex items-center gap-2 text-xs text-(--text-secondary)">
             <input type="checkbox" checked={ongoing} onChange={(e) => setOngoing(e.target.checked)} />
-            {t('timeline.stillKnows', { defaultValue: 'ยังรู้จักกันอยู่' })}
+            {t('timeline.stillKnows')}
           </label>
           {error && <p className="text-xs text-red-500">{error}</p>}
           <Button type="button" onClick={() => void submit()} disabled={create.isPending} className="w-full">
-            {t('timeline.save', { defaultValue: 'บันทึกช่วงเวลา' })}
+            {t('timeline.save')}
           </Button>
 
           {periods.length > 0 && (
             <div className="space-y-1 border-t border-(--border) pt-3">
-              <p className="text-xs font-semibold text-(--text-muted)">{t('timeline.existing', { defaultValue: 'ช่วงเวลาที่มีอยู่' })}</p>
+              <p className="text-xs font-semibold text-(--text-muted)">{t('timeline.existing')}</p>
               <ul className="max-h-48 space-y-1 overflow-y-auto">
                 {periods.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 rounded border border-(--border) px-2 py-1 text-xs">
                     <span className="truncate">{nameOf(p.personId)} · {p.groupName}</span>
                     <button type="button" className="text-red-500" onClick={() => remove.mutate(p.id)}>
-                      {t('timeline.delete', { defaultValue: 'ลบ' })}
+                      {t('timeline.delete')}
                     </button>
                   </li>
                 ))}
@@ -358,7 +356,7 @@ function GroupLane({
       const result = await update.mutateAsync({ id: group.id, data: { name } });
       setEditing(false);
       if (result.merged) {
-        onNotice(t('timeline.merged', { defaultValue: 'รวมกลุ่มแล้ว ช่วงเวลาทั้งหมดย้ายไปอยู่ในกลุ่มที่มีชื่อนี้' }));
+        onNotice(t('timeline.merged'));
       }
     } catch (e) {
       onNotice((e as Error).message);
@@ -379,7 +377,7 @@ function GroupLane({
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={t('timeline.dragHandle', { defaultValue: `ลากเพื่อย้ายกลุ่ม ${group.name}`, name: group.name })}
+            aria-label={t('timeline.dragHandle', { name: group.name })}
             className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-(--text-muted) hover:bg-(--muted) active:cursor-grabbing focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
           >
             <span aria-hidden="true" className="text-lg leading-none">⠿</span>
@@ -395,7 +393,7 @@ function GroupLane({
               if (e.key === 'Escape') setEditing(false);
             }}
             onBlur={() => void save()}
-            aria-label={t('timeline.renameAria', { defaultValue: 'ชื่อกลุ่ม' })}
+            aria-label={t('timeline.renameAria')}
             className="h-10 min-w-0 flex-1 rounded-md border border-(--border) bg-(--bg-card) px-2 text-sm"
           />
         ) : (
@@ -413,7 +411,7 @@ function GroupLane({
                 setEditing(true);
               }}
             >
-              {t('timeline.rename', { defaultValue: 'เปลี่ยนชื่อ' })}
+              {t('timeline.rename')}
             </button>
             {periods.length === 0 && (
               <button
@@ -421,14 +419,14 @@ function GroupLane({
                 className="min-h-10 rounded-lg px-3 text-xs text-red-500 hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
                 onClick={() => remove.mutate(group.id)}
               >
-                {t('timeline.deleteGroup', { defaultValue: 'ลบกลุ่ม' })}
+                {t('timeline.deleteGroup')}
               </button>
             )}
           </div>
         )}
       </div>
       {periods.length === 0 ? (
-        <p className="text-[11px] text-(--text-muted)">{t('timeline.noPeriods', { defaultValue: 'ยังไม่มีช่วงเวลาในกลุ่มนี้' })}</p>
+        <p className="text-[11px] text-(--text-muted)">{t('timeline.noPeriods')}</p>
       ) : (
         <>
         <ul className="space-y-1 md:hidden" aria-label={group.name}>

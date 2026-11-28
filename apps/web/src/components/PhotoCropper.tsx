@@ -94,7 +94,7 @@ export function PhotoCropper({ src, onConfirm, onCancel }: PhotoCropperProps) {
         />
       </div>
       <label className="flex items-center gap-2 text-xs text-(--text-secondary)">
-        {t('photo.zoom', 'ซูม')}
+        {t('photo.zoom')}
         <input
           type="range"
           min={1}
@@ -107,14 +107,14 @@ export function PhotoCropper({ src, onConfirm, onCancel }: PhotoCropperProps) {
         />
       </label>
       <p className="text-xs text-(--text-muted)">
-        {t('photo.hint', 'ลากเพื่อจัดตำแหน่ง ระบบจะย่อเป็น {{size}}px', { size: PHOTO_SIZE })}
+        {t('photo.hint', { size: PHOTO_SIZE })}
       </p>
       <div className="flex gap-2">
         <Button type="button" onClick={confirm} data-testid="photo-confirm" className="flex-1">
-          {t('photo.use', 'ใช้รูปนี้')}
+          {t('photo.use')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
-          {t('photo.cancel', 'ยกเลิก')}
+          {t('photo.cancel')}
         </Button>
       </div>
     </div>

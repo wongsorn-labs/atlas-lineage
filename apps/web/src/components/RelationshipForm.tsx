@@ -68,7 +68,7 @@ export function RelationshipForm({
 
       {(type === 'parent' || type === 'child') && (
         <div>
-          <Label>{t('relationship.side', 'ฝั่งของครอบครัว')}</Label>
+          <Label>{t('relationship.side')}</Label>
           <Controller
             name="side"
             control={control}
@@ -79,9 +79,9 @@ export function RelationshipForm({
                 value={field.value ?? ''}
                 onChange={(e) => field.onChange(e.target.value || null)}
               >
-                <option value="">{t('relationship.sideUnknown', 'ไม่ระบุ')}</option>
-                <option value="paternal">{t('relationship.sidePaternal', 'ฝั่งพ่อ')}</option>
-                <option value="maternal">{t('relationship.sideMaternal', 'ฝั่งแม่')}</option>
+                <option value="">{t('relationship.sideUnknown')}</option>
+                <option value="paternal">{t('relationship.sidePaternal')}</option>
+                <option value="maternal">{t('relationship.sideMaternal')}</option>
               </select>
             )}
           />

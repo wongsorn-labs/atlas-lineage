@@ -26,7 +26,10 @@
     "peopleCount_one": "{{count}} person",
     "peopleCount_other": "{{count}} people",
     "filteredFrom": " (filtered from {{count}})",
-    "noResults": "No people found"
+    "noResults": "No people found",
+    "accountSection": "Account",
+    "groupSection": "Group",
+    "menu": "Menu"
   },
   "chart": {
     "mapView": "Map",
@@ -34,7 +37,14 @@
     "empty": "Add people and relationships to see the family chart.",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "ariaLabel": "Family tree chart"
+    "ariaLabel": "Family tree chart",
+    "coupleLabel": "Married or partnered",
+    "generation": "Generation {{number}}",
+    "hierarchyView": "Hierarchy",
+    "legendCouple": "♥ = married or partnered",
+    "legendLines": "Lines = parent to child",
+    "legendTap": "Tap a person for details",
+    "timelineView": "Timeline"
   },
   "person": {
     "addTitle": "Add person",
@@ -74,7 +84,9 @@
     "editAction": "Edit",
     "addRelationAction": "Add relationship",
     "unlinkAction": "Unlink",
-    "deleteAction": "Delete"
+    "deleteAction": "Delete",
+    "nickname": "Name you call them",
+    "nicknamePlaceholder": "e.g. Ton"
   },
   "relationship": {
     "addTitle": "Add relationship for {{name}}",
@@ -96,7 +108,11 @@
       "sibling": "Sibling",
       "spouse": "Spouse",
       "partner": "Partner"
-    }
+    },
+    "side": "Family side",
+    "sideMaternal": "Mother's side",
+    "sidePaternal": "Father's side",
+    "sideUnknown": "Not specified"
   },
   "tree": {
     "selectLabel": "Select a tree",
@@ -179,6 +195,69 @@
   },
   "saving": "Saving…",
   "timeline": {
-    "ongoing": "present"
+    "ongoing": "present",
+    "add": "Add period",
+    "addTitle": "Add a period you knew them",
+    "annCancel": "Move of group {{name}} cancelled",
+    "annEnd": "Dropped group {{name}}",
+    "annOver": "{{name}} is over group {{over}}",
+    "annStart": "Picked up group {{name}}",
+    "choosePerson": "Choose a person",
+    "delete": "Delete",
+    "deleteGroup": "Delete group",
+    "dragHandle": "Drag to move group {{name}}",
+    "dragInstructions": "Press Space to pick up the group, use the up and down arrows to move it, press Space again to drop it, or Esc to cancel",
+    "empty": "No periods yet. Add the first one with the button above",
+    "existing": "Existing periods",
+    "from": "From year",
+    "group": "Group",
+    "groupPlaceholder": "e.g. Primary school friends",
+    "hint": "Each row is a group; each card is the years you knew someone",
+    "merged": "Groups merged. All periods moved to the group with this name",
+    "noPeriods": "No periods in this group yet",
+    "person": "Person",
+    "rename": "Rename",
+    "renameAria": "Group name",
+    "reorderFailed": "Could not save the order. Try again",
+    "required": "Choose a person, enter a group name and a start year",
+    "save": "Save period",
+    "stillKnows": "Still in touch",
+    "title": "Timeline of who you know",
+    "to": "To year"
+  },
+  "fields": {
+    "add": "Add field",
+    "category": "Category",
+    "delete": "Delete",
+    "empty": "No fields yet",
+    "label": "Field name",
+    "labelRequired": "Enter a field name",
+    "manage": "Group fields",
+    "restricted": "restricted",
+    "title": "Group fields",
+    "type": "Type",
+    "visibility": "Visibility",
+    "visibleToEditors": "Editors only",
+    "visibleToMembers": "Everyone in the group"
+  },
+  "hierarchy": {
+    "centre": "Centre of the chart",
+    "hint": "Tap anyone to see the chart from them",
+    "empty": "No people in this group yet. Add the first one with the + button",
+    "genChildren": "Children",
+    "genGrand": "Grandparents",
+    "genGrandchildren": "Grandchildren",
+    "genOlder": "Older generations",
+    "genParents": "Parents",
+    "genSame": "Same generation",
+    "genYounger": "Younger generations"
+  },
+  "photo": {
+    "cancel": "Cancel",
+    "hint": "Drag to position. The photo is resized to {{size}}px",
+    "label": "Photo",
+    "remove": "Remove photo",
+    "use": "Use this photo",
+    "zoom": "Zoom"
   }
 }

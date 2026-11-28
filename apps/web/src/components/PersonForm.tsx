@@ -101,13 +101,13 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-3">
       <div>
-        <Label htmlFor="nickname">{t('person.nickname', 'ชื่อที่เรียก')} *</Label>
-        <Input id="nickname" data-testid="nickname-input" {...register('nickname')} placeholder={t('person.nicknamePlaceholder', 'เช่น ต้น')} />
+        <Label htmlFor="nickname">{t('person.nickname')} *</Label>
+        <Input id="nickname" data-testid="nickname-input" {...register('nickname')} placeholder={t('person.nicknamePlaceholder')} />
         {errors.nickname && <p className="text-xs text-red-500 mt-1">{errors.nickname.message}</p>}
       </div>
 
       <div className="space-y-2">
-        <Label>{t('photo.label', 'รูปถ่าย')}</Label>
+        <Label>{t('photo.label')}</Label>
         {pendingSrc ? (
           <PhotoCropper
             key={pendingSrc}
@@ -137,7 +137,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
             />
             {photo && (
               <button type="button" data-testid="photo-remove" className="text-xs text-red-500" onClick={() => setPhoto(null)}>
-                {t('photo.remove', 'ลบรูป')}
+                {t('photo.remove')}
               </button>
             )}
           </div>

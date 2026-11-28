@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react';
-import { kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
+import { INVERSE_TYPE, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KinRole, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { PersonForm } from './PersonForm';
 import { RelationshipForm } from './RelationshipForm';
@@ -16,14 +16,6 @@ import { useCreateRelationship, useDeleteRelationship, useRelationshipsForPerson
 import { usePersonLink, useUnlinkPersonTree } from '../hooks/usePersonLinks';
 import { useTree } from '../contexts/TreeContext';
 import { formatPartialDate, toBuddhistYear } from '../lib/formatPartialDate';
-
-const INVERSE_TYPE: Record<RelationshipType, RelationshipType> = {
-  parent: 'child',
-  child: 'parent',
-  sibling: 'sibling',
-  spouse: 'spouse',
-  partner: 'partner',
-};
 
 /** Parents first, then partners, siblings, and children. */
 const RELATION_ORDER: RelationshipType[] = ['parent', 'spouse', 'partner', 'sibling', 'child'];
@@ -137,13 +129,13 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         </header>
 
         {hasBasics && (
-          <Section title={t('person.sectionBasics', { defaultValue: 'ข้อมูลทั่วไป' })}>
+          <Section title={t('person.sectionBasics')}>
             <dl>
               {person.gender && person.gender !== 'unspecified' && (
                 <Row label={t('person.gender')}>{t(`person.genders.${person.gender}`)}</Row>
               )}
-              {born && <Row label={t('person.born', { defaultValue: 'เกิด' })}>{born}</Row>}
-              {died && <Row label={t('person.died', { defaultValue: 'ถึงแก่กรรม' })}>{died}</Row>}
+              {born && <Row label={t('person.born')}>{born}</Row>}
+              {died && <Row label={t('person.died')}>{died}</Row>}
               {person.birthPlace && <Row label={t('person.birthPlace')}>{person.birthPlace}</Row>}
               {person.notes && <Row label={t('person.notes')}><span className="whitespace-pre-line">{person.notes}</span></Row>}
             </dl>
@@ -151,7 +143,7 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         )}
 
         {customRows.length > 0 && (
-          <Section title={t('person.sectionMore', { defaultValue: 'ข้อมูลเพิ่มเติม' })}>
+          <Section title={t('person.sectionMore')}>
             <dl>
               {customRows.map((row) => (
                 <Row key={row.label} label={row.label}>{row.value}</Row>
@@ -161,13 +153,13 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         )}
 
         {periods.length > 0 && (
-          <Section title={t('person.sectionKnown', { defaultValue: 'ช่วงเวลาที่รู้จัก' })}>
+          <Section title={t('person.sectionKnown')}>
             <ul>
               {periods.map((p) => (
                 <li key={p.id} className="grid grid-cols-[1fr_auto] gap-3 py-1 text-sm">
                   <span className="min-w-0 truncate text-(--text-primary)">{p.groupName}</span>
                   <span className="text-(--text-muted)">
-                    {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' }) : year(p.toYear)}
+                    {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing') : year(p.toYear)}
                   </span>
                 </li>
               ))}
@@ -176,7 +168,7 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         )}
 
         {relationRows.length > 0 && (
-          <Section title={t('person.sectionRelations', { defaultValue: 'ความสัมพันธ์' })}>
+          <Section title={t('person.sectionRelations')}>
             <ul>
               {relationRows.map(({ rel, other, label }) => (
                 <li key={rel.id} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 py-0.5 text-sm">
@@ -199,7 +191,7 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
                     aria-label={other ? t('relationship.deleteAria', { name: other.name }) : t('relationship.deleteAriaUnknown')}
                     data-testid="delete-relationship-button"
                   >
-                    {t('person.removeRelation', { defaultValue: 'ลบ' })}
+                    {t('person.removeRelation')}
                   </button>
                 </li>
               ))}
@@ -211,11 +203,11 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-dashed border-(--border) bg-(--bg-card) p-3">
           {!isLinked && (
             <Button type="button" variant="outline" className="h-10" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: person.name })}>
-              {t('person.editAction', { defaultValue: 'แก้ไข' })}
+              {t('person.editAction')}
             </Button>
           )}
           <Button type="button" variant="outline" className="h-10" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: person.name })}>
-            {t('person.addRelationAction', { defaultValue: 'เพิ่มความสัมพันธ์' })}
+            {t('person.addRelationAction')}
           </Button>
           {isLinked ? (
             <Button
@@ -227,7 +219,7 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
               disabled={!link}
               aria-label={t('tree.unlinkAria', { name: person.name })}
             >
-              {t('person.unlinkAction', { defaultValue: 'เลิกเชื่อม' })}
+              {t('person.unlinkAction')}
             </Button>
           ) : (
             <Button
@@ -238,7 +230,7 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
               data-testid="delete-person-button"
               aria-label={t('person.deleteAria', { name: person.name })}
             >
-              {t('person.deleteAction', { defaultValue: 'ลบคนนี้' })}
+              {t('person.deleteAction')}
             </Button>
           )}
         </footer>
