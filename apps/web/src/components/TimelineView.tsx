@@ -450,6 +450,23 @@ function GroupLane({
           })}
         </ul>
         <div className="relative hidden md:block" style={{ height: rows * ROW_HEIGHT }}>
+          {/* Dashed guides, drawn first so the cards sit on top: a vertical line at each decade and a rail per row. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0" data-testid="timeline-guides">
+            {decadeTicks(range).map((y) => (
+              <span
+                key={y}
+                className="absolute inset-y-0 border-l border-dashed border-(--border)"
+                style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}
+              />
+            ))}
+            {Array.from({ length: rows }, (_, row) => (
+              <span
+                key={row}
+                className="absolute inset-x-0 border-t border-dashed border-(--border)"
+                style={{ top: row * ROW_HEIGHT + 28 }}
+              />
+            ))}
+          </div>
           {placed.map(({ period, row }) => {
             const person = personById.get(period.personId);
             if (!person) return null;
