@@ -63,7 +63,18 @@
     "deleteButton": "Delete",
     "namePlaceholder": "Full name",
     "editAria": "Edit {{name}}",
-    "deleteAria": "Delete {{name}}"
+    "deleteAria": "Delete {{name}}",
+    "sectionBasics": "Basics",
+    "sectionMore": "More details",
+    "sectionKnown": "Known through",
+    "sectionRelations": "Relationships",
+    "born": "Born",
+    "died": "Died",
+    "removeRelation": "Remove",
+    "editAction": "Edit",
+    "addRelationAction": "Add relationship",
+    "unlinkAction": "Unlink",
+    "deleteAction": "Delete"
   },
   "relationship": {
     "addTitle": "Add relationship for {{name}}",
@@ -166,5 +177,8 @@
     "primaryTreeCurrent": "This is your primary tree",
     "setPrimaryButton": "Set as primary"
   },
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "timeline": {
+    "ongoing": "present"
+  }
 }

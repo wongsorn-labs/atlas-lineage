@@ -197,7 +197,7 @@ export default function App() {
                 <X className="size-4" />
               </button>
             </div>
-            <PersonCard person={selectedPerson} isSelected onSelect={setSelectedPerson} />
+            <PersonCard person={selectedPerson} onSelect={setSelectedPerson} />
           </aside>
         )}
       </main>

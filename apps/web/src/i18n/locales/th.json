@@ -62,7 +62,18 @@
     "deleteButton": "ลบ",
     "namePlaceholder": "ชื่อเต็ม",
     "editAria": "แก้ไข {{name}}",
-    "deleteAria": "ลบ {{name}}"
+    "deleteAria": "ลบ {{name}}",
+    "sectionBasics": "ข้อมูลทั่วไป",
+    "sectionMore": "ข้อมูลเพิ่มเติม",
+    "sectionKnown": "ช่วงเวลาที่รู้จัก",
+    "sectionRelations": "ความสัมพันธ์",
+    "born": "เกิด",
+    "died": "ถึงแก่กรรม",
+    "removeRelation": "ลบ",
+    "editAction": "แก้ไข",
+    "addRelationAction": "เพิ่มความสัมพันธ์",
+    "unlinkAction": "เลิกเชื่อม",
+    "deleteAction": "ลบคนนี้"
   },
   "relationship": {
     "addTitle": "เพิ่มความสัมพันธ์สำหรับ {{name}}",
@@ -165,5 +176,8 @@
     "primaryTreeCurrent": "นี่คือต้นไม้ครอบครัวหลักของคุณ",
     "setPrimaryButton": "ตั้งเป็นต้นไม้หลัก"
   },
-  "saving": "กำลังบันทึก…"
+  "saving": "กำลังบันทึก…",
+  "timeline": {
+    "ongoing": "ปัจจุบัน"
+  }
 }

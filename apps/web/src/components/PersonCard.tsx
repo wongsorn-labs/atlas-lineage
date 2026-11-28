@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cake, Edit2, Flower2, Trash2, GitBranch, MapPin, Link2Off, Share2 } from 'lucide-react';
-import type { Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
+import { Share2 } from 'lucide-react';
+import { kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KinRole, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { PersonForm } from './PersonForm';
 import { RelationshipForm } from './RelationshipForm';
 import { Avatar } from './ui/avatar';
-import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { useDeletePerson, useUpdatePerson, usePersons } from '../hooks/usePersons';
 import { useFieldDefinitions } from '../hooks/useFieldDefinitions';
+import { usePeriods } from '../hooks/usePeriods';
 import { useCreateRelationship, useDeleteRelationship, useRelationshipsForPerson } from '../hooks/useRelationships';
 import { usePersonLink, useUnlinkPersonTree } from '../hooks/usePersonLinks';
 import { useTree } from '../contexts/TreeContext';
-import { formatPartialDate } from '../lib/formatPartialDate';
+import { formatPartialDate, toBuddhistYear } from '../lib/formatPartialDate';
 
 const INVERSE_TYPE: Record<RelationshipType, RelationshipType> = {
   parent: 'child',
@@ -23,13 +25,34 @@ const INVERSE_TYPE: Record<RelationshipType, RelationshipType> = {
   partner: 'partner',
 };
 
+/** Parents first, then partners, siblings, and children. */
+const RELATION_ORDER: RelationshipType[] = ['parent', 'spouse', 'partner', 'sibling', 'child'];
+
 interface PersonCardProps {
   person: Person;
-  isSelected: boolean;
+  /** Select another person (from the relationship list), or null to close after a delete or unlink. */
   onSelect: (person: Person | null) => void;
 }
 
-export function PersonCard({ person, isSelected, onSelect }: PersonCardProps) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-1 border-t border-dashed border-(--border) px-4 py-3">
+      <h3 className="text-xs font-semibold text-(--text-muted)">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[6.5rem_1fr] gap-3 py-1 text-sm">
+      <dt className="text-(--text-muted)">{label}</dt>
+      <dd className="min-w-0 break-words text-(--text-primary)">{children}</dd>
+    </div>
+  );
+}
+
+export function PersonCard({ person, onSelect }: PersonCardProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
   const [editOpen, setEditOpen] = useState(false);
@@ -44,6 +67,7 @@ export function PersonCard({ person, isSelected, onSelect }: PersonCardProps) {
   const deleteRel = useDeleteRelationship(currentTreeId);
   const { data: allPersons = [] } = usePersons(currentTreeId);
   const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
+  const { data: allPeriods = [] } = usePeriods(currentTreeId);
   const { data: relationships = [] } = useRelationshipsForPerson(person.id, currentTreeId);
 
   const isLinked = currentTreeId != null && person.treeId !== currentTreeId;
@@ -52,179 +76,173 @@ export function PersonCard({ person, isSelected, onSelect }: PersonCardProps) {
 
   const handleDelete = () => {
     deletePerson.mutate(person.id);
-    if (isSelected) onSelect(null);
+    onSelect(null);
   };
+
+  // The nickname is what people actually call this person, so it leads; the full name sits under it.
+  const shownName = person.nickname ?? person.name;
+  const fullName = person.name !== shownName ? person.name : null;
+  const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
+
+  const born = person.birthYear
+    ? formatPartialDate({ year: person.birthYear, month: person.birthMonth, day: person.birthDay, time: person.birthTime, buddhistEra })
+    : null;
+  const died = person.deathYear
+    ? formatPartialDate({ year: person.deathYear, month: person.deathMonth, day: person.deathDay, time: person.deathTime, buddhistEra })
+    : null;
+
+  // Custom fields in the group's own order, only the ones with a value. The server already hides restricted ones from viewers.
+  const customRows: { label: string; value: string }[] = [];
+  for (const def of fieldDefinitions) {
+    const value = person.attributes?.[def.key];
+    if (value === null || value === undefined || value === '') continue;
+    customRows.push({ label: def.label, value: String(value) });
+  }
+
+  const periods = allPeriods.filter((p) => p.personId === person.id);
+
+  const relationRows = relationships
+    .map((rel) => {
+      const otherId = rel.personId === person.id ? rel.relatedPersonId : rel.personId;
+      const other = allPersons.find((p) => p.id === otherId) ?? null;
+      const role = (rel.personId === person.id ? INVERSE_TYPE[rel.type] : rel.type) as RelationshipType;
+      const label = buddhistEra
+        ? kinshipLabel(role as KinRole, other?.gender ?? null, null)
+        : t(`relationship.types.${role}`);
+      return { rel, other, role, label };
+    })
+    .sort((a, b) => RELATION_ORDER.indexOf(a.role) - RELATION_ORDER.indexOf(b.role));
+
+  const hasBasics = Boolean(person.gender && person.gender !== 'unspecified') || born || died || person.birthPlace || person.notes;
 
   return (
     <>
-      <div
-        role="button"
-        tabIndex={0}
+      <article
         data-testid="person-card"
-        onClick={() => onSelect(isSelected ? null : person)}
-        onKeyDown={(e) => e.key === 'Enter' && onSelect(isSelected ? null : person)}
-        className={[
-          'group relative cursor-pointer overflow-hidden rounded-xl border bg-card pl-5 pr-3 py-3 transition-colors duration-150',
-          isSelected
-            ? 'border-primary'
-            : 'border-border hover:bg-muted',
-        ].join(' ')}
+        aria-label={shownName}
+        className="rounded-xl border border-(--border) bg-(--bg-card) shadow-md"
       >
-        <span
-          className={[
-            'absolute inset-y-0 left-0 w-1.5 transition-colors duration-150',
-            isSelected ? 'bg-(--gold)' : 'bg-(--border) group-hover:bg-(--border-gold)',
-          ].join(' ')}
-          aria-hidden="true"
-        />
-
-        <div className="flex items-start gap-3.5">
-          <Avatar name={person.name} photo={person.photo} className="h-11 w-11 text-sm ring-2 ring-(--bg-card) ring-offset-1 ring-offset-(--border)" />
-
+        <header className="flex items-center gap-4 p-4">
+          <Avatar name={shownName} photo={person.photo} className="size-16 text-xl" />
           <div className="min-w-0 flex-1">
-            {/* Name */}
-            <p className="flex items-center gap-1 font-display text-[15px] font-semibold leading-snug text-(--text-primary)">
-              <span className="truncate">{person.name}</span>
-              {person.gender === 'male' && (
-                <span className="flex-shrink-0 text-sm leading-none text-blue-400" aria-label={t('person.genders.male')}>♂</span>
-              )}
-              {person.gender === 'female' && (
-                <span className="flex-shrink-0 text-sm leading-none text-rose-400" aria-label={t('person.genders.female')}>♀</span>
-              )}
-              {isLinked && (
-                <Share2
-                  className="size-4 flex-shrink-0 text-(--text-muted)"
-                  aria-label={t('tree.sharedBadge')}
-                  data-testid="shared-person-badge"
-                />
-              )}
-            </p>
-
-            {/* Lifespan */}
-            {(person.birthYear || person.deathYear) && (
-              <div className="mt-0.5 flex items-center gap-3 text-xs text-(--text-muted)">
-                {person.birthYear && (
-                  <span className="inline-flex items-center gap-1">
-                    <Cake className="size-4 flex-shrink-0" aria-hidden="true" />
-                    {formatPartialDate({ year: person.birthYear, month: person.birthMonth, day: person.birthDay, time: person.birthTime, buddhistEra })}
-                  </span>
-                )}
-                {person.deathYear && (
-                  <span className="inline-flex items-center gap-1">
-                    <Flower2 className="size-4 flex-shrink-0" aria-hidden="true" />
-                    {formatPartialDate({ year: person.deathYear, month: person.deathMonth, day: person.deathDay, time: person.deathTime, buddhistEra })}
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Birth place */}
-            {person.birthPlace && (
-              <div className="mt-1.5 flex items-center gap-1 text-xs text-(--text-secondary)">
-                <MapPin className="size-4 flex-shrink-0 text-(--gold)" aria-hidden="true" />
-                <span className="truncate">{person.birthPlace}</span>
-              </div>
+            <h2 className="truncate text-lg font-semibold leading-tight text-(--text-primary)">{shownName}</h2>
+            {fullName && <p className="truncate text-sm text-(--text-muted)">{fullName}</p>}
+            {isLinked && (
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-(--text-muted)" data-testid="shared-person-badge">
+                <Share2 className="size-3.5" aria-hidden="true" />
+                {t('tree.sharedBadge')}
+              </p>
             )}
           </div>
-        </div>
+        </header>
 
-        {/* Existing relationships — shown only for the selected person, since
-            each side of a relationship otherwise renders its own matching
-            badge and duplicates test-id lookups across cards */}
-        {isSelected && relationships.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 pl-[58px]">
-            {relationships.map((rel) => {
-              const otherId = rel.personId === person.id ? rel.relatedPersonId : rel.personId;
-              const other = allPersons.find((p) => p.id === otherId);
-              const displayType = rel.personId === person.id ? INVERSE_TYPE[rel.type] : rel.type;
-              return (
-                <span key={rel.id} className="inline-flex items-center gap-0.5">
-                  <Badge variant={displayType} data-testid="relationship-badge">
-                    {t(`relationship.types.${displayType}`)}
-                    {other ? `: ${other.name}` : ''}
-                  </Badge>
+        {hasBasics && (
+          <Section title={t('person.sectionBasics', { defaultValue: 'ข้อมูลทั่วไป' })}>
+            <dl>
+              {person.gender && person.gender !== 'unspecified' && (
+                <Row label={t('person.gender')}>{t(`person.genders.${person.gender}`)}</Row>
+              )}
+              {born && <Row label={t('person.born', { defaultValue: 'เกิด' })}>{born}</Row>}
+              {died && <Row label={t('person.died', { defaultValue: 'ถึงแก่กรรม' })}>{died}</Row>}
+              {person.birthPlace && <Row label={t('person.birthPlace')}>{person.birthPlace}</Row>}
+              {person.notes && <Row label={t('person.notes')}><span className="whitespace-pre-line">{person.notes}</span></Row>}
+            </dl>
+          </Section>
+        )}
+
+        {customRows.length > 0 && (
+          <Section title={t('person.sectionMore', { defaultValue: 'ข้อมูลเพิ่มเติม' })}>
+            <dl>
+              {customRows.map((row) => (
+                <Row key={row.label} label={row.label}>{row.value}</Row>
+              ))}
+            </dl>
+          </Section>
+        )}
+
+        {periods.length > 0 && (
+          <Section title={t('person.sectionKnown', { defaultValue: 'ช่วงเวลาที่รู้จัก' })}>
+            <ul>
+              {periods.map((p) => (
+                <li key={p.id} className="grid grid-cols-[1fr_auto] gap-3 py-1 text-sm">
+                  <span className="min-w-0 truncate text-(--text-primary)">{p.groupName}</span>
+                  <span className="text-(--text-muted)">
+                    {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' }) : year(p.toYear)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {relationRows.length > 0 && (
+          <Section title={t('person.sectionRelations', { defaultValue: 'ความสัมพันธ์' })}>
+            <ul>
+              {relationRows.map(({ rel, other, label }) => (
+                <li key={rel.id} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 py-0.5 text-sm">
+                  <span className="text-(--text-muted)" data-testid="relationship-badge">{label}</span>
+                  {other ? (
+                    <button
+                      type="button"
+                      onClick={() => onSelect(other)}
+                      className="min-h-10 min-w-0 truncate rounded-md text-left text-(--text-primary) underline decoration-dotted underline-offset-4 hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                    >
+                      {other.nickname ?? other.name}
+                    </button>
+                  ) : (
+                    <span className="text-(--text-muted)">—</span>
+                  )}
                   <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); setRelToDelete({ id: rel.id, name: other?.name ?? '' }); }}
-                    className="text-red-400 hover:text-red-500 p-0.5"
+                    onClick={() => setRelToDelete({ id: rel.id, name: other?.name ?? '' })}
+                    className="min-h-10 rounded-md px-2 text-xs text-(--text-muted) hover:bg-(--muted) hover:text-red-500 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
                     aria-label={other ? t('relationship.deleteAria', { name: other.name }) : t('relationship.deleteAriaUnknown')}
                     data-testid="delete-relationship-button"
                   >
-                    <Trash2 className="size-4" />
+                    {t('person.removeRelation', { defaultValue: 'ลบ' })}
                   </button>
-                </span>
-              );
-            })}
-          </div>
+                </li>
+              ))}
+            </ul>
+          </Section>
         )}
 
-        {/* Actions — always in the DOM so hovering a card reveals them
-            without first having to select it, but collapsed to zero
-            height (grid-rows trick, animates unlike display:none) until
-            hover/focus/selection, so unselected cards stay short instead
-            of every card reserving space for a row it isn't showing.
-            Every card renders the same test ids, so anything targeting
-            these must scope through the "person-card" testid first (see
-            e2e tests). */}
-        <div
-          className={[
-            'grid transition-[grid-template-rows] duration-200 ease-out',
-            isSelected ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] group-hover:grid-rows-[1fr] focus-within:grid-rows-[1fr]',
-          ].join(' ')}
-        >
-          <div className="overflow-hidden">
-            <div
-              className={[
-                'flex items-center gap-1 pl-[58px] pt-2 transition-opacity duration-150',
-                isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
-              ].join(' ')}
+        {/* Sticky so Edit and Delete stay visible when the card is taller than the screen. */}
+        <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-dashed border-(--border) bg-(--bg-card) p-3">
+          {!isLinked && (
+            <Button type="button" variant="outline" className="h-10" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: person.name })}>
+              {t('person.editAction', { defaultValue: 'แก้ไข' })}
+            </Button>
+          )}
+          <Button type="button" variant="outline" className="h-10" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: person.name })}>
+            {t('person.addRelationAction', { defaultValue: 'เพิ่มความสัมพันธ์' })}
+          </Button>
+          {isLinked ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className="ml-auto h-10 text-red-500"
+              onClick={() => setUnlinkOpen(true)}
+              data-testid="unlink-person-button"
+              disabled={!link}
+              aria-label={t('tree.unlinkAria', { name: person.name })}
             >
-              {!isLinked && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setEditOpen(true); }}
-                  className="btn-ghost p-1 text-(--text-muted) hover:text-(--gold)"
-                  aria-label={t('person.editAria', { name: person.name })}
-                  data-testid="edit-person-button"
-                >
-                  <Edit2 className="size-4.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); setRelOpen(true); }}
-                className="btn-ghost p-1 text-(--text-muted) hover:text-(--gold)"
-                aria-label={t('relationship.manageAria', { name: person.name })}
-                data-testid="add-relationship-button"
-              >
-                <GitBranch className="size-4.5" />
-              </button>
-              {isLinked ? (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setUnlinkOpen(true); }}
-                  className="btn-ghost p-1 text-(--text-muted) hover:text-red-400 ml-auto"
-                  aria-label={t('tree.unlinkAria', { name: person.name })}
-                  data-testid="unlink-person-button"
-                  disabled={!link}
-                >
-                  <Link2Off className="size-4.5" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setDeleteOpen(true); }}
-                  className="btn-ghost p-1 text-(--text-muted) hover:text-red-400 ml-auto"
-                  aria-label={t('person.deleteAria', { name: person.name })}
-                  data-testid="delete-person-button"
-                >
-                  <Trash2 className="size-4.5" />
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+              {t('person.unlinkAction', { defaultValue: 'เลิกเชื่อม' })}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              className="ml-auto h-10 text-red-500"
+              onClick={() => setDeleteOpen(true)}
+              data-testid="delete-person-button"
+              aria-label={t('person.deleteAria', { name: person.name })}
+            >
+              {t('person.deleteAction', { defaultValue: 'ลบคนนี้' })}
+            </Button>
+          )}
+        </footer>
+      </article>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
@@ -296,7 +314,7 @@ export function PersonCard({ person, isSelected, onSelect }: PersonCardProps) {
         description={t('tree.unlinkConfirmWarning')}
         confirmLabel={t('tree.unlinkButton')}
         cancelLabel={t('person.cancel')}
-        onConfirm={() => { if (link) unlinkPersonTree.mutate(link.id); if (isSelected) onSelect(null); }}
+        onConfirm={() => { if (link) unlinkPersonTree.mutate(link.id); onSelect(null); }}
         isLoading={unlinkPersonTree.isPending}
       />
     </>
