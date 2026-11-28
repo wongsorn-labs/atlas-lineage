@@ -136,10 +136,18 @@ export interface RequestPersonLinkInput {
   treeId: number;
 }
 
+export interface KnowledgeGroup {
+  id: number;
+  treeId: number;
+  name: string;
+  sortOrder: number;
+}
+
 export interface KnowledgePeriod {
   id: number;
   treeId: number;
   personId: number;
+  groupId: number;
   groupName: string;
   fromYear: number;
   /** null means the connection is still ongoing. */

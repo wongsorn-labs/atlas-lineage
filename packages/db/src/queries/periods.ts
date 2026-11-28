@@ -1,47 +1,45 @@
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from '../client';
-import { knowledgePeriods } from '../schema';
+import { knowledgeGroups, knowledgePeriods } from '../schema';
 import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
-
-function mapPeriod(row: typeof knowledgePeriods.$inferSelect): KnowledgePeriod {
-  return {
-    id: row.id,
-    treeId: row.treeId,
-    personId: row.personId,
-    groupName: row.groupName,
-    fromYear: row.fromYear,
-    toYear: row.toYear ?? null,
-    createdAt: row.createdAt?.toISOString() ?? '',
-  };
-}
 
 export async function findPeriods(treeId: number): Promise<KnowledgePeriod[]> {
   const rows = await db
-    .select()
+    .select({ period: knowledgePeriods, groupName: knowledgeGroups.name })
     .from(knowledgePeriods)
+    .innerJoin(knowledgeGroups, eq(knowledgePeriods.groupId, knowledgeGroups.id))
     .where(eq(knowledgePeriods.treeId, treeId))
     .orderBy(asc(knowledgePeriods.fromYear), asc(knowledgePeriods.id));
-  return rows.map(mapPeriod);
+  return rows.map(({ period, groupName }) => ({
+    id: period.id,
+    treeId: period.treeId,
+    personId: period.personId,
+    groupId: period.groupId,
+    groupName,
+    fromYear: period.fromYear,
+    toYear: period.toYear ?? null,
+    createdAt: period.createdAt?.toISOString() ?? '',
+  }));
 }
 
 export async function createPeriod(input: {
   treeId: number;
   personId: number;
-  groupName: string;
+  groupId: number;
   fromYear: number;
   toYear?: number | null;
-}): Promise<KnowledgePeriod> {
+}): Promise<{ id: number }> {
   const [row] = await db
     .insert(knowledgePeriods)
     .values({
       treeId: input.treeId,
       personId: input.personId,
-      groupName: input.groupName,
+      groupId: input.groupId,
       fromYear: input.fromYear,
       toYear: input.toYear ?? null,
     })
-    .returning();
-  return mapPeriod(row);
+    .returning({ id: knowledgePeriods.id });
+  return row;
 }
 
 export async function deletePeriod(id: number, treeId: number): Promise<boolean> {

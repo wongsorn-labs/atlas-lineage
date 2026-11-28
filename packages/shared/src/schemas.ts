@@ -105,3 +105,10 @@ export const CreatePeriodSchema = z
     message: 'toYear must be on or after fromYear',
     path: ['toYear'],
   });
+
+export const UpdateGroupSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Group name is required').max(60).optional(),
+    sortOrder: z.number().int().min(-10000).max(10000).optional(),
+  })
+  .refine((d) => d.name !== undefined || d.sortOrder !== undefined, { message: 'Nothing to update' });
