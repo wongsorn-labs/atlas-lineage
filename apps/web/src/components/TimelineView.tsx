@@ -2,7 +2,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { KnowledgeGroup, KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { usePeriods, useCreatePeriod, useDeletePeriod } from '../hooks/usePeriods';
-import { useGroups, useUpdateGroup, useDeleteGroup } from '../hooks/useGroups';
+import { useGroups, useUpdateGroup, useDeleteGroup, useReorderGroups } from '../hooks/useGroups';
+import {
+  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useTree } from '../contexts/TreeContext';
 import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
@@ -42,6 +50,11 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   const { data: periods = [], isLoading, isError, refetch } = usePeriods(currentTreeId);
   const [addOpen, setAddOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const reorder = useReorderGroups(currentTreeId);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
 
   const { data: groups = [] } = useGroups(currentTreeId);
   const personById = useMemo(() => new Map(persons.map((p) => [p.id, p])), [persons]);
@@ -58,6 +71,19 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   const yearsLabel = (p: KnowledgePeriod) =>
     p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' })}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
 
+
+  const nameOfLane = (id: string | number) => lanes.find((l) => l.group.id === Number(id))?.group.name ?? '';
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const ids = lanes.map((l) => l.group.id);
+    const from = ids.indexOf(Number(active.id));
+    const to = ids.indexOf(Number(over.id));
+    if (from === -1 || to === -1) return;
+    reorder.mutate(arrayMove(ids, from, to), {
+      onError: () => setNotice(t('timeline.reorderFailed', { defaultValue: 'บันทึกลำดับไม่สำเร็จ ลองอีกครั้ง' })),
+    });
+  };
 
   return (
     <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-16 pb-24" data-testid="timeline-view">
@@ -108,23 +134,44 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
                 ))}
               </div>
 
-              {lanes.map(({ group, periods: groupPeriods }, index) => (
-                <GroupLane
-                  key={group.id}
-                  group={group}
-                  periods={groupPeriods}
-                  placed={assignRows(groupPeriods)}
-                  range={range}
-                  personById={personById}
-                  onSelectPerson={onSelectPerson}
-                  yearsLabel={yearsLabel}
-                  canEdit={canEdit}
-                  previous={index > 0 ? lanes[index - 1].group : null}
-                  next={index < lanes.length - 1 ? lanes[index + 1].group : null}
-                  treeId={currentTreeId}
-                  onNotice={setNotice}
-                />
-              ))}
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+                accessibility={{
+                  announcements: {
+                    onDragStart: ({ active }) => t('timeline.annStart', { defaultValue: `ยกกลุ่ม ${nameOfLane(active.id)}`, name: nameOfLane(active.id) }),
+                    onDragOver: ({ active, over }) =>
+                      over ? t('timeline.annOver', { defaultValue: `${nameOfLane(active.id)} อยู่เหนือกลุ่ม ${nameOfLane(over.id)}`, name: nameOfLane(active.id), over: nameOfLane(over.id) }) : undefined,
+                    onDragEnd: ({ active, over }) =>
+                      over ? t('timeline.annEnd', { defaultValue: `วางกลุ่ม ${nameOfLane(active.id)} แล้ว`, name: nameOfLane(active.id) }) : undefined,
+                    onDragCancel: ({ active }) => t('timeline.annCancel', { defaultValue: `ยกเลิกการย้ายกลุ่ม ${nameOfLane(active.id)}`, name: nameOfLane(active.id) }),
+                  },
+                  screenReaderInstructions: {
+                    draggable: t('timeline.dragInstructions', {
+                      defaultValue: 'กด Space เพื่อยกกลุ่ม ใช้ลูกศรขึ้นลงเพื่อย้าย กด Space อีกครั้งเพื่อวาง หรือ Esc เพื่อยกเลิก',
+                    }),
+                  },
+                }}
+              >
+                <SortableContext items={lanes.map((l) => l.group.id)} strategy={verticalListSortingStrategy}>
+                  {lanes.map(({ group, periods: groupPeriods }) => (
+                    <GroupLane
+                      key={group.id}
+                      group={group}
+                      periods={groupPeriods}
+                      placed={assignRows(groupPeriods)}
+                      range={range}
+                      personById={personById}
+                      onSelectPerson={onSelectPerson}
+                      yearsLabel={yearsLabel}
+                      canEdit={canEdit}
+                      treeId={currentTreeId}
+                      onNotice={setNotice}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
             </div>
           </div>
         )}
@@ -275,8 +322,6 @@ function GroupLane({
   onSelectPerson,
   yearsLabel,
   canEdit,
-  previous,
-  next,
   treeId,
   onNotice,
 }: {
@@ -288,8 +333,6 @@ function GroupLane({
   onSelectPerson: (person: Person | null) => void;
   yearsLabel: (p: KnowledgePeriod) => string;
   canEdit: boolean;
-  previous: KnowledgeGroup | null;
-  next: KnowledgeGroup | null;
   treeId: number | null;
   onNotice: (message: string | null) => void;
 }) {
@@ -299,6 +342,10 @@ function GroupLane({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(group.name);
   const rows = placed.length ? Math.max(...placed.map((x) => x.row)) + 1 : 1;
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: group.id,
+    disabled: !canEdit,
+  });
 
   const save = async () => {
     onNotice(null);
@@ -318,16 +365,26 @@ function GroupLane({
     }
   };
 
-  const swapWith = async (other: KnowledgeGroup) => {
-    // Give each side the other's order; if they tie, nudge this one so the swap is visible.
-    const mine = other.sortOrder === group.sortOrder ? other.sortOrder + 1 : other.sortOrder;
-    await update.mutateAsync({ id: group.id, data: { sortOrder: mine } });
-    await update.mutateAsync({ id: other.id, data: { sortOrder: group.sortOrder } });
-  };
-
   return (
-    <section aria-label={group.name} className="border-b border-(--border) py-2">
-      <div className="mb-1 flex flex-wrap items-center gap-2">
+    <section
+      ref={setNodeRef}
+      aria-label={group.name}
+      style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
+      className={`relative border-b border-(--border) bg-(--bg-card) py-2 ${isDragging ? 'rounded-xl shadow-md ring-1 ring-(--border)' : ''}`}
+    >
+      <div className="mb-1 flex items-center gap-1">
+        {canEdit && (
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={t('timeline.dragHandle', { defaultValue: `ลากเพื่อย้ายกลุ่ม ${group.name}`, name: group.name })}
+            className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-(--text-muted) hover:bg-(--muted) active:cursor-grabbing focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+          >
+            <span aria-hidden="true" className="text-lg leading-none">⠿</span>
+          </button>
+        )}
         {editing ? (
           <input
             autoFocus
@@ -339,26 +396,31 @@ function GroupLane({
             }}
             onBlur={() => void save()}
             aria-label={t('timeline.renameAria', { defaultValue: 'ชื่อกลุ่ม' })}
-            className="h-8 rounded-md border border-(--border) bg-(--bg-card) px-2 text-xs"
+            className="h-10 min-w-0 flex-1 rounded-md border border-(--border) bg-(--bg-card) px-2 text-sm"
           />
         ) : (
-          <h3 className="text-xs font-semibold text-(--text-primary)">
+          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-primary)">
             {group.name} <span className="font-normal text-(--text-muted)">· {periods.length}</span>
           </h3>
         )}
         {canEdit && !editing && (
-          <div className="flex items-center gap-1 text-[11px] text-(--text-muted)">
-            <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => { setDraft(group.name); setEditing(true); }}>
+          <div className="ml-auto flex shrink-0 items-center">
+            <button
+              type="button"
+              className="min-h-10 rounded-lg px-3 text-xs text-(--text-secondary) hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+              onClick={() => {
+                setDraft(group.name);
+                setEditing(true);
+              }}
+            >
               {t('timeline.rename', { defaultValue: 'เปลี่ยนชื่อ' })}
             </button>
-            {previous && (
-              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => void swapWith(previous)} aria-label={t('timeline.moveUp', { defaultValue: 'ย้ายขึ้น' })}>▲</button>
-            )}
-            {next && (
-              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => void swapWith(next)} aria-label={t('timeline.moveDown', { defaultValue: 'ย้ายลง' })}>▼</button>
-            )}
             {periods.length === 0 && (
-              <button type="button" className="rounded px-1.5 py-0.5 text-red-500 hover:bg-(--muted)" onClick={() => remove.mutate(group.id)}>
+              <button
+                type="button"
+                className="min-h-10 rounded-lg px-3 text-xs text-red-500 hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                onClick={() => remove.mutate(group.id)}
+              >
                 {t('timeline.deleteGroup', { defaultValue: 'ลบกลุ่ม' })}
               </button>
             )}

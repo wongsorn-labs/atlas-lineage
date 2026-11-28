@@ -158,6 +158,11 @@ export const api = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
+    reorder: (treeId: number, groupIds: number[]) =>
+      request<KnowledgeGroup[]>(`/groups/order?treeId=${treeId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ groupIds }),
+      }),
     delete: (id: number, treeId: number) =>
       request<void>(`/groups/${id}?treeId=${treeId}`, { method: 'DELETE' }),
   },
