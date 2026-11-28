@@ -1,6 +1,8 @@
 // Family-memory domain: field definitions, kinship labels, and hierarchy building.
 // Pure functions only, so they can be shared by the API and the web app and unit-tested.
 
+import type { RelationshipType } from './types';
+
 export type FieldValueType = 'text' | 'number' | 'date' | 'longtext';
 export type FieldVisibility = 'members' | 'restricted';
 export type LineSide = 'paternal' | 'maternal';
@@ -51,11 +53,17 @@ export interface HierarchyNode {
 /** Two hops reach parents, grandparents, siblings and in-laws; three reach a sibling's partner. */
 const MAX_HOPS = 3;
 
-/** Inverse of a stored relationship type: `parent` (A is B's parent) read from B's side is `child`. */
+/** A stored type read from the other person's side: `parent` (A is B's parent) becomes `child`. */
+export const INVERSE_TYPE: Record<RelationshipType, RelationshipType> = {
+  parent: 'child',
+  child: 'parent',
+  sibling: 'sibling',
+  spouse: 'spouse',
+  partner: 'partner',
+};
+
 function invertType(type: string): string {
-  if (type === 'parent') return 'child';
-  if (type === 'child') return 'parent';
-  return type;
+  return INVERSE_TYPE[type as RelationshipType] ?? type;
 }
 
 /** The role of the *other* person relative to the node we are standing on. */

@@ -3,8 +3,6 @@ import { z } from 'zod';
 export const RelationshipTypeSchema = z.enum(['parent', 'child', 'sibling', 'spouse', 'partner']);
 export const GenderSchema = z.enum(['male', 'female', 'unspecified']);
 export const LineSideSchema = z.enum(['paternal', 'maternal']);
-export const FieldValueTypeSchema = z.enum(['text', 'number', 'date', 'longtext']);
-export const FieldVisibilitySchema = z.enum(['members', 'restricted']);
 
 /** Client resizes to a square no larger than 150px; the server only checks type and size. */
 export const PHOTO_MAX_CHARS = 200_000;
@@ -72,21 +70,6 @@ export const requestPersonLinkSchema = z.object({
   treeId: z.number().int().positive(),
 });
 
-// ---- Family memory: field definitions, nickname-first persons, relationship side ----
-
-export const CreateFieldDefinitionSchema = z.object({
-  key: z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, 'key must be lowercase letters, digits or _').optional(),
-  label: z.string().min(1, 'Label is required').max(60),
-  category: z.string().min(1).max(40).default('general'),
-  valueType: FieldValueTypeSchema.default('text'),
-  visibility: FieldVisibilitySchema.default('members'),
-});
-
-export const UpdateFieldDefinitionSchema = z.object({
-  label: z.string().min(1).max(60).optional(),
-  category: z.string().min(1).max(40).optional(),
-  visibility: FieldVisibilitySchema.optional(),
-});
 
 // ---- Knowledge periods: "I knew this person in this group during these years" ----
 
