@@ -58,7 +58,6 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   const yearsLabel = (p: KnowledgePeriod) =>
     p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' })}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
 
-  const axisWidth = 720;
 
   return (
     <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-16 pb-24" data-testid="timeline-view">
@@ -98,10 +97,10 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
         )}
 
         {periods.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-(--border) bg-(--bg-card) p-3">
-            <div className="relative" style={{ minWidth: axisWidth }}>
-              {/* Year axis */}
-              <div className="relative h-6 border-b border-dashed border-(--border) text-[11px] text-(--text-muted)">
+          <div className="rounded-xl border border-(--border) bg-(--bg-card) p-3 md:overflow-x-auto">
+            <div className="relative md:min-w-[720px]">
+              {/* Year axis (wide screens only; phones get a year-sorted list instead) */}
+              <div className="relative hidden h-6 border-b border-dashed border-(--border) text-[11px] text-(--text-muted) md:block">
                 {decadeTicks(range).map((y) => (
                   <span key={y} className="absolute top-0 -translate-x-1/2" style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}>
                     {year(y)}
@@ -369,7 +368,26 @@ function GroupLane({
       {periods.length === 0 ? (
         <p className="text-[11px] text-(--text-muted)">{t('timeline.noPeriods', { defaultValue: 'ยังไม่มีช่วงเวลาในกลุ่มนี้' })}</p>
       ) : (
-        <div className="relative" style={{ height: rows * ROW_HEIGHT }}>
+        <>
+        <ul className="space-y-1 md:hidden" aria-label={group.name}>
+          {periods.map((period) => {
+            const person = personById.get(period.personId);
+            if (!person) return null;
+            return (
+              <li key={period.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectPerson(person)}
+                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-l-4 border-(--border) border-l-(--gold) bg-(--bg-card) px-3 py-2 text-left hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                >
+                  <span className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
+                  <span className="shrink-0 text-xs text-(--text-muted)">{yearsLabel(period)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="relative hidden md:block" style={{ height: rows * ROW_HEIGHT }}>
           {placed.map(({ period, row }) => {
             const person = personById.get(period.personId);
             if (!person) return null;
@@ -389,6 +407,7 @@ function GroupLane({
             );
           })}
         </div>
+        </>
       )}
     </section>
   );
