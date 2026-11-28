@@ -16,7 +16,10 @@ export function useCreatePeriod(treeId: number | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: Omit<CreatePeriodInput, 'treeId'>) => api.periods.create({ ...data, treeId: treeId as number }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY(treeId) }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: KEY(treeId) });
+      void qc.invalidateQueries({ queryKey: ['groups', treeId] });
+    },
   });
 }
 

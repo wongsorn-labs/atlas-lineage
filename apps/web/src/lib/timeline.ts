@@ -27,10 +27,10 @@ export function periodPosition(period: KnowledgePeriod, range: TimelineRange): {
   return { left, width: Math.min(width, 100 - left) };
 }
 
-/** Groups periods into lanes by group name, keeping the earliest start first. */
-export function groupLanes(periods: KnowledgePeriod[]): Map<string, KnowledgePeriod[]> {
-  const lanes = new Map<string, KnowledgePeriod[]>();
-  for (const p of periods) lanes.set(p.groupName, [...(lanes.get(p.groupName) ?? []), p]);
+/** Groups periods by group id, earliest start first within each group. */
+export function groupLanes(periods: KnowledgePeriod[]): Map<number, KnowledgePeriod[]> {
+  const lanes = new Map<number, KnowledgePeriod[]>();
+  for (const p of periods) lanes.set(p.groupId, [...(lanes.get(p.groupId) ?? []), p]);
   for (const list of lanes.values()) list.sort((a, b) => a.fromYear - b.fromYear);
   return lanes;
 }

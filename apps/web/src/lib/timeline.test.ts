@@ -3,7 +3,7 @@ import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
 import { decadeTicks, groupLanes, periodPosition, timelineRange } from './timeline';
 
 const p = (over: Partial<KnowledgePeriod>): KnowledgePeriod => ({
-  id: 1, treeId: 1, personId: 1, groupName: 'เพื่อน', fromYear: 2550, toYear: 2556, createdAt: '', ...over,
+  id: 1, treeId: 1, personId: 1, groupId: 1, groupName: 'เพื่อน', fromYear: 2550, toYear: 2556, createdAt: '', ...over,
 });
 
 describe('timelineRange', () => {
@@ -41,12 +41,12 @@ describe('periodPosition', () => {
 describe('groupLanes', () => {
   it('groups by name and sorts each lane by start year', () => {
     const lanes = groupLanes([
-      p({ id: 1, groupName: 'ครู', fromYear: 2555 }),
-      p({ id: 2, groupName: 'เพื่อน', fromYear: 2552 }),
-      p({ id: 3, groupName: 'เพื่อน', fromYear: 2550 }),
+      p({ id: 1, groupId: 10, groupName: 'ครู', fromYear: 2555 }),
+      p({ id: 2, groupId: 20, groupName: 'เพื่อน', fromYear: 2552 }),
+      p({ id: 3, groupId: 20, groupName: 'เพื่อน', fromYear: 2550 }),
     ]);
-    expect([...lanes.keys()]).toEqual(['ครู', 'เพื่อน']);
-    expect(lanes.get('เพื่อน')!.map((x) => x.id)).toEqual([3, 2]);
+    expect([...lanes.keys()]).toEqual([10, 20]);
+    expect(lanes.get(20)!.map((x) => x.id)).toEqual([3, 2]);
   });
 });
 

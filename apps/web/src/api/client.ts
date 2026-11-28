@@ -16,6 +16,7 @@ import type {
   HierarchyNode,
   KnowledgePeriod,
   CreatePeriodInput,
+  KnowledgeGroup,
 } from '@wongsorn-labs/atlas-lineage-shared';
 
 const BASE = '/api';
@@ -150,10 +151,20 @@ export const api = {
     hierarchy: (treeId: number, rootId: number) =>
       request<HierarchyEntry[]>(`/relationships/hierarchy?treeId=${treeId}&rootId=${rootId}`),
   },
+  groups: {
+    list: (treeId: number) => request<KnowledgeGroup[]>(`/groups?treeId=${treeId}`),
+    update: (id: number, treeId: number, data: { name?: string; sortOrder?: number }) =>
+      request<{ merged: boolean; group: KnowledgeGroup }>(`/groups/${id}?treeId=${treeId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    delete: (id: number, treeId: number) =>
+      request<void>(`/groups/${id}?treeId=${treeId}`, { method: 'DELETE' }),
+  },
   periods: {
     list: (treeId: number) => request<KnowledgePeriod[]>(`/periods?treeId=${treeId}`),
     create: (data: CreatePeriodInput) =>
-      request<KnowledgePeriod>('/periods', { method: 'POST', body: JSON.stringify(data) }),
+      request<{ id: number }>('/periods', { method: 'POST', body: JSON.stringify(data) }),
     delete: (id: number, treeId: number) =>
       request<void>(`/periods/${id}?treeId=${treeId}`, { method: 'DELETE' }),
   },

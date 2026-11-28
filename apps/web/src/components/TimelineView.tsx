@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KnowledgeGroup, KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { usePeriods, useCreatePeriod, useDeletePeriod } from '../hooks/usePeriods';
+import { useGroups, useUpdateGroup, useDeleteGroup } from '../hooks/useGroups';
 import { useTree } from '../contexts/TreeContext';
 import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
@@ -40,10 +41,19 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   const canEdit = currentTree?.role === 'owner' || currentTree?.role === 'editor';
   const { data: periods = [], isLoading, isError, refetch } = usePeriods(currentTreeId);
   const [addOpen, setAddOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
+  const { data: groups = [] } = useGroups(currentTreeId);
   const personById = useMemo(() => new Map(persons.map((p) => [p.id, p])), [persons]);
   const range = useMemo(() => timelineRange(periods, new Date().getFullYear()), [periods]);
-  const lanes = useMemo(() => groupLanes(periods), [periods]);
+  const periodsByGroup = useMemo(() => groupLanes(periods), [periods]);
+  // Lanes follow the saved order; ties keep the earliest start first. Empty groups still show.
+  const lanes = useMemo(() => {
+    const firstStart = (id: number) => periodsByGroup.get(id)?.[0]?.fromYear ?? Number.POSITIVE_INFINITY;
+    return [...groups]
+      .sort((a, b) => a.sortOrder - b.sortOrder || firstStart(a.id) - firstStart(b.id))
+      .map((group) => ({ group, periods: periodsByGroup.get(group.id) ?? [] }));
+  }, [groups, periodsByGroup]);
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
   const yearsLabel = (p: KnowledgePeriod) =>
     p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing', { defaultValue: 'ปัจจุบัน' })}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
@@ -63,7 +73,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
               open={addOpen}
               onOpenChange={setAddOpen}
               persons={persons}
-              existingGroups={[...lanes.keys()]}
+              existingGroups={groups.map((g) => g.name)}
               yearInput={(raw) => (buddhistEra ? toGregorianYear(raw) : raw)}
               buddhistEra={buddhistEra}
             />
@@ -83,6 +93,10 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
           </p>
         )}
 
+        {notice && (
+          <p role="status" className="rounded-lg bg-(--muted) px-3 py-2 text-xs text-(--text-secondary)">{notice}</p>
+        )}
+
         {periods.length > 0 && (
           <div className="overflow-x-auto rounded-xl border border-(--border) bg-(--bg-card) p-3">
             <div className="relative" style={{ minWidth: axisWidth }}>
@@ -95,37 +109,23 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
                 ))}
               </div>
 
-              {[...lanes.entries()].map(([groupName, groupPeriods]) => {
-                const placed = assignRows(groupPeriods);
-                const rows = Math.max(...placed.map((x) => x.row)) + 1;
-                return (
-                  <section key={groupName} aria-label={groupName} className="border-b border-(--border) py-2">
-                    <h3 className="mb-1 text-xs font-semibold text-(--text-primary)">
-                      {groupName} <span className="font-normal text-(--text-muted)">· {groupPeriods.length}</span>
-                    </h3>
-                    <div className="relative" style={{ height: rows * ROW_HEIGHT }}>
-                      {placed.map(({ period, row }) => {
-                        const person = personById.get(period.personId);
-                        if (!person) return null;
-                        const pos = periodPosition(period, range);
-                        return (
-                          <button
-                            key={period.id}
-                            type="button"
-                            onClick={() => onSelectPerson(person)}
-                            className="absolute flex h-14 flex-col justify-center overflow-hidden rounded-lg border border-l-4 border-(--border) border-l-(--gold) bg-(--bg-card) px-2 text-left shadow-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                            style={{ left: `${pos.left}%`, width: `${pos.width}%`, top: row * ROW_HEIGHT }}
-                            aria-label={`${person.nickname ?? person.name}, ${yearsLabel(period)}`}
-                          >
-                            <span className="truncate text-xs font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
-                            <span className="truncate text-[11px] text-(--text-muted)">{yearsLabel(period)}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
+              {lanes.map(({ group, periods: groupPeriods }, index) => (
+                <GroupLane
+                  key={group.id}
+                  group={group}
+                  periods={groupPeriods}
+                  placed={assignRows(groupPeriods)}
+                  range={range}
+                  personById={personById}
+                  onSelectPerson={onSelectPerson}
+                  yearsLabel={yearsLabel}
+                  canEdit={canEdit}
+                  previous={index > 0 ? lanes[index - 1].group : null}
+                  next={index < lanes.length - 1 ? lanes[index + 1].group : null}
+                  treeId={currentTreeId}
+                  onNotice={setNotice}
+                />
+              ))}
             </div>
           </div>
         )}
@@ -264,5 +264,132 @@ function AddPeriodDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function GroupLane({
+  group,
+  periods,
+  placed,
+  range,
+  personById,
+  onSelectPerson,
+  yearsLabel,
+  canEdit,
+  previous,
+  next,
+  treeId,
+  onNotice,
+}: {
+  group: KnowledgeGroup;
+  periods: KnowledgePeriod[];
+  placed: { period: KnowledgePeriod; row: number }[];
+  range: { min: number; max: number };
+  personById: Map<number, Person>;
+  onSelectPerson: (person: Person | null) => void;
+  yearsLabel: (p: KnowledgePeriod) => string;
+  canEdit: boolean;
+  previous: KnowledgeGroup | null;
+  next: KnowledgeGroup | null;
+  treeId: number | null;
+  onNotice: (message: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const update = useUpdateGroup(treeId);
+  const remove = useDeleteGroup(treeId);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(group.name);
+  const rows = placed.length ? Math.max(...placed.map((x) => x.row)) + 1 : 1;
+
+  const save = async () => {
+    onNotice(null);
+    const name = draft.trim();
+    if (!name || name === group.name) {
+      setEditing(false);
+      return;
+    }
+    try {
+      const result = await update.mutateAsync({ id: group.id, data: { name } });
+      setEditing(false);
+      if (result.merged) {
+        onNotice(t('timeline.merged', { defaultValue: 'รวมกลุ่มแล้ว ช่วงเวลาทั้งหมดย้ายไปอยู่ในกลุ่มที่มีชื่อนี้' }));
+      }
+    } catch (e) {
+      onNotice((e as Error).message);
+    }
+  };
+
+  const swapWith = async (other: KnowledgeGroup) => {
+    // Give each side the other's order; if they tie, nudge this one so the swap is visible.
+    const mine = other.sortOrder === group.sortOrder ? other.sortOrder + 1 : other.sortOrder;
+    await update.mutateAsync({ id: group.id, data: { sortOrder: mine } });
+    await update.mutateAsync({ id: other.id, data: { sortOrder: group.sortOrder } });
+  };
+
+  return (
+    <section aria-label={group.name} className="border-b border-(--border) py-2">
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        {editing ? (
+          <input
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void save();
+              if (e.key === 'Escape') setEditing(false);
+            }}
+            onBlur={() => void save()}
+            aria-label={t('timeline.renameAria', { defaultValue: 'ชื่อกลุ่ม' })}
+            className="h-8 rounded-md border border-(--border) bg-(--bg-card) px-2 text-xs"
+          />
+        ) : (
+          <h3 className="text-xs font-semibold text-(--text-primary)">
+            {group.name} <span className="font-normal text-(--text-muted)">· {periods.length}</span>
+          </h3>
+        )}
+        {canEdit && !editing && (
+          <div className="flex items-center gap-1 text-[11px] text-(--text-muted)">
+            <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => { setDraft(group.name); setEditing(true); }}>
+              {t('timeline.rename', { defaultValue: 'เปลี่ยนชื่อ' })}
+            </button>
+            {previous && (
+              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => void swapWith(previous)} aria-label={t('timeline.moveUp', { defaultValue: 'ย้ายขึ้น' })}>▲</button>
+            )}
+            {next && (
+              <button type="button" className="rounded px-1.5 py-0.5 hover:bg-(--muted)" onClick={() => void swapWith(next)} aria-label={t('timeline.moveDown', { defaultValue: 'ย้ายลง' })}>▼</button>
+            )}
+            {periods.length === 0 && (
+              <button type="button" className="rounded px-1.5 py-0.5 text-red-500 hover:bg-(--muted)" onClick={() => remove.mutate(group.id)}>
+                {t('timeline.deleteGroup', { defaultValue: 'ลบกลุ่ม' })}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {periods.length === 0 ? (
+        <p className="text-[11px] text-(--text-muted)">{t('timeline.noPeriods', { defaultValue: 'ยังไม่มีช่วงเวลาในกลุ่มนี้' })}</p>
+      ) : (
+        <div className="relative" style={{ height: rows * ROW_HEIGHT }}>
+          {placed.map(({ period, row }) => {
+            const person = personById.get(period.personId);
+            if (!person) return null;
+            const pos = periodPosition(period, range);
+            return (
+              <button
+                key={period.id}
+                type="button"
+                onClick={() => onSelectPerson(person)}
+                className="absolute flex h-14 flex-col justify-center overflow-hidden rounded-lg border border-l-4 border-(--border) border-l-(--gold) bg-(--bg-card) px-2 text-left shadow-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                style={{ left: `${pos.left}%`, width: `${pos.width}%`, top: row * ROW_HEIGHT }}
+                aria-label={`${person.nickname ?? person.name}, ${yearsLabel(period)}`}
+              >
+                <span className="truncate text-xs font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
+                <span className="truncate text-[11px] text-(--text-muted)">{yearsLabel(period)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
