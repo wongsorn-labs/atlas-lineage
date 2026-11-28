@@ -4,6 +4,7 @@ import {
   createPeriod,
   deletePeriod,
   findPersonById,
+  findOrCreateGroup,
 } from '@wongsorn-labs/atlas-lineage-db';
 import { CreatePeriodSchema } from '@wongsorn-labs/atlas-lineage-shared';
 import type { CreatePeriodDto } from './dto/create-period.dto';
@@ -25,10 +26,11 @@ export class PeriodsService {
     const input = parsePeriodInput(dto);
     const person = await findPersonById(input.personId, input.treeId);
     if (!person) throw new NotFoundException(`Person #${input.personId} not found`);
+    const group = await findOrCreateGroup(input.treeId, input.groupName);
     return createPeriod({
       treeId: input.treeId,
       personId: input.personId,
-      groupName: input.groupName,
+      groupId: group.id,
       fromYear: input.fromYear,
       toYear: input.toYear ?? null,
     });
