@@ -106,6 +106,13 @@ export const CreatePeriodSchema = z
     path: ['toYear'],
   });
 
+export const ReorderGroupsSchema = z.object({
+  groupIds: z
+    .array(z.number().int().positive())
+    .min(1)
+    .refine((ids) => new Set(ids).size === ids.length, { message: 'Group ids must be unique' }),
+});
+
 export const UpdateGroupSchema = z
   .object({
     name: z.string().trim().min(1, 'Group name is required').max(60).optional(),

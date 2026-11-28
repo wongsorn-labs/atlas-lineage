@@ -81,6 +81,18 @@ export async function mergeGroups(fromId: number, toId: number, treeId: number):
   });
 }
 
+/** Saves a new order: each listed group gets sortOrder = its position. Runs in one transaction. */
+export async function reorderGroups(treeId: number, orderedIds: number[]): Promise<void> {
+  await db.transaction(async (tx) => {
+    for (let index = 0; index < orderedIds.length; index++) {
+      await tx
+        .update(knowledgeGroups)
+        .set({ sortOrder: index })
+        .where(and(eq(knowledgeGroups.id, orderedIds[index]), eq(knowledgeGroups.treeId, treeId)));
+    }
+  });
+}
+
 export async function countPeriodsInGroup(groupId: number, treeId: number): Promise<number> {
   const rows = await db
     .select({ id: knowledgePeriods.id })
