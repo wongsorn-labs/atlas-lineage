@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Atlas Lineage is a map-based genealogy app. Persons are placed on a Leaflet world map by birth coordinates; parent-child and other relationships are drawn as lines between markers. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
+Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in four views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, and a timeline of the groups you knew people through. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
 
 ## Workspace Layout
 
@@ -89,8 +89,8 @@ packages/shared  ──►  packages/db  ──►  apps/api  ──►  apps/we
 ```
 
 - **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`), the kinship and hierarchy logic (`family.ts`, used by the API and the web app), group-name normalisation, and shared limits (`PHOTO_MAX_CHARS`, `PHOTO_DATA_URL_PATTERN`, period year range). It holds only the Zod schemas that more than one place needs: tree forms (web) and period/group requests (API). Person and relationship request bodies are validated by `class-validator` DTOs in `apps/api`, and the person form defines its own Zod schema; keep the two in step by hand.
-- **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (pg tables: `persons`, `relationships`). Migrations live in `drizzle/`.
-- **`apps/api`** uses NestJS modules (`PersonsModule`, `RelationshipsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
+- **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (see Database schema below). Migrations live in `drizzle/`; never edit one that has been applied, add a new one (`0012` exists because `0001` left the tree id counter behind its seeded row).
+- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
 - **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. `App.tsx` calls `usePersons` and `useRelationships` for the map and chart; the hierarchy, timeline, person card and top bar load the rest through their own hooks (`useHierarchy`, `usePeriods`, `useGroups`, `useFieldDefinitions`).
 
 ### Database schema
@@ -133,12 +133,12 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
 | GET    | `/api/health`                         | Health check → `{ status: 'ok', timestamp }` |
 | GET    | `/api/auth/me`                        | Current session → `{ id, email, defaultCountry }` |
 | PATCH  | `/api/auth/profile`                   | Update `defaultCountry` (ISO 3166-1 alpha-3 or `null`) |
-| GET    | `/api/persons`                        | List all persons                             |
+| GET    | `/api/persons`                        | List the tree's persons (restricted custom fields hidden from viewers) |
 | GET    | `/api/persons/:id`                    | Get person by id                             |
-| POST   | `/api/persons`                        | Create person                                |
+| POST   | `/api/persons`                        | Create person (`nickname` required, ≤60 chars) |
 | PATCH  | `/api/persons/:id`                    | Update person                                |
 | DELETE | `/api/persons/:id`                    | Delete person                                |
-| GET    | `/api/relationships`                  | List all relationships                       |
+| GET    | `/api/relationships`                  | List the tree's relationships                |
 | GET    | `/api/relationships/person/:personId` | Relationships for a person                   |
 | POST   | `/api/relationships`                  | Create relationship                          |
 | DELETE | `/api/relationships/:id`              | Delete relationship                          |
