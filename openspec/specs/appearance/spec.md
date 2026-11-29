@@ -13,7 +13,7 @@ The system SHALL let the user switch between a light and dark visual theme, SHAL
 - **THEN** the app renders in dark mode if the OS reports `prefers-color-scheme: dark`, and in light mode otherwise
 
 #### Scenario: User toggles theme
-- **WHEN** a user clicks the theme toggle in the Sidebar header
+- **WHEN** a user chooses a theme in the Settings dialog (user menu → Settings)
 - **THEN** the app switches between light and dark immediately, the choice is saved to `localStorage`, and the map's tiles switch between the light OpenStreetMap rendering and an inverted dark rendering to match
 
 #### Scenario: Returning with an explicit choice
@@ -23,7 +23,6 @@ The system SHALL let the user switch between a light and dark visual theme, SHAL
 #### Scenario: No flash of the wrong theme
 - **WHEN** the app's HTML is first parsed, before React hydrates
 - **THEN** a pre-hydration script in `index.html` reads the persisted theme and sets `data-theme` on `<html>` synchronously, so the initial paint already matches the chosen theme
-
 ### Requirement: Default Map Country
 The system SHALL let a signed-in user choose a default country for the map to open on, SHALL persist it to their account (not just the browser), and SHALL fall back to a world view when unset.
 

@@ -204,7 +204,7 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 ## Spec-Driven Development (OpenSpec)
 
-This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, family-tree-management, field-encryption, localization, map-visualization, person-management, pwa-support, relationship-management). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
+This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
 
 `openspec/capabilities.yaml` is a status tracker layered on top of the specs (implementation status, linked GitHub issues) that OpenSpec itself doesn't capture — see "Capability status" below.
 
@@ -218,7 +218,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 ### Capability status
 
-`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update, 8 of 9 capabilities are `implemented`; `family-tree-management` is `gap` (role enforcement defined but not wired into the persons/relationships endpoints — tracked in issue #9).
+`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 12 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
 
 The app is deployed on **Vercel** (`vercel.json`):
 

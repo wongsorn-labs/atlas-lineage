@@ -1,0 +1,97 @@
+## RENAMED Requirements
+- FROM: `### Requirement: Authentication Required`
+- TO: `### Requirement: Authentication and Tree Membership Required`
+
+## MODIFIED Requirements
+
+### Requirement: Create Person
+The system SHALL allow an editor or owner of a tree to create a person in that tree with a required nickname and optional full name, gender, birth/death dates, birth coordinates, birth place, notes, custom-field values (`attributes`) and a photo.
+
+#### Scenario: Minimal valid person
+- **WHEN** a client POSTs `/api/persons` with a `treeId` and only a non-empty `nickname` of at most 60 characters
+- **THEN** the system creates the person, stores the nickname as the full `name` too, leaves every optional field null or empty, and returns the record including generated `id`, `createdAt`, and `updatedAt`
+
+#### Scenario: Full person with coordinates
+- **WHEN** a client POSTs `/api/persons` with `nickname`, `name`, `birthYear`, `deathYear`, `birthLat` (-90 to 90), `birthLng` (-180 to 180), `birthPlace`, and `notes`
+- **THEN** the system creates and returns the person with all fields populated
+
+#### Scenario: Missing or empty nickname
+- **WHEN** a client POSTs `/api/persons` without a `nickname` or with an empty string
+- **THEN** the system responds with `400 Bad Request` and does not create a record
+
+#### Scenario: Nickname too long
+- **WHEN** a client POSTs `/api/persons` with a `nickname` longer than 60 characters
+- **THEN** the system responds with `400 Bad Request` and does not create a record
+
+#### Scenario: Out-of-range coordinates rejected
+- **WHEN** a client POSTs `/api/persons` with `birthLat` outside [-90, 90] or `birthLng` outside [-180, 180]
+- **THEN** the system responds with `400 Bad Request` and does not create a record
+
+#### Scenario: Photo accepted
+- **WHEN** a client POSTs `/api/persons` with a `photo` that is a `jpeg`, `png` or `webp` base64 data URL of at most 200,000 characters
+- **THEN** the system stores the photo encrypted and returns it on later reads
+
+#### Scenario: Photo rejected
+- **WHEN** a client POSTs `/api/persons` with a `photo` that is not an image data URL of those types, or is longer than 200,000 characters
+- **THEN** the system responds with `400 Bad Request` and does not create a record
+
+#### Scenario: Custom-field values
+- **WHEN** a client POSTs `/api/persons` with `attributes` whose keys are all field definitions of the same tree and whose values match each field's type
+- **THEN** the system stores the values and returns them as `attributes`
+
+#### Scenario: Unknown custom field rejected
+- **WHEN** a client POSTs `/api/persons` with an `attributes` key that is not a field definition of the tree
+- **THEN** the system responds with `400 Bad Request` and does not create a record
+
+### Requirement: List and Retrieve Persons
+The system SHALL allow a member of a tree to list that tree's persons and retrieve one by id, and SHALL hide restricted custom-field values from members whose role is only `viewer`.
+
+#### Scenario: List a tree's persons
+- **WHEN** a member GETs `/api/persons?treeId=:treeId`
+- **THEN** the system returns the tree's persons plus any persons linked into it by an approved link, with encrypted fields decrypted
+
+#### Scenario: Viewer does not see restricted values
+- **WHEN** a member whose role is `viewer` reads a person whose `attributes` include a value for a field defined with `visibility = 'restricted'`
+- **THEN** that key is absent from the returned `attributes`, while editors and owners receive it
+
+#### Scenario: Retrieve existing person
+- **WHEN** a client GETs `/api/persons/:id?treeId=:treeId` for a person visible to that tree
+- **THEN** the system returns that person record
+
+#### Scenario: Retrieve missing person
+- **WHEN** a client GETs `/api/persons/:id?treeId=:treeId` for an id that does not exist in that tree
+- **THEN** the system responds with `404 Not Found`
+
+### Requirement: Update Person
+The system SHALL allow an editor or owner to partially update a person's fields, applying the same validation as creation, and SHALL NOT allow editing a person that only appears in the tree through a link from another tree.
+
+#### Scenario: Partial update
+- **WHEN** a client PATCHes `/api/persons/:id` with a subset of updatable fields (e.g. only `notes`, or only `photo: null` to remove the photo)
+- **THEN** the system updates only the provided fields, refreshes `updatedAt`, and returns the updated record
+
+#### Scenario: Update non-existent person
+- **WHEN** a client PATCHes `/api/persons/:id` for an id that does not exist
+- **THEN** the system responds with `404 Not Found`
+
+#### Scenario: Linked person from another tree is read-only
+- **WHEN** a client PATCHes a person that is visible to the tree only through an approved link and belongs to another tree
+- **THEN** the system responds with `403 Forbidden` and does not modify the person
+
+### Requirement: Authentication and Tree Membership Required
+The system SHALL require a valid authenticated session and membership of the requested tree for all person endpoints, and SHALL scope every result to that tree.
+
+#### Scenario: Unauthenticated request rejected
+- **WHEN** a client calls any `/api/persons*` endpoint without a valid `access_token` cookie
+- **THEN** the system responds with `401 Unauthorized`
+
+#### Scenario: Missing tree id
+- **WHEN** a client calls a person endpoint without a `treeId`
+- **THEN** the system responds with `400 Bad Request`
+
+#### Scenario: Non-member cannot read a tree
+- **WHEN** an authenticated user who is not a member of the tree calls a person endpoint for that `treeId`
+- **THEN** the system responds with `404 Not Found`
+
+#### Scenario: Viewer cannot write
+- **WHEN** a member whose role is only `viewer` creates, updates or deletes a person
+- **THEN** the system responds with `403 Forbidden`
