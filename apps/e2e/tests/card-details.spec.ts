@@ -36,6 +36,12 @@ test('an attribute for a field that does not exist is rejected by the API', asyn
   expect(res.status()).toBe(400);
 });
 
+test('a duplicate field key is refused with 409, not a server error', async ({ context }) => {
+  const url = `${API_URL}/field-definitions?treeId=${treeId}`;
+  expect((await context.request.post(url, { data: { label: 'A', key: 'dup_key' } })).status()).toBe(201);
+  expect((await context.request.post(url, { data: { label: 'B', key: 'dup_key' } })).status()).toBe(409);
+});
+
 test('a nickname longer than 60 characters is rejected by the API', async ({ context }) => {
   const res = await context.request.post(`${API_URL}/persons`, { data: { treeId, nickname: 'x'.repeat(61) } });
   expect(res.status()).toBe(400);
