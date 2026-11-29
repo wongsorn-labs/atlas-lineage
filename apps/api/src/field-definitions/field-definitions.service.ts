@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   findFieldDefinitions,
   createFieldDefinition,
@@ -13,16 +13,24 @@ export class FieldDefinitionsService {
     return findFieldDefinitions(treeId);
   }
 
-  create(treeId: number, dto: CreateFieldDefinitionDto, userId: string) {
-    return createFieldDefinition({
-      treeId,
-      key: dto.key,
-      label: dto.label,
-      category: dto.category ?? 'general',
-      valueType: dto.valueType ?? 'text',
-      visibility: dto.visibility ?? 'members',
-      createdBy: userId,
-    });
+  async create(treeId: number, dto: CreateFieldDefinitionDto, userId: string) {
+    try {
+      return await createFieldDefinition({
+        treeId,
+        key: dto.key,
+        label: dto.label,
+        category: dto.category ?? 'general',
+        valueType: dto.valueType ?? 'text',
+        visibility: dto.visibility ?? 'members',
+        createdBy: userId,
+      });
+    } catch (error) {
+      // 23505 = unique_violation on (tree_id, key)
+      if ((error as { code?: string }).code === '23505') {
+        throw new ConflictException(`A field with the key "${dto.key}" already exists in this tree`);
+      }
+      throw error;
+    }
   }
 
   async update(id: number, treeId: number, dto: UpdateFieldDefinitionDto) {
