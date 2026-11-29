@@ -1,50 +1,44 @@
 import { test, expect } from '@playwright/test';
-import { clearDatabase, loginTestUser, personCard } from './helpers';
-import { API_URL, DEFAULT_TREE_ID } from '../e2e.config';
+import { clearDatabase, createPerson, loginTestUser, personCard, selectPerson } from './helpers';
+import { API_URL } from '../e2e.config';
+
+let treeId: number;
 
 test.beforeEach(async ({ context }) => {
   await loginTestUser(context.request);
-  await clearDatabase(context.request);
+  treeId = await clearDatabase(context.request);
 });
 
-test('add relationship — badge visible', async ({ page, context }) => {
-  const ada = await (
-    await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Ada' } })
-  ).json();
-  await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Charles' } });
+test('add relationship — shown on the card', async ({ page, context }) => {
+  await createPerson(context.request, treeId, 'Ada');
+  await createPerson(context.request, treeId, 'Charles');
 
   await page.goto('/');
-  await page.getByText('Ada').click();
+  await selectPerson(page, 'Ada');
   await personCard(page, 'Ada').getByTestId('add-relationship-button').click();
 
-  await page.getByTestId('related-person-select').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByTestId('related-person-select').click();
   await page.getByRole('option', { name: 'Charles' }).click();
-  await page.getByTestId('relationship-type-select').click();
+  await dialog.getByTestId('relationship-type-select').click();
   await page.getByRole('option', { name: 'Spouse' }).click();
-  await page.getByRole('button', { name: /add relationship/i }).click();
+  await dialog.getByRole('button', { name: /add relationship/i }).click();
 
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
-
-  void ada; // suppress unused warning
 });
 
-test('delete relationship — badge gone', async ({ page, context }) => {
-  const ada = await (
-    await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Ada' } })
-  ).json();
-  const charles = await (
-    await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Charles' } })
-  ).json();
+test('delete relationship — gone from the card', async ({ page, context }) => {
+  const ada = await createPerson(context.request, treeId, 'Ada');
+  const charles = await createPerson(context.request, treeId, 'Charles');
   await context.request.post(`${API_URL}/relationships`, {
-    data: { treeId: DEFAULT_TREE_ID, personId: ada.id, relatedPersonId: charles.id, type: 'spouse' },
+    data: { treeId, personId: ada.id, relatedPersonId: charles.id, type: 'spouse' },
   });
 
   await page.goto('/');
-  await page.getByText('Ada').click();
+  await selectPerson(page, 'Ada');
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
 
-  await personCard(page, 'Ada').getByTestId('add-relationship-button').isVisible();
-  // Delete the relationship via the trash icon in the relationships list
-  await page.locator('.text-red-400').first().click();
+  await personCard(page, 'Ada').getByTestId('delete-relationship-button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).not.toBeVisible();
 });

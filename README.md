@@ -1,10 +1,12 @@
 # Atlas Lineage
 
-A map-based genealogy app. Persons are placed on a Leaflet world map by birth
-coordinates; parent-child and other relationships are drawn as lines between
-markers, with an alternate family-tree chart view (SVG, pan/zoom) alongside
-the map. Supports multi-tenant family trees with owner/editor/viewer roles,
-Google/email sign-in, a light/dark theme, and a per-account default map view.
+A genealogy app for remembering the people you know. Each person has a
+nickname (the only required field), an optional photo, and custom fields the
+group's owner defines. Four views show the same people: a hierarchy list around
+any person, a family chart (SVG, pan/zoom), a map by birth coordinates, and a
+timeline of the groups you knew people through (school friends, club, teachers)
+by year. Supports multi-tenant family trees with owner/editor/viewer roles,
+Google/email sign-in, English and Thai, and a light/dark theme.
 
 ## Tech stack
 

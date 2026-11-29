@@ -7,7 +7,7 @@
 #
 # status values: implemented | gap | in-progress | planned
 
-updated: 2026-08-01
+updated: 2026-11-29
 
 capabilities:
   - name: appearance
@@ -30,11 +30,20 @@ capabilities:
     spec: specs/person-management/spec.md
     requirements: 5
     status: implemented
+    notes: >-
+      Nickname-first people with photo and custom-field values. The spec
+      previously said persons were not scoped by tree and required a name
+      and birth year; both were out of date and are corrected by change
+      2026-11-29-family-memory-hierarchy.
 
   - name: relationship-management
     spec: specs/relationship-management/spec.md
-    requirements: 4
+    requirements: 5
     status: implemented
+    notes: >-
+      Relationships carry an optional family side (paternal|maternal) and
+      GET /api/relationships/hierarchy builds a kinship list up to three
+      hops from any person (change 2026-11-29-family-memory-hierarchy).
 
   - name: field-encryption
     spec: specs/field-encryption/spec.md
@@ -75,8 +84,12 @@ capabilities:
 
   - name: localization
     spec: specs/localization/spec.md
-    requirements: 2
+    requirements: 3
     status: implemented
+    notes: >-
+      Every string must exist in both locale files with no default text in
+      t() calls; added after 84 in-code defaults showed Thai inside the
+      English UI.
 
   - name: pwa-support
     spec: specs/pwa-support/spec.md
@@ -135,3 +148,32 @@ capabilities:
       captured (no live Postgres in the environment that implemented
       this) -- capture them against a seeded dev database before the next
       UI review.
+
+  - name: custom-fields
+    spec: specs/custom-fields/spec.md
+    requirements: 3
+    status: implemented
+    notes: >-
+      Group owners define fields (field_definitions); values live in one
+      encrypted JSON blob per person, so adding a field needs no migration.
+      Restricted fields are hidden from viewers. A duplicate field key is
+      refused with 409 (it used to surface as a 500 from the unique index).
+
+  - name: timeline
+    spec: specs/timeline/spec.md
+    requirements: 4
+    status: implemented
+    notes: >-
+      knowledge_groups and knowledge_periods. Groups are unique by
+      normalised name and can be renamed, merged, reordered by drag and
+      deleted when empty. Phone widths use a year-sorted list instead of
+      the axis. Dragging with a finger on a real phone has not been tested.
+
+  - name: navigation
+    spec: specs/navigation/spec.md
+    requirements: 5
+    status: implemented
+    notes: >-
+      Replaces the sidebar with one top bar, four views and a side-panel
+      person card. The prod smoke e2e specs still drive the old UI and need
+      updating when this reaches production.

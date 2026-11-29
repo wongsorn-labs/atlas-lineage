@@ -6,9 +6,9 @@ import { DATABASE_URL, E2E_TEST_EMAIL, E2E_TEST_PASSWORD, MOCK_SUPABASE_PORT, us
 dotenv.config({ path: resolve(__dirname, '../api/.env') });
 
 const SUPABASE_URL = process.env.SUPABASE_URL ?? `http://localhost:${MOCK_SUPABASE_PORT}`;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'e2e-mock-service-role-key';
+const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY ?? 'e2e-mock-secret-key';
 const VITE_SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? SUPABASE_URL;
-const VITE_SUPABASE_ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY ?? 'e2e-mock-anon-key';
+const VITE_SUPABASE_PUBLISHABLE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 'e2e-mock-publishable-key';
 
 export default defineConfig({
   testDir: './tests',
@@ -50,7 +50,7 @@ export default defineConfig({
         DATABASE_URL,
         ENCRYPTION_KEY: process.env.ENCRYPTION_KEY || '0'.repeat(64),
         SUPABASE_URL,
-        SUPABASE_SERVICE_ROLE_KEY,
+        SUPABASE_SECRET_KEY,
         PORT: '3001',
       },
     },
@@ -60,7 +60,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         VITE_SUPABASE_URL,
-        VITE_SUPABASE_ANON_KEY,
+        VITE_SUPABASE_PUBLISHABLE_KEY,
       },
     },
   ],

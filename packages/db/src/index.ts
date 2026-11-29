@@ -5,4 +5,7 @@ export * from './queries/persons';
 export * from './queries/relationships';
 export * from './queries/trees';
 export * from './queries/person-links';
+export * from './queries/field-definitions';
+export * from './queries/periods';
+export * from './queries/groups';
 export { runMigrations } from './migrate';

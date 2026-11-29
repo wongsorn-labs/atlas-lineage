@@ -52,6 +52,8 @@ test('sign out clears the session and returns to the login page', async ({ page 
   await signInViaUi(page, E2E_TEST_EMAIL, E2E_TEST_PASSWORD);
   await expect(page.getByTestId('add-person-button')).toBeVisible();
 
+  // Sign out lives in the user menu now, not in a sidebar footer.
+  await page.getByTestId('user-menu-button').click();
   await page.getByRole('button', { name: /sign out/i }).click();
   await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
 

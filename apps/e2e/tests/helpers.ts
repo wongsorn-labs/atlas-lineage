@@ -1,10 +1,10 @@
+import { expect } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { API_URL, DEFAULT_TREE_ID, E2E_TEST_EMAIL, E2E_TEST_PASSWORD } from '../e2e.config';
+import { API_URL, E2E_TEST_EMAIL, E2E_TEST_PASSWORD } from '../e2e.config';
 
-// Every person card shares the same "person-card" test id (action buttons
-// inside are always in the DOM now, revealed on hover rather than only
-// after selecting a card), so tests must scope through the specific card
-// rather than querying action test ids page-wide.
+// The person card opens in a side panel when a person is selected, so there is
+// one "person-card" on screen at a time. Scoping through it keeps the action
+// test ids unambiguous.
 export function personCard(page: Page, name: string) {
   return page.getByTestId('person-card').filter({ hasText: name });
 }
@@ -18,13 +18,73 @@ export async function loginTestUser(request: APIRequestContext) {
   }
 }
 
-export async function clearDatabase(request: APIRequestContext) {
-  const rels = await (await request.get(`${API_URL}/relationships?treeId=${DEFAULT_TREE_ID}`)).json();
+/**
+ * The tree the test user works in. Trees are per user now (there is no shared
+ * pre-seeded tree), so use the user's first tree, creating one if there is none.
+ */
+export async function getTestTreeId(request: APIRequestContext): Promise<number> {
+  const trees = (await (await request.get(`${API_URL}/trees`)).json()) as { id: number }[];
+  if (trees.length > 0) return trees[0].id;
+  const created = await request.post(`${API_URL}/trees`, { data: { name: 'E2E tree' } });
+  expect(created.ok()).toBe(true);
+  return (await created.json()).id;
+}
+
+/** Empties the test tree (people, relationships, groups) and returns its id. */
+export async function clearDatabase(request: APIRequestContext): Promise<number> {
+  const treeId = await getTestTreeId(request);
+  const rels = await (await request.get(`${API_URL}/relationships?treeId=${treeId}`)).json();
   for (const r of rels) {
-    await request.delete(`${API_URL}/relationships/${r.id}?treeId=${DEFAULT_TREE_ID}`);
+    await request.delete(`${API_URL}/relationships/${r.id}?treeId=${treeId}`);
   }
-  const persons = await (await request.get(`${API_URL}/persons?treeId=${DEFAULT_TREE_ID}`)).json();
+  const persons = await (await request.get(`${API_URL}/persons?treeId=${treeId}`)).json();
   for (const p of persons) {
-    await request.delete(`${API_URL}/persons/${p.id}?treeId=${DEFAULT_TREE_ID}`);
+    await request.delete(`${API_URL}/persons/${p.id}?treeId=${treeId}`);
   }
+  // Groups outlive their people but can only be deleted once empty, which they are now.
+  const groups = await (await request.get(`${API_URL}/groups?treeId=${treeId}`)).json();
+  for (const g of groups) {
+    await request.delete(`${API_URL}/groups/${g.id}?treeId=${treeId}`);
+  }
+  return treeId;
+}
+
+export async function createPerson(request: APIRequestContext, treeId: number, nickname: string) {
+  const res = await request.post(`${API_URL}/persons`, { data: { treeId, nickname } });
+  expect(res.ok()).toBe(true);
+  return (await res.json()) as { id: number };
+}
+
+/** Finds a person with the top-bar search and opens their card in the side panel. */
+export async function selectPerson(page: Page, nickname: string) {
+  const search = page.locator('[data-testid="person-search"]:visible');
+  await search.fill(nickname);
+  await page
+    .getByTestId('person-search-results')
+    .getByRole('button', { name: nickname, exact: true })
+    .click();
+  await expect(page.getByTestId('person-panel')).toBeVisible();
+}
+
+export async function createPeriod(
+  request: APIRequestContext,
+  treeId: number,
+  personId: number,
+  groupName: string,
+  fromYear: number,
+  toYear: number | null = null,
+) {
+  const res = await request.post(`${API_URL}/periods`, { data: { treeId, personId, groupName, fromYear, toYear } });
+  expect(res.ok()).toBe(true);
+}
+
+export async function getGroupNames(request: APIRequestContext, treeId: number): Promise<string[]> {
+  const groups = (await (await request.get(`${API_URL}/groups?treeId=${treeId}`)).json()) as { name: string }[];
+  return groups.map((g) => g.name);
+}
+
+export async function openTimeline(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /timeline/i }).click();
+  await expect(page.getByTestId('timeline-view')).toBeVisible();
 }

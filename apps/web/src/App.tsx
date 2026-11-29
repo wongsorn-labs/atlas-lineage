@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, Map as MapIcon, Menu, Network } from 'lucide-react';
+import { AlertCircle, Clock, Loader2, Map as MapIcon, Network, GitBranch, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FamilyChart } from './components/FamilyChart';
 import { MapView } from './components/MapView';
-import { Sidebar } from './components/Sidebar';
+import { HierarchyView } from './components/HierarchyView';
+import { TopBar } from './components/TopBar';
+import { TimelineView } from './components/TimelineView';
+import { PersonCard } from './components/PersonCard';
 import { usePersons } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import { useAuth } from './contexts/AuthContext';
@@ -18,8 +21,7 @@ export default function App() {
   const personsQuery = usePersons(currentTreeId);
   const relationshipsQuery = useRelationships(currentTreeId);
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<'map' | 'chart'>('map');
+  const [viewMode, setViewMode] = useState<'map' | 'chart' | 'hierarchy' | 'timeline'>('hierarchy');
   const { t } = useTranslation();
 
   const persons = personsQuery.data ?? [];
@@ -109,31 +111,10 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-dvh w-screen overflow-hidden bg-(--bg-base)">
-      <Sidebar
-        persons={persons}
-        selectedPerson={selectedPerson}
-        onSelectPerson={setSelectedPerson}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-(--z-overlay) bg-black/40 md:hidden"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <main className="flex-1 relative">
-        <button
-          type="button"
-          className="absolute top-3 right-3 z-(--z-dropdown) glass-card p-2 md:hidden"
-          onClick={() => setSidebarOpen(true)}
-          aria-label={t('sidebar.openMenu')}
-        >
-          <Menu className="size-4 text-(--text-primary)" />
-        </button>
-
+    <div className="relative h-dvh w-screen overflow-hidden bg-(--bg-base)">
+      <TopBar persons={persons} onSelectPerson={setSelectedPerson} />
+      {/* Views fill everything below the top bar; nothing else takes screen width. */}
+      <main className="absolute inset-x-0 bottom-0 top-14">
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-(--z-dropdown) glass-card flex items-center gap-1 p-1">
           <button
             type="button"
@@ -157,9 +138,35 @@ export default function App() {
             <Network className="size-4.5" />
             {t('chart.chartView')}
           </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('hierarchy')}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              viewMode === 'hierarchy' ? 'bg-(--gold) text-(--text-primary)' : 'text-(--text-muted) hover:text-(--text-primary)'
+            }`}
+            aria-pressed={viewMode === 'hierarchy'}
+          >
+            <GitBranch className="size-4.5" />
+            {t('chart.hierarchyView')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('timeline')}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              viewMode === 'timeline' ? 'bg-(--gold) text-(--text-primary)' : 'text-(--text-muted) hover:text-(--text-primary)'
+            }`}
+            aria-pressed={viewMode === 'timeline'}
+          >
+            <Clock className="size-4.5" />
+            {t('chart.timelineView')}
+          </button>
         </div>
 
-        {viewMode === 'map' ? (
+        {viewMode === 'timeline' ? (
+          <TimelineView persons={persons} onSelectPerson={setSelectedPerson} />
+        ) : viewMode === 'hierarchy' ? (
+          <HierarchyView treeId={currentTreeId} persons={persons} onSelectPerson={setSelectedPerson} />
+        ) : viewMode === 'map' ? (
           <MapView
             persons={persons}
             relationships={relationships}
@@ -173,6 +180,25 @@ export default function App() {
             selectedPerson={selectedPerson}
             onSelectPerson={setSelectedPerson}
           />
+        )}
+        {selectedPerson && (
+          <aside
+            data-testid="person-panel"
+            aria-label={selectedPerson.nickname ?? selectedPerson.name}
+            className="absolute inset-x-3 bottom-3 z-(--z-dropdown) max-h-[60dvh] overflow-y-auto md:inset-x-auto md:right-3 md:top-3 md:bottom-auto md:w-80 md:max-h-[calc(100dvh-4rem)]"
+          >
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                className="glass-card flex size-10 items-center justify-center text-(--text-primary)"
+                onClick={() => setSelectedPerson(null)}
+                aria-label={t('sidebar.closeMenu')}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <PersonCard person={selectedPerson} onSelect={setSelectedPerson} />
+          </aside>
         )}
       </main>
     </div>

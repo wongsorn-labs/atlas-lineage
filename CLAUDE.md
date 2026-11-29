@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Atlas Lineage is a map-based genealogy app. Persons are placed on a Leaflet world map by birth coordinates; parent-child and other relationships are drawn as lines between markers. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
+Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in four views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, and a timeline of the groups you knew people through. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
 
 ## Workspace Layout
 
 ```
-packages/shared   – Zod schemas and TypeScript types shared by all packages
+packages/shared   – TypeScript types, a few Zod request schemas, shared limits, and the kinship / hierarchy logic
 packages/db       – Drizzle ORM schema, queries, and AES-256-GCM field encryption
 apps/api          – NestJS REST API (port 3001)
 apps/web          – React 19 + Vite SPA (port 5173)
@@ -66,7 +66,7 @@ pnpm db:migrate    # apply migrations
 
 ## Environment Setup
 
-Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note it is outdated and still references the old SQLite variable `DATABASE_PATH`; use `DATABASE_URL` instead):
+Create `apps/api/.env` (start from `apps/api/.env.example`):
 
 | Variable         | Description                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,7 +75,7 @@ Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note
 | `PORT`           | API port, default `3001`.                                                                                                           |
 | `CORS_ORIGIN`    | Comma-separated allowed origins for CORS. Defaults to `http://localhost:5173` when unset.                                           |
 
-> **Note:** `apps/api/.env.example` and `apps/e2e/playwright.config.ts` still reference the legacy `DATABASE_PATH` / SQLite variables — they have not been updated since the migration to PostgreSQL. Use `DATABASE_URL` as the authoritative variable name.
+> **Supabase variables.** The API reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; the web app reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. (The e2e config once passed `SUPABASE_SERVICE_ROLE_KEY` / `VITE_SUPABASE_ANON_KEY`, so the API refused to start under e2e; keep the names in step with the code.)
 
 > **Google OAuth prerequisite:** for `signInWithGoogle` to complete (see `apps/web/src/pages/AuthCallbackPage.tsx`), the Supabase project must have Google enabled under **Authentication → Providers**, and `${origin}/auth/callback` must be allowlisted per environment under **Authentication → URL Configuration** (e.g. `http://localhost:5173/auth/callback` for local dev, plus the Vercel preview/prod origins). This is dashboard configuration, not code.
 
@@ -85,36 +85,46 @@ Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note
 
 ```
 packages/shared  ──►  packages/db  ──►  apps/api  ──►  apps/web
-(types + Zod)        (queries)          (NestJS)        (React + TanStack Query)
+(types + logic)        (queries)          (NestJS)        (React + TanStack Query)
 ```
 
-- **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`) and Zod validation schemas. Both the API DTOs and the web forms derive from this package.
-- **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (pg tables: `persons`, `relationships`). Migrations live in `drizzle/`.
-- **`apps/api`** uses NestJS modules (`PersonsModule`, `RelationshipsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
-- **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. The Sidebar and MapView receive data from the root `App.tsx` component which calls `usePersons` and `useRelationships`.
+- **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`), the kinship and hierarchy logic (`family.ts`, used by the API and the web app), group-name normalisation, and shared limits (`PHOTO_MAX_CHARS`, `PHOTO_DATA_URL_PATTERN`, period year range). It holds only the Zod schemas that more than one place needs: tree forms (web) and period/group requests (API). Person and relationship request bodies are validated by `class-validator` DTOs in `apps/api`, and the person form defines its own Zod schema; keep the two in step by hand.
+- **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (see Database schema below). Migrations live in `drizzle/`; never edit one that has been applied, add a new one (`0012` exists because `0001` left the tree id counter behind its seeded row).
+- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
+- **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. `App.tsx` calls `usePersons` and `useRelationships` for the map and chart; the hierarchy, timeline, person card and top bar load the rest through their own hooks (`useHierarchy`, `usePeriods`, `useGroups`, `useFieldDefinitions`).
 
 ### Database schema
 
 Managed by Drizzle ORM against PostgreSQL (`drizzle-orm/node-postgres`).
 
 ```
-profiles        – id (Supabase user id, PK), email, display_name, avatar_url,
-                  default_country (ISO 3166-1 alpha-3, nullable), created_at
-family_trees    – id (serial PK), name, description, owner_id (FK→profiles), created_at, updated_at
-tree_members    – id (serial PK), tree_id (FK→family_trees cascade), user_id (FK→profiles cascade),
-                  role (owner|editor|viewer), created_at
-persons         – id (serial PK), tree_id (FK→family_trees cascade), name, gender (enum:
-                  male|female|unspecified, nullable, not encrypted), birth_year, death_year,
-                  birth_lat, birth_lng, birth_place (encrypted), notes (encrypted), created_at, updated_at
-relationships   – id (serial PK), tree_id (FK→family_trees cascade), person_id (FK→persons cascade),
-                  related_person_id (FK→persons cascade), type, created_at
+profiles          – id (Supabase user id, PK), email, display_name, avatar_url,
+                    default_country (ISO 3166-1 alpha-3, nullable), primary_tree_id, created_at
+family_trees      – id (serial PK), name, description, owner_id (FK→profiles), deleted_at (soft delete),
+                    created_at, updated_at
+tree_members      – id (serial PK), tree_id (FK→family_trees cascade), user_id (FK→profiles cascade),
+                    role (owner|editor|viewer), created_at
+persons           – id (serial PK), tree_id (FK→family_trees cascade), name, nickname, gender (enum:
+                    male|female|unspecified, nullable), birth/death year-month-day-time (all nullable),
+                    birth_lat, birth_lng, birth_place (encrypted), notes (encrypted),
+                    attributes (encrypted JSON of custom field values), photo (encrypted JPEG data URL),
+                    created_at, updated_at
+relationships     – id (serial PK), tree_id, person_id (FK→persons cascade), related_person_id (FK→persons
+                    cascade), type, side (paternal|maternal, nullable), created_at
+person_trees      – cross-tree share requests: person_id, tree_id, status (pending|approved), requested_by
+field_definitions – per-tree custom fields: tree_id, key (unique per tree), label, category,
+                    value_type (text|number|date|longtext), visibility (members|restricted), created_by
+knowledge_groups  – per-tree timeline groups: tree_id, name, key (lower-cased, whitespace-collapsed;
+                    unique per tree), sort_order
+knowledge_periods – "known this person in this group": tree_id, person_id, group_id (FK cascade),
+                    from_year, to_year (null = ongoing)
 ```
 
-`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view when unset) — set via the Settings dialog (gear icon, Sidebar footer), which calls `PATCH /api/auth/profile`.
+`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view when unset) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
 
 ### Field encryption
 
-`birthPlace` and `notes` on every `Person` are encrypted at rest using AES-256-GCM (`packages/db/src/crypto.ts`). The encrypted format is `"iv:authTag:ciphertext"` (all hex). `encryptField` / `decryptField` are called inside every query function in `packages/db/src/queries/persons.ts`. Null and empty-string inputs are stored as SQL NULL without encryption. The `ENCRYPTION_KEY` env var must be present whenever the db package reads or writes data.
+`birthPlace`, `notes`, `photo` and the whole `attributes` JSON blob on every `Person` are encrypted at rest using AES-256-GCM (`packages/db/src/crypto.ts`). The encrypted format is `"iv:authTag:ciphertext"` (all hex). `encryptField` / `decryptField` are called inside every query function in `packages/db/src/queries/persons.ts`. Null and empty-string inputs are stored as SQL NULL without encryption. The `ENCRYPTION_KEY` env var must be present whenever the db package reads or writes data.
 
 ### API endpoints
 
@@ -123,31 +133,42 @@ relationships   – id (serial PK), tree_id (FK→family_trees cascade), person_
 | GET    | `/api/health`                         | Health check → `{ status: 'ok', timestamp }` |
 | GET    | `/api/auth/me`                        | Current session → `{ id, email, defaultCountry }` |
 | PATCH  | `/api/auth/profile`                   | Update `defaultCountry` (ISO 3166-1 alpha-3 or `null`) |
-| GET    | `/api/persons`                        | List all persons                             |
+| GET    | `/api/persons`                        | List the tree's persons (restricted custom fields hidden from viewers) |
 | GET    | `/api/persons/:id`                    | Get person by id                             |
-| POST   | `/api/persons`                        | Create person                                |
+| POST   | `/api/persons`                        | Create person (`nickname` required, ≤60 chars) |
 | PATCH  | `/api/persons/:id`                    | Update person                                |
 | DELETE | `/api/persons/:id`                    | Delete person                                |
-| GET    | `/api/relationships`                  | List all relationships                       |
+| GET    | `/api/relationships`                  | List the tree's relationships                |
 | GET    | `/api/relationships/person/:personId` | Relationships for a person                   |
 | POST   | `/api/relationships`                  | Create relationship                          |
 | DELETE | `/api/relationships/:id`              | Delete relationship                          |
+| GET    | `/api/relationships/hierarchy`        | Kinship list around `rootId` with Thai kinship labels (up to three hops) |
+| GET    | `/api/field-definitions`              | List the tree's custom fields (owner-only writes: POST, PATCH `/:id`, DELETE `/:id`) |
+| GET    | `/api/periods`                        | List "known through" periods (editors: POST, DELETE `/:id`) |
+| GET    | `/api/groups`                         | List timeline groups |
+| PATCH  | `/api/groups/order`                   | Save the whole group order (`{ groupIds }`, every group exactly once) |
+| PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups) or set `sortOrder` |
+| DELETE | `/api/groups/:id`                     | Delete an empty group (409 while it still has periods) |
+
+Every route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
 
 ### Map rendering
 
 `MapView` uses `react-leaflet`. Only persons with non-null `birthLat`/`birthLng` are rendered as markers. `RelationshipLines` draws Leaflet `Polyline` elements between paired persons that both have coordinates. The Leaflet default icon path fix (deleting `_getIconUrl` and calling `L.Icon.Default.mergeOptions`) is required because Vite breaks the bundled image paths — this is intentional, not a bug.
 
-### Family tree chart view
+### Views
 
-`App.tsx` toggles between `MapView` and `FamilyChart` (`apps/web/src/components/FamilyChart.tsx`) via a pill switcher; both read the same `persons`/`relationships` data. `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
+`App.tsx` switches between four views with a pill switcher: the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default) and the timeline (`TimelineView`). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones). The chart and map read `persons`/`relationships` from `App.tsx`.
+
+**Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
 ### Relationship direction
 
-A `Relationship` row's `type` describes **`personId`'s role toward `relatedPersonId`** — e.g. `{personId: A, relatedPersonId: B, type: 'parent'}` means A is B's parent (see `familyTreeLayout.ts`'s `parent`/`child` handling, and `RelationshipForm`'s `currentPerson` → `personId` binding). There is no reciprocal row auto-created. When rendering a relationship on a person card, the `type` must be inverted (`parent`↔`child`; `sibling`/`spouse`/`partner` are symmetric) whenever the card's `person` is the row's `personId` side rather than its `relatedPersonId` side — otherwise the badge reads backwards (e.g. a parent's own card would label their child as "Parent"). See the `INVERSE_TYPE` map in `PersonCard.tsx`.
+A `Relationship` row's `type` describes **`personId`'s role toward `relatedPersonId`** — e.g. `{personId: A, relatedPersonId: B, type: 'parent'}` means A is B's parent (see `familyTreeLayout.ts`'s `parent`/`child` handling, and `RelationshipForm`'s `currentPerson` → `personId` binding). There is no reciprocal row auto-created. When rendering a relationship on a person card, the `type` must be inverted (`parent`↔`child`; `sibling`/`spouse`/`partner` are symmetric) whenever the card's `person` is the row's `personId` side rather than its `relatedPersonId` side — otherwise the badge reads backwards (e.g. a parent's own card would label their child as "Parent"). Use `INVERSE_TYPE` from `@wongsorn-labs/atlas-lineage-shared` (`family.ts`); `PersonCard` and `buildHierarchy` both do.
 
 ### UI stack
 
-The web frontend uses **Tailwind CSS v4** for styling and **Base UI** (`@base-ui/react`) primitives (via a local shadcn/ui-style component library under `apps/web/src/components/ui/`) — Dialog and Select/Combobox are built on `@floating-ui/react` under the hood, giving auto-flip/auto-size popup positioning for free. Forms use **React Hook Form** with Zod resolvers (from `packages/shared`). The `@` alias maps to `apps/web/src/` in both Vite and Vitest configs.
+The web frontend uses **Tailwind CSS v4** for styling and **Base UI** (`@base-ui/react`) primitives (via a local shadcn/ui-style component library under `apps/web/src/components/ui/`) — Dialog and Select/Combobox are built on `@floating-ui/react` under the hood, giving auto-flip/auto-size popup positioning for free. Forms use **React Hook Form** with Zod resolvers (tree forms import their schemas from `packages/shared`; the person form defines its own). The `@` alias maps to `apps/web/src/` in both Vite and Vitest configs.
 
 **Not Radix UI.** The project used Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-select`) until it was replaced by Base UI. Radix's outside-press detection doesn't recognize a Base UI portal as "inside" its own dialog — nesting one library's Select inside the other's Dialog closes the dialog before a selection commits — so Dialog and Select/Combobox must stay on the same primitives library. If you're adding a new overlay-style component (dropdown menu, tooltip, popover, toast), build it on `@base-ui/react` to match.
 
@@ -157,15 +178,17 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 **Overlay z-index** is a named scale in `app.css` (`--z-dropdown`, `--z-overlay`, `--z-dialog`, `--z-popover`, `--z-tooltip`, `--z-toast`) — components reference it by name (`z-(--z-dialog)`) instead of a hand-picked number. Add a new tier there rather than guessing a magic number when building a new overlay.
 
-### Sidebar & mobile layout
+### Top bar & layout
 
-`Sidebar.tsx` is a fixed-position drawer on mobile (slides in via `translate-x`, toggled by a hamburger button in `App.tsx`) and a static column on `md:` and up. Its header holds only the wordmark and a close button; theme toggle and sign-out live in the footer next to the `SettingsDialog` gear icon (not in the header — kept deliberately uncluttered), and "add person" is a floating action button pinned to the bottom-right corner of the person list rather than a header button. Destructive actions (delete person, delete relationship) go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing, there is no people list), and a user menu. Group management, custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
-Full-height containers (`Sidebar`'s `<aside>`, the app root in `App.tsx`) use `h-dvh`, not `h-screen` — `100vh` on mobile Safari/Chrome includes the address-bar area, which can push fixed-height content (e.g. the sidebar footer) below the actually-visible viewport. `h-dvh` tracks the real visible viewport instead.
+The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
+
+Full-height containers (the app root in `App.tsx`) use `h-dvh`, not `h-screen` — `100vh` on mobile Safari/Chrome includes the address-bar area, which can push fixed-height content below the actually-visible viewport. `h-dvh` tracks the real visible viewport instead.
 
 ### i18n
 
-The app supports English (`en`) and Thai (`th`) via `react-i18next`. Locale files live in `apps/web/src/i18n/locales/`. The active language is persisted to `localStorage` under the key `lang`.
+The app supports English (`en`) and Thai (`th`) via `react-i18next`. Locale files live in `apps/web/src/i18n/locales/`. The active language is persisted to `localStorage` under the key `lang`. Every string goes in **both** `en.json` and `th.json`; do not pass default text to `t()` (a default hides a missing key and shows one language inside the other). Relationship labels in the hierarchy and person card use Thai kinship terms when the language is Thai (`kinshipLabel` in `packages/shared/src/family.ts`) and the `relationship.types.*` names otherwise.
 
 ### PWA
 
@@ -175,16 +198,13 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 - **API & DB**: Jest + ts-jest. Test files use the `.spec.ts` suffix. NestJS services are tested with `@nestjs/testing`; the db module is mocked with `jest.mock`.
 - **Web**: Vitest + React Testing Library + jsdom. MSW (`src/test/mocks/`) intercepts fetch calls. Setup file: `src/test/setup.ts`.
-- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config spins up both the API and web dev servers. `global-setup.ts` runs migrations before the suite. Note: the e2e config currently passes the legacy `DATABASE_PATH` env var; update it to `DATABASE_URL` when running e2e against PostgreSQL.
-- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). Auth and `GET /trees` are real; `/api/persons` and `/api/relationships` are mocked in-memory per test via `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`) so the suite never creates, edits, or deletes real production data. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`.
+- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config starts a mock Supabase Auth server (`mock-supabase-server.js`), the API and the web dev server, and `global-setup.ts` runs migrations against `DATABASE_URL` (default: the docker-compose database). Each test logs in as the mock user, works in that user's first tree (creating one if there is none) and empties its people, relationships and groups first, so **point `DATABASE_URL` at a scratch database**. Run with `DATABASE_URL=… ENCRYPTION_KEY=… pnpm test:e2e` (set `PLAYWRIGHT_CHROMIUM_PATH` if Chromium is pre-installed). It is not run in CI, so it can drift: it covers sign-in, people, relationships, custom fields, photos and the timeline.
+- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). Auth and `GET /trees` are real; `/api/persons` and `/api/relationships` are mocked in-memory per test via `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`) so the suite never creates, edits, or deletes real production data. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`. These specs still drive the old UI (a required name field, people listed in a sidebar) because they run against whatever is deployed; update them when the top-bar UI reaches production.
 
-### PWA
-
-The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `src/pwa/registerSW.ts`. Icons at 192×192 and 512×512, theme colour `#1e40af`.
 
 ## Spec-Driven Development (OpenSpec)
 
-This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, family-tree-management, field-encryption, localization, map-visualization, person-management, pwa-support, relationship-management). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
+This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
 
 `openspec/capabilities.yaml` is a status tracker layered on top of the specs (implementation status, linked GitHub issues) that OpenSpec itself doesn't capture — see "Capability status" below.
 
@@ -198,7 +218,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 ### Capability status
 
-`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update, 8 of 9 capabilities are `implemented`; `family-tree-management` is `gap` (role enforcement defined but not wired into the persons/relationships endpoints — tracked in issue #9).
+`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 12 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
 
 The app is deployed on **Vercel** (`vercel.json`):
 

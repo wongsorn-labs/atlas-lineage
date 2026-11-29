@@ -12,8 +12,7 @@ The system SHALL render a marker for every person who has both a non-null `birth
 
 #### Scenario: Person without coordinates is not mappable
 - **WHEN** a person has a null `birthLat` or `birthLng`
-- **THEN** no marker is rendered for that person, but the person still appears in the sidebar list
-
+- **THEN** no marker is rendered for that person, but the person can still be found with the search and appears in the other views
 ### Requirement: Draw Relationship Lines Between Mappable Persons
 The system SHALL draw a colored polyline between two persons' markers for every relationship where both persons have coordinates, and SHALL skip relationships where either person lacks coordinates.
 
@@ -25,17 +24,16 @@ The system SHALL draw a colored polyline between two persons' markers for every 
 - **WHEN** a relationship connects a person with coordinates to a person without coordinates
 - **THEN** no line is drawn for that relationship
 
-### Requirement: Marker Selection Syncs With Sidebar
-The system SHALL keep the selected person synchronized between the map and the sidebar list.
+### Requirement: Marker Selection Opens The Person Panel
+The system SHALL keep the selected person shared between the map and the rest of the app, and SHALL show the selected person's card in the person panel.
 
-#### Scenario: Selecting a marker highlights it and updates the sidebar
+#### Scenario: Selecting a marker highlights it and opens the card
 - **WHEN** a user clicks a person's marker on the map
-- **THEN** that marker is visually marked as selected and the corresponding sidebar entry reflects the same selection
+- **THEN** that marker is visually marked as selected and the person's card opens in the person panel
 
-#### Scenario: Selected person is deleted or filtered out
+#### Scenario: Selected person is deleted or no longer loaded
 - **WHEN** the currently selected person is no longer present in the loaded persons list
-- **THEN** the selection is cleared automatically
-
+- **THEN** the selection is cleared automatically and the panel closes
 ### Requirement: Leaflet Default Icon Path Fix
 The system SHALL override Leaflet's default marker icon URL resolution so that marker icons load correctly under the Vite bundler.
 

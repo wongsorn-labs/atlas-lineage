@@ -1,44 +1,49 @@
 import { test, expect } from '@playwright/test';
-import { clearDatabase, loginTestUser, personCard } from './helpers';
-import { API_URL, DEFAULT_TREE_ID } from '../e2e.config';
+import { clearDatabase, createPerson, loginTestUser, personCard, selectPerson } from './helpers';
+
+let treeId: number;
 
 test.beforeEach(async ({ context }) => {
   await loginTestUser(context.request);
-  await clearDatabase(context.request);
+  treeId = await clearDatabase(context.request);
 });
 
-test('add person — visible in sidebar', async ({ page }) => {
+test('add person with only a nickname — found by search', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('add-person-button').click();
-  await page.getByTestId('name-input').fill('Ada Lovelace');
-  await page.getByTestId('birth-lat-input').fill('51.5');
-  await page.getByTestId('birth-lng-input').fill('-0.1');
+  await page.getByTestId('nickname-input').fill('Ada');
   await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Ada Lovelace')).toBeVisible();
+
+  await selectPerson(page, 'Ada');
+  await expect(personCard(page, 'Ada')).toBeVisible();
 });
 
-test('edit person — new name visible', async ({ page, context }) => {
-  await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Ada Lovelace' } });
+test('edit person — new nickname shown on the card', async ({ page, context }) => {
+  await createPerson(context.request, treeId, 'Ada');
   await page.goto('/');
-  await page.getByText('Ada Lovelace').click();
-  await personCard(page, 'Ada Lovelace').getByTestId('edit-person-button').click();
-  await page.getByTestId('name-input').fill('Ada Byron');
+  await selectPerson(page, 'Ada');
+  await personCard(page, 'Ada').getByTestId('edit-person-button').click();
+  await page.getByTestId('nickname-input').fill('Ada Byron');
   await page.getByRole('button', { name: /update/i }).click();
-  await expect(page.getByText('Ada Byron')).toBeVisible();
+  await expect(personCard(page, 'Ada Byron')).toBeVisible();
 });
 
-test('delete person — name disappears', async ({ page, context }) => {
-  await context.request.post(`${API_URL}/persons`, { data: { treeId: DEFAULT_TREE_ID, name: 'Grace Hopper' } });
+test('delete person — no longer found by search', async ({ page, context }) => {
+  await createPerson(context.request, treeId, 'Grace');
   await page.goto('/');
-  await page.getByText('Grace Hopper').click();
-  page.once('dialog', (dialog) => dialog.accept());
-  await personCard(page, 'Grace Hopper').getByTestId('delete-person-button').click();
-  await expect(page.getByText('Grace Hopper')).not.toBeVisible();
+  await selectPerson(page, 'Grace');
+  await personCard(page, 'Grace').getByTestId('delete-person-button').click();
+  // The confirmation is a dialog, not a native confirm().
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByTestId('person-panel')).not.toBeVisible();
+
+  await page.locator('[data-testid="person-search"]:visible').fill('Grace');
+  await expect(page.getByTestId('person-search-results')).toContainText(/no people found/i);
 });
 
-test('validation — name required error shown', async ({ page }) => {
+test('validation — nickname required error shown', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('add-person-button').click();
   await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Name is required')).toBeVisible();
+  await expect(page.getByText('Nickname is required')).toBeVisible();
 });
