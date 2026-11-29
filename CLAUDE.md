@@ -9,7 +9,7 @@ Atlas Lineage is a map-based genealogy app. Persons are placed on a Leaflet worl
 ## Workspace Layout
 
 ```
-packages/shared   – Zod schemas and TypeScript types shared by all packages
+packages/shared   – TypeScript types, a few Zod request schemas, shared limits, and the kinship / hierarchy logic
 packages/db       – Drizzle ORM schema, queries, and AES-256-GCM field encryption
 apps/api          – NestJS REST API (port 3001)
 apps/web          – React 19 + Vite SPA (port 5173)
@@ -85,10 +85,10 @@ Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note
 
 ```
 packages/shared  ──►  packages/db  ──►  apps/api  ──►  apps/web
-(types + Zod)        (queries)          (NestJS)        (React + TanStack Query)
+(types + logic)        (queries)          (NestJS)        (React + TanStack Query)
 ```
 
-- **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`) and Zod validation schemas. Both the API DTOs and the web forms derive from this package.
+- **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`), the kinship and hierarchy logic (`family.ts`, used by the API and the web app), group-name normalisation, and shared limits (`PHOTO_MAX_CHARS`, `PHOTO_DATA_URL_PATTERN`, period year range). It holds only the Zod schemas that more than one place needs: tree forms (web) and period/group requests (API). Person and relationship request bodies are validated by `class-validator` DTOs in `apps/api`, and the person form defines its own Zod schema; keep the two in step by hand.
 - **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (pg tables: `persons`, `relationships`). Migrations live in `drizzle/`.
 - **`apps/api`** uses NestJS modules (`PersonsModule`, `RelationshipsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
 - **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. `App.tsx` calls `usePersons` and `useRelationships` for the map and chart; the hierarchy, timeline, person card and top bar load the rest through their own hooks (`useHierarchy`, `usePeriods`, `useGroups`, `useFieldDefinitions`).
@@ -168,7 +168,7 @@ A `Relationship` row's `type` describes **`personId`'s role toward `relatedPerso
 
 ### UI stack
 
-The web frontend uses **Tailwind CSS v4** for styling and **Base UI** (`@base-ui/react`) primitives (via a local shadcn/ui-style component library under `apps/web/src/components/ui/`) — Dialog and Select/Combobox are built on `@floating-ui/react` under the hood, giving auto-flip/auto-size popup positioning for free. Forms use **React Hook Form** with Zod resolvers (from `packages/shared`). The `@` alias maps to `apps/web/src/` in both Vite and Vitest configs.
+The web frontend uses **Tailwind CSS v4** for styling and **Base UI** (`@base-ui/react`) primitives (via a local shadcn/ui-style component library under `apps/web/src/components/ui/`) — Dialog and Select/Combobox are built on `@floating-ui/react` under the hood, giving auto-flip/auto-size popup positioning for free. Forms use **React Hook Form** with Zod resolvers (tree forms import their schemas from `packages/shared`; the person form defines its own). The `@` alias maps to `apps/web/src/` in both Vite and Vitest configs.
 
 **Not Radix UI.** The project used Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-select`) until it was replaced by Base UI. Radix's outside-press detection doesn't recognize a Base UI portal as "inside" its own dialog — nesting one library's Select inside the other's Dialog closes the dialog before a selection commits — so Dialog and Select/Combobox must stay on the same primitives library. If you're adding a new overlay-style component (dropdown menu, tooltip, popover, toast), build it on `@base-ui/react` to match.
 
