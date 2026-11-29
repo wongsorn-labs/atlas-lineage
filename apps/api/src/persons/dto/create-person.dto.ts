@@ -1,7 +1,5 @@
 import { IsString, IsNumber, IsObject, IsOptional, IsIn, Matches, Min, Max, IsInt, IsPositive, MinLength, MaxLength } from 'class-validator';
-import { PHOTO_MAX_CHARS } from '@wongsorn-labs/atlas-lineage-shared';
-
-const PHOTO_PATTERN = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+import { PHOTO_DATA_URL_PATTERN, PHOTO_MAX_CHARS } from '@wongsorn-labs/atlas-lineage-shared';
 import { Type } from 'class-transformer';
 
 const GENDERS = ['male', 'female', 'unspecified'] as const;
@@ -15,6 +13,7 @@ export class CreatePersonDto {
 
   @IsString()
   @MinLength(1)
+  @MaxLength(60)
   nickname: string;
 
   @IsOptional()
@@ -27,7 +26,7 @@ export class CreatePersonDto {
 
   @IsOptional()
   @MaxLength(PHOTO_MAX_CHARS)
-  @Matches(PHOTO_PATTERN, { message: 'photo must be a jpeg, png or webp data URL' })
+  @Matches(PHOTO_DATA_URL_PATTERN, { message: 'photo must be a jpeg, png or webp data URL' })
   photo?: string | null;
 
   @IsOptional()

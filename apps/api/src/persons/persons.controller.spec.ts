@@ -75,6 +75,12 @@ describe('PersonsController (integration)', () => {
       .send({ treeId: 1, nickname: 'Ada', photo: 'data:image/png;base64,' + 'A'.repeat(200_001) })
       .expect(400));
 
+  it('POST /api/persons with a nickname over 60 characters → 400', () =>
+    request(app.getHttpServer()).post('/api/persons').send({ treeId: 1, nickname: 'x'.repeat(61) }).expect(400));
+
+  it('POST /api/persons with a 60 character nickname → 201', () =>
+    request(app.getHttpServer()).post('/api/persons').send({ treeId: 1, nickname: 'x'.repeat(60) }).expect(201));
+
   it('POST /api/persons missing treeId → 400', () =>
     request(app.getHttpServer()).post('/api/persons').send({ nickname: 'Ada', birthYear: 1815 }).expect(400));
 
