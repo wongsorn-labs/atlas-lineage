@@ -66,7 +66,7 @@ pnpm db:migrate    # apply migrations
 
 ## Environment Setup
 
-Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note it is outdated and still references the old SQLite variable `DATABASE_PATH`; use `DATABASE_URL` instead):
+Create `apps/api/.env` (start from `apps/api/.env.example`):
 
 | Variable         | Description                                                                                                                         |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,7 +75,7 @@ Create `apps/api/.env` (see `apps/api/.env.example` as a starting point — note
 | `PORT`           | API port, default `3001`.                                                                                                           |
 | `CORS_ORIGIN`    | Comma-separated allowed origins for CORS. Defaults to `http://localhost:5173` when unset.                                           |
 
-> **Note:** `apps/api/.env.example` and `apps/e2e/playwright.config.ts` still reference the legacy `DATABASE_PATH` / SQLite variables — they have not been updated since the migration to PostgreSQL. Use `DATABASE_URL` as the authoritative variable name.
+> **Supabase variables.** The API reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; the web app reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. (The e2e config once passed `SUPABASE_SERVICE_ROLE_KEY` / `VITE_SUPABASE_ANON_KEY`, so the API refused to start under e2e; keep the names in step with the code.)
 
 > **Google OAuth prerequisite:** for `signInWithGoogle` to complete (see `apps/web/src/pages/AuthCallbackPage.tsx`), the Supabase project must have Google enabled under **Authentication → Providers**, and `${origin}/auth/callback` must be allowlisted per environment under **Authentication → URL Configuration** (e.g. `http://localhost:5173/auth/callback` for local dev, plus the Vercel preview/prod origins). This is dashboard configuration, not code.
 
@@ -198,8 +198,8 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 - **API & DB**: Jest + ts-jest. Test files use the `.spec.ts` suffix. NestJS services are tested with `@nestjs/testing`; the db module is mocked with `jest.mock`.
 - **Web**: Vitest + React Testing Library + jsdom. MSW (`src/test/mocks/`) intercepts fetch calls. Setup file: `src/test/setup.ts`.
-- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config spins up both the API and web dev servers. `global-setup.ts` runs migrations before the suite. Note: the e2e config currently passes the legacy `DATABASE_PATH` env var; update it to `DATABASE_URL` when running e2e against PostgreSQL.
-- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). Auth and `GET /trees` are real; `/api/persons` and `/api/relationships` are mocked in-memory per test via `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`) so the suite never creates, edits, or deletes real production data. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`.
+- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config starts a mock Supabase Auth server (`mock-supabase-server.js`), the API and the web dev server, and `global-setup.ts` runs migrations against `DATABASE_URL` (default: the docker-compose database). Each test logs in as the mock user, works in that user's first tree (creating one if there is none) and empties its people, relationships and groups first, so **point `DATABASE_URL` at a scratch database**. Run with `DATABASE_URL=… ENCRYPTION_KEY=… pnpm test:e2e` (set `PLAYWRIGHT_CHROMIUM_PATH` if Chromium is pre-installed). It is not run in CI, so it can drift: it covers sign-in, people, relationships, custom fields, photos and the timeline.
+- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). Auth and `GET /trees` are real; `/api/persons` and `/api/relationships` are mocked in-memory per test via `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`) so the suite never creates, edits, or deletes real production data. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`. These specs still drive the old UI (a required name field, people listed in a sidebar) because they run against whatever is deployed; update them when the top-bar UI reaches production.
 
 
 ## Spec-Driven Development (OpenSpec)
