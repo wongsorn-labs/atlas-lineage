@@ -126,7 +126,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
           <div className="rounded-xl border border-(--border) bg-(--bg-card) p-3 md:overflow-x-auto">
             <div className="relative md:min-w-[720px]">
               {/* Year axis (wide screens only; phones get a year-sorted list instead) */}
-              <div className="relative hidden h-6 border-b border-dashed border-(--border) text-[11px] text-(--text-muted) md:block">
+              <div className="relative hidden h-6 border-b border-dashed border-(--timeline-guide) text-[11px] text-(--text-muted) md:block">
                 {decadeTicks(range).map((y) => (
                   <span key={y} className="absolute top-0 -translate-x-1/2" style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}>
                     {year(y)}
@@ -453,14 +453,14 @@ function GroupLane({
             {decadeTicks(range).map((y) => (
               <span
                 key={y}
-                className="absolute inset-y-0 border-l border-dashed border-(--border)"
+                className="absolute inset-y-0 border-l border-dashed border-(--timeline-guide)"
                 style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}
               />
             ))}
             {Array.from({ length: rows }, (_, row) => (
               <span
                 key={row}
-                className="absolute inset-x-0 border-t border-dashed border-(--border)"
+                className="absolute inset-x-0 border-t border-dashed border-(--timeline-guide)"
                 style={{ top: row * ROW_HEIGHT + 28 }}
               />
             ))}

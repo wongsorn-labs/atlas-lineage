@@ -71,6 +71,8 @@
     --secondary-foreground: oklch(0.26 0.014 75);
     --muted: oklch(0.952 0.016 88);
     --muted-foreground: oklch(0.49 0.022 75);
+    /* Timeline guide lines: the muted text colour at 45%, so they follow light and dark without a second value. */
+    --timeline-guide: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
     --accent: oklch(0.5 0.13 140);
     --accent-foreground: oklch(0.985 0.02 120);
     --destructive: oklch(0.577 0.245 27.325);
