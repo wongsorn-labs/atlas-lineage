@@ -1,49 +1,45 @@
 import { test, expect } from './fixtures';
-import { personCard } from '../helpers';
+import { personCard, selectPerson } from '../helpers';
 
 // GET /persons is mocked and starts empty for every test (fresh mockDataStore
 // per test, see fixtures.ts), regardless of what real people exist in prod.
+// People are found with the top-bar search; there is no people list.
 
-test('add person — visible in sidebar', async ({ signedInPage: page }) => {
+async function addPersonViaUi(page: import('@playwright/test').Page, nickname: string) {
   await page.getByTestId('add-person-button').click();
-  await page.getByTestId('name-input').fill('Ada Lovelace');
-  await page.getByTestId('birth-lat-input').fill('51.5');
-  await page.getByTestId('birth-lng-input').fill('-0.1');
+  await page.getByTestId('nickname-input').fill(nickname);
   await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Ada Lovelace')).toBeVisible();
+  // Seed through the UI rather than the mock store: the real treeId for this prod
+  // account is only known once the app resolves it from the real GET /trees.
+  await selectPerson(page, nickname);
+}
+
+test('add person with only a nickname — found by search', async ({ signedInPage: page }) => {
+  await addPersonViaUi(page, 'Ada');
+  await expect(personCard(page, 'Ada')).toBeVisible();
 });
 
-test('edit person — new name visible', async ({ signedInPage: page }) => {
-  // Seed via the UI rather than the mock store directly: the real treeId for
-  // this prod test account is only known once TreeContext resolves it from
-  // the real GET /trees response, so a person must be created through a
-  // request the app itself makes.
-  await page.getByTestId('add-person-button').click();
-  await page.getByTestId('name-input').fill('Ada Lovelace');
-  await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Ada Lovelace')).toBeVisible();
-
-  await page.getByText('Ada Lovelace').click();
-  await personCard(page, 'Ada Lovelace').getByTestId('edit-person-button').click();
-  await page.getByTestId('name-input').fill('Ada Byron');
+test('edit person — new nickname shown on the card', async ({ signedInPage: page }) => {
+  await addPersonViaUi(page, 'Ada');
+  await personCard(page, 'Ada').getByTestId('edit-person-button').click();
+  await page.getByTestId('nickname-input').fill('Ada Byron');
   await page.getByRole('button', { name: /update/i }).click();
-  await expect(page.getByText('Ada Byron')).toBeVisible();
+  await expect(personCard(page, 'Ada Byron')).toBeVisible();
 });
 
-test('delete person — name disappears', async ({ signedInPage: page }) => {
-  await page.getByTestId('add-person-button').click();
-  await page.getByTestId('name-input').fill('Grace Hopper');
-  await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Grace Hopper')).toBeVisible();
+test('delete person — no longer found by search', async ({ signedInPage: page }) => {
+  await addPersonViaUi(page, 'Grace');
+  await personCard(page, 'Grace').getByTestId('delete-person-button').click();
+  // The confirmation is a dialog, not a native confirm().
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByTestId('person-panel')).not.toBeVisible();
 
-  await page.getByText('Grace Hopper').click();
-  page.once('dialog', (dialog) => dialog.accept());
-  await personCard(page, 'Grace Hopper').getByTestId('delete-person-button').click();
-  await expect(page.getByText('Grace Hopper')).not.toBeVisible();
+  await page.locator('[data-testid="person-search"]:visible').fill('Grace');
+  await expect(page.getByTestId('person-search-results')).toContainText(/no people found/i);
 });
 
-test('validation — name required error shown', async ({ signedInPage: page }) => {
+test('validation — nickname required error shown', async ({ signedInPage: page }) => {
   await page.getByTestId('add-person-button').click();
   await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText('Name is required')).toBeVisible();
+  await expect(page.getByText('Nickname is required')).toBeVisible();
 });

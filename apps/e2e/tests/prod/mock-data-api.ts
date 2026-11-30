@@ -8,6 +8,7 @@
  * never leaks between tests.
  */
 import type { BrowserContext, Route } from '@playwright/test';
+import { buildHierarchy } from '@wongsorn-labs/atlas-lineage-shared';
 import type {
   Person,
   Relationship,
@@ -61,7 +62,17 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
       const person: Person = {
         id: nextPersonId++,
         treeId: body.treeId,
-        name: body.name,
+        name: body.name?.trim() || body.nickname,
+        nickname: body.nickname,
+        attributes: body.attributes ?? {},
+        photo: body.photo ?? null,
+        gender: body.gender ?? null,
+        birthMonth: body.birthMonth ?? null,
+        birthDay: body.birthDay ?? null,
+        birthTime: body.birthTime ?? null,
+        deathMonth: body.deathMonth ?? null,
+        deathDay: body.deathDay ?? null,
+        deathTime: body.deathTime ?? null,
         birthYear: body.birthYear ?? null,
         deathYear: body.deathYear ?? null,
         birthLat: body.birthLat ?? null,
@@ -97,6 +108,24 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
     const byPersonMatch = url.pathname.match(/\/api\/relationships\/person\/(\d+)$/);
     const idMatch = !byPersonMatch && url.pathname.match(/\/api\/relationships\/(\d+)$/);
 
+    if (method === 'GET' && url.pathname.endsWith('/api/relationships/hierarchy')) {
+      const rootId = Number(url.searchParams.get('rootId'));
+      const root = store.persons.find((p) => p.id === rootId);
+      if (!root) return notFound(route, `Person #${rootId} not found`);
+      const nodes = buildHierarchy(
+        rootId,
+        store.persons.map((p) => ({ id: p.id, name: p.name, nickname: p.nickname, gender: p.gender })),
+        store.relationships,
+      );
+      return json(
+        route,
+        200,
+        nodes.map((n) => {
+          const person = store.persons.find((p) => p.id === n.personId)!;
+          return { ...n, name: person.name, nickname: person.nickname, photo: person.photo };
+        }),
+      );
+    }
     if (method === 'GET' && byPersonMatch) {
       const personId = Number(byPersonMatch[1]);
       return json(
@@ -117,6 +146,7 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
         personId: body.personId,
         relatedPersonId: body.relatedPersonId,
         type: body.type,
+        side: body.side ?? null,
         createdAt: new Date().toISOString(),
       };
       store.relationships.push(relationship);
@@ -130,4 +160,14 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
 
     return route.continue();
   });
+
+  // Custom fields, groups and periods are not part of this smoke suite. Reads answer with an
+  // empty list so the views render; writes are refused here instead of reaching the real API.
+  for (const path of ['field-definitions', 'groups', 'periods']) {
+    await context.route(`**/api/${path}**`, (route) =>
+      route.request().method() === 'GET'
+        ? json(route, 200, [])
+        : json(route, 403, { statusCode: 403, message: 'Not available in the prod smoke suite' }),
+    );
+  }
 }
