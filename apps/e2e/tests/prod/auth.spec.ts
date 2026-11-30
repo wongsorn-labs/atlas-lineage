@@ -30,6 +30,8 @@ test('valid credentials sign in, and the session survives a reload', async ({ si
 });
 
 test('sign out clears the session and returns to the login page', async ({ signedInPage: page }) => {
+  // Sign out lives in the user menu.
+  await page.getByTestId('user-menu-button').click();
   await page.getByRole('button', { name: /sign out/i }).click();
   await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
 });

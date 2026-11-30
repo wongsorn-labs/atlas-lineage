@@ -92,6 +92,13 @@
       "when": 1795923240468,
       "tag": "0012_fix_tree_id_sequence",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796000506743,
+      "tag": "0013_enable_rls_family_memory_tables",
+      "breakpoints": true
     }
   ]
 }

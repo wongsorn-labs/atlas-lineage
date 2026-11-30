@@ -1,42 +1,38 @@
 import { test, expect } from './fixtures';
-import { personCard } from '../helpers';
+import { personCard, selectPerson } from '../helpers';
 
-async function addPersonViaUi(page: import('@playwright/test').Page, name: string) {
+async function addPersonViaUi(page: import('@playwright/test').Page, nickname: string) {
   await page.getByTestId('add-person-button').click();
-  await page.getByTestId('name-input').fill(name);
+  await page.getByTestId('nickname-input').fill(nickname);
   await page.getByRole('button', { name: /add person/i }).click();
-  await expect(page.getByText(name)).toBeVisible();
+  await selectPerson(page, nickname);
 }
 
-test('add relationship — badge visible', async ({ signedInPage: page }) => {
+async function addSpouse(page: import('@playwright/test').Page) {
   await addPersonViaUi(page, 'Ada');
   await addPersonViaUi(page, 'Charles');
 
-  await page.getByText('Ada').click();
+  await selectPerson(page, 'Ada');
   await personCard(page, 'Ada').getByTestId('add-relationship-button').click();
 
-  await page.getByTestId('related-person-select').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByTestId('related-person-select').click();
   await page.getByRole('option', { name: 'Charles' }).click();
-  await page.getByTestId('relationship-type-select').click();
+  await dialog.getByTestId('relationship-type-select').click();
   await page.getByRole('option', { name: 'Spouse' }).click();
-  await page.getByRole('button', { name: /add relationship/i }).click();
+  await dialog.getByRole('button', { name: /add relationship/i }).click();
+}
 
+test('add relationship — shown on the card', async ({ signedInPage: page }) => {
+  await addSpouse(page);
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
 });
 
-test('delete relationship — badge gone', async ({ signedInPage: page }) => {
-  await addPersonViaUi(page, 'Ada');
-  await addPersonViaUi(page, 'Charles');
-
-  await page.getByText('Ada').click();
-  await personCard(page, 'Ada').getByTestId('add-relationship-button').click();
-  await page.getByTestId('related-person-select').click();
-  await page.getByRole('option', { name: 'Charles' }).click();
-  await page.getByTestId('relationship-type-select').click();
-  await page.getByRole('option', { name: 'Spouse' }).click();
-  await page.getByRole('button', { name: /add relationship/i }).click();
+test('delete relationship — gone from the card', async ({ signedInPage: page }) => {
+  await addSpouse(page);
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
 
-  await page.getByTestId('delete-relationship-button').click();
+  await personCard(page, 'Ada').getByTestId('delete-relationship-button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).not.toBeVisible();
 });
