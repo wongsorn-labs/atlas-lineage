@@ -35,10 +35,50 @@ export function groupLanes(periods: KnowledgePeriod[]): Map<number, KnowledgePer
   return lanes;
 }
 
-/** Decade ticks inside the range, e.g. 2540, 2550, ... */
-export function decadeTicks(range: TimelineRange): number[] {
-  const first = Math.ceil(range.min / 10) * 10;
+export type GuideDensity = 'off' | 'decade' | 'fiveYears' | 'year';
+
+export const GUIDE_DENSITIES: GuideDensity[] = ['off', 'decade', 'fiveYears', 'year'];
+export const DEFAULT_GUIDE_DENSITY: GuideDensity = 'decade';
+const GUIDE_STORAGE_KEY = 'timelineGuides';
+const GUIDE_STEP: Record<Exclude<GuideDensity, 'off'>, number> = { decade: 10, fiveYears: 5, year: 1 };
+
+/** Years inside the range that are multiples of `step`. */
+export function yearTicks(range: TimelineRange, step: number): number[] {
+  const first = Math.ceil(range.min / step) * step;
   const ticks: number[] = [];
-  for (let y = first; y <= range.max; y += 10) ticks.push(y);
+  for (let y = first; y <= range.max; y += step) ticks.push(y);
   return ticks;
+}
+
+/** Years that get a vertical guide line. Nothing when guides are off. */
+export function guideTicks(range: TimelineRange, density: GuideDensity): number[] {
+  return density === 'off' ? [] : yearTicks(range, GUIDE_STEP[density]);
+}
+
+/**
+ * Years that get a label on the axis. Labels follow the guide spacing but never get closer than
+ * `minLabelPx`, so a line for every year does not become a row of overlapping numbers.
+ */
+export function labelTicks(range: TimelineRange, density: GuideDensity, widthPx = 720, minLabelPx = 44): number[] {
+  const wanted = density === 'off' ? 10 : GUIDE_STEP[density];
+  const span = Math.max(1, range.max - range.min);
+  const step = [1, 5, 10].find((s) => s >= wanted && (widthPx / span) * s >= minLabelPx) ?? 10;
+  return yearTicks(range, Math.max(step, wanted));
+}
+
+export function loadGuideDensity(): GuideDensity {
+  try {
+    const saved = localStorage.getItem(GUIDE_STORAGE_KEY);
+    return GUIDE_DENSITIES.includes(saved as GuideDensity) ? (saved as GuideDensity) : DEFAULT_GUIDE_DENSITY;
+  } catch {
+    return DEFAULT_GUIDE_DENSITY;
+  }
+}
+
+export function saveGuideDensity(density: GuideDensity) {
+  try {
+    localStorage.setItem(GUIDE_STORAGE_KEY, density);
+  } catch {
+    // Storage can be blocked; the choice then lasts until the page closes.
+  }
 }

@@ -70,3 +70,23 @@ test('reordering a group with the keyboard is saved', async ({ page, context }) 
     .poll(async () => (await getGroupNames(context.request, treeId)).filter((n) => n.startsWith('Order')))
     .toEqual(['Order Two', 'Order One']);
 });
+
+test('guide lines — density can be changed and is remembered', async ({ page, context }) => {
+  const ada = await createPerson(context.request, treeId, 'Ada');
+  await createPeriod(context.request, treeId, ada.id, 'Club friends', 2008, 2022);
+  await openTimeline(page);
+
+  const verticalGuides = page.getByTestId('timeline-guides').locator('span.border-l');
+  const select = page.getByTestId('timeline-guides-select');
+  const decades = await verticalGuides.count();
+
+  await select.selectOption('year');
+  expect(await verticalGuides.count()).toBeGreaterThan(decades);
+
+  await select.selectOption('off');
+  await expect(verticalGuides).toHaveCount(0);
+
+  // A reload opens the default view, so go back to the timeline.
+  await openTimeline(page);
+  await expect(page.getByTestId('timeline-guides-select')).toHaveValue('off');
+});

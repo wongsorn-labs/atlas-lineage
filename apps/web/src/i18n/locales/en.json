@@ -212,6 +212,13 @@
     "from": "From year",
     "group": "Group",
     "groupPlaceholder": "e.g. Primary school friends",
+    "guides": {
+      "decade": "Every 10 years",
+      "fiveYears": "Every 5 years",
+      "label": "Guide lines",
+      "off": "No guide lines",
+      "year": "Every year"
+    },
     "hint": "Each row is a group; each card is the years you knew someone",
     "merged": "Groups merged. All periods moved to the group with this name",
     "noPeriods": "No periods in this group yet",

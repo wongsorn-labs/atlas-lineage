@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
-import { decadeTicks, groupLanes, periodPosition, timelineRange } from './timeline';
+import { groupLanes, guideTicks, labelTicks, loadGuideDensity, periodPosition, saveGuideDensity, timelineRange } from './timeline';
 
 const p = (over: Partial<KnowledgePeriod>): KnowledgePeriod => ({
   id: 1, treeId: 1, personId: 1, groupId: 1, groupName: 'เพื่อน', fromYear: 2550, toYear: 2556, createdAt: '', ...over,
@@ -50,8 +50,37 @@ describe('groupLanes', () => {
   });
 });
 
-describe('decadeTicks', () => {
-  it('lists each decade inside the range', () => {
-    expect(decadeTicks({ min: 2543, max: 2565 })).toEqual([2550, 2560]);
+describe('guideTicks', () => {
+  const range = { min: 2008, max: 2022 };
+  it('draws nothing when off', () => expect(guideTicks(range, 'off')).toEqual([]));
+  it('follows the chosen spacing', () => {
+    expect(guideTicks(range, 'decade')).toEqual([2010, 2020]);
+    expect(guideTicks(range, 'fiveYears')).toEqual([2010, 2015, 2020]);
+    expect(guideTicks(range, 'year')).toHaveLength(15);
+  });
+});
+
+describe('labelTicks', () => {
+  it('labels every year when there is room', () => {
+    expect(labelTicks({ min: 2008, max: 2022 }, 'year')).toHaveLength(15);
+  });
+  it('thins the labels, not the lines, on a long range', () => {
+    const range = { min: 1970, max: 2025 };
+    expect(guideTicks(range, 'year')).toHaveLength(56);
+    expect(labelTicks(range, 'year').every((y) => y % 5 === 0)).toBe(true);
+  });
+  it('keeps decade labels when guides are off', () => {
+    expect(labelTicks({ min: 2008, max: 2022 }, 'off')).toEqual([2010, 2020]);
+  });
+});
+
+describe('guide density storage', () => {
+  it('falls back to decades and round-trips a saved value', () => {
+    localStorage.clear();
+    expect(loadGuideDensity()).toBe('decade');
+    saveGuideDensity('year');
+    expect(loadGuideDensity()).toBe('year');
+    localStorage.setItem('timelineGuides', 'nonsense');
+    expect(loadGuideDensity()).toBe('decade');
   });
 });

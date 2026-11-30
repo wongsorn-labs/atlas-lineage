@@ -12,7 +12,10 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTree } from '../contexts/TreeContext';
-import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
+import {
+  GUIDE_DENSITIES, groupLanes, guideTicks, labelTicks, loadGuideDensity, periodPosition, saveGuideDensity, timelineRange,
+  type GuideDensity,
+} from '@/lib/timeline';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
@@ -67,6 +70,11 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
       .sort((a, b) => a.sortOrder - b.sortOrder || firstStart(a.id) - firstStart(b.id))
       .map((group) => ({ group, periods: periodsByGroup.get(group.id) ?? [] }));
   }, [groups, periodsByGroup]);
+  const [guides, setGuides] = useState<GuideDensity>(loadGuideDensity);
+  const changeGuides = (value: GuideDensity) => {
+    setGuides(value);
+    saveGuideDensity(value);
+  };
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
   const yearsLabel = (p: KnowledgePeriod) =>
     p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing')}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
@@ -93,16 +101,31 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
             <h2 className="text-sm font-semibold text-(--text-primary)">{t('timeline.title')}</h2>
             <p className="text-xs text-(--text-muted)">{t('timeline.hint')}</p>
           </div>
-          {canEdit && (
-            <AddPeriodDialog
-              open={addOpen}
-              onOpenChange={setAddOpen}
-              persons={persons}
-              existingGroups={groups.map((g) => g.name)}
-              yearInput={(raw) => (buddhistEra ? toGregorianYear(raw) : raw)}
-              buddhistEra={buddhistEra}
-            />
-          )}
+          <div className="flex items-center gap-2">
+            {periods.length > 0 && (
+              <select
+                aria-label={t('timeline.guides.label')}
+                data-testid="timeline-guides-select"
+                className="hidden h-8 rounded-lg border border-(--border) bg-(--bg-card) px-2 text-xs md:block"
+                value={guides}
+                onChange={(e) => changeGuides(e.target.value as GuideDensity)}
+              >
+                {GUIDE_DENSITIES.map((d) => (
+                  <option key={d} value={d}>{t(`timeline.guides.${d}`)}</option>
+                ))}
+              </select>
+            )}
+            {canEdit && (
+              <AddPeriodDialog
+                open={addOpen}
+                onOpenChange={setAddOpen}
+                persons={persons}
+                existingGroups={groups.map((g) => g.name)}
+                yearInput={(raw) => (buddhistEra ? toGregorianYear(raw) : raw)}
+                buddhistEra={buddhistEra}
+              />
+            )}
+          </div>
         </div>
 
         {isLoading && <p role="status" className="text-sm text-(--text-muted)">{t('app.loading')}</p>}
@@ -127,7 +150,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
             <div className="relative md:min-w-[720px]">
               {/* Year axis (wide screens only; phones get a year-sorted list instead) */}
               <div className="relative hidden h-6 border-b border-dashed border-(--timeline-guide) text-[11px] text-(--text-muted) md:block">
-                {decadeTicks(range).map((y) => (
+                {labelTicks(range, guides).map((y) => (
                   <span key={y} className="absolute top-0 -translate-x-1/2" style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}>
                     {year(y)}
                   </span>
@@ -160,6 +183,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
                       periods={groupPeriods}
                       placed={assignRows(groupPeriods)}
                       range={range}
+                      guides={guides}
                       personById={personById}
                       onSelectPerson={onSelectPerson}
                       yearsLabel={yearsLabel}
@@ -316,6 +340,7 @@ function GroupLane({
   periods,
   placed,
   range,
+  guides,
   personById,
   onSelectPerson,
   yearsLabel,
@@ -327,6 +352,7 @@ function GroupLane({
   periods: KnowledgePeriod[];
   placed: { period: KnowledgePeriod; row: number }[];
   range: { min: number; max: number };
+  guides: GuideDensity;
   personById: Map<number, Person>;
   onSelectPerson: (person: Person | null) => void;
   yearsLabel: (p: KnowledgePeriod) => string;
@@ -450,14 +476,14 @@ function GroupLane({
         <div className="relative hidden md:block" style={{ height: rows * ROW_HEIGHT }}>
           {/* Dashed guides, drawn first so the cards sit on top: a vertical line at each decade and a rail per row. */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0" data-testid="timeline-guides">
-            {decadeTicks(range).map((y) => (
+            {guideTicks(range, guides).map((y) => (
               <span
                 key={y}
                 className="absolute inset-y-0 border-l border-dashed border-(--timeline-guide)"
                 style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}
               />
             ))}
-            {Array.from({ length: rows }, (_, row) => (
+            {guides !== 'off' && Array.from({ length: rows }, (_, row) => (
               <span
                 key={row}
                 className="absolute inset-x-0 border-t border-dashed border-(--timeline-guide)"
