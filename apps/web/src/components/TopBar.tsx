@@ -151,7 +151,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
       </button>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
+        <DialogContent className="top-14 left-0 h-[calc(100dvh-3.5rem)] max-h-[calc(100dvh-3.5rem)] w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none md:h-auto md:max-h-[90dvh] md:max-w-lg md:top-[50%] md:left-[50%] md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-xl">
           <DialogHeader>
             <DialogTitle>{t('person.addTitle')}</DialogTitle>
           </DialogHeader>

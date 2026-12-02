@@ -3,6 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
+import { Camera, Trash2, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -99,7 +100,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
   };
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-3">
+    <form onSubmit={handleSubmit(handleFormSubmit)} className="min-w-0 space-y-3">
       <div>
         <Label htmlFor="nickname">{t('person.nickname')} *</Label>
         <Input id="nickname" data-testid="nickname-input" {...register('nickname')} placeholder={t('person.nicknamePlaceholder')} />
@@ -120,24 +121,44 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
           />
         ) : (
           <div className="flex items-center gap-3">
-            {photo ? (
-              <img src={photo} alt="" data-testid="photo-preview" className="h-16 w-16 rounded-full object-cover" />
-            ) : (
-              <span className="h-16 w-16 rounded-full bg-(--muted)" aria-hidden="true" />
-            )}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              data-testid="photo-input"
-              className="text-xs"
-              onChange={(e) => {
-                handleFileChosen(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
+            <div className="relative size-16 shrink-0">
+              {photo ? (
+                <img src={photo} alt="" data-testid="photo-preview" className="size-16 rounded-full object-cover" />
+              ) : (
+                <span className="flex size-16 items-center justify-center rounded-full bg-(--muted) text-muted-foreground" aria-hidden="true">
+                  <User className="size-7" />
+                </span>
+              )}
+              <label
+                htmlFor="photo-file"
+                aria-label={t('photo.choose')}
+                title={t('photo.choose')}
+                className="absolute -bottom-0.5 -right-0.5 flex size-7 cursor-pointer items-center justify-center rounded-full border border-(--border) bg-(--card) text-foreground shadow-sm transition-transform hover:bg-(--muted) active:scale-95 focus-within:ring-[3px] focus-within:ring-ring/50"
+              >
+                <Camera className="size-3.5" aria-hidden="true" />
+                <input
+                  id="photo-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  data-testid="photo-input"
+                  className="sr-only"
+                  onChange={(e) => {
+                    handleFileChosen(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
             {photo && (
-              <button type="button" data-testid="photo-remove" className="text-xs text-red-500" onClick={() => setPhoto(null)}>
-                {t('photo.remove')}
+              <button
+                type="button"
+                data-testid="photo-remove"
+                aria-label={t('photo.remove')}
+                title={t('photo.remove')}
+                className="flex size-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-(--muted) focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none"
+                onClick={() => setPhoto(null)}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -175,7 +196,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
 
       <div>
         <Label htmlFor="birthYear">{t('person.birthYear')} {buddhistEra && '(พ.ศ.)'}</Label>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-2">
           <Input id="birthYear" data-testid="birth-year-input" type="number" {...register('birthYear')} placeholder={buddhistEra ? '2443' : '1900'} />
           <Input data-testid="birth-month-input" type="number" min={1} max={12} {...register('birthMonth')} placeholder={t('person.month')} />
           <Input data-testid="birth-day-input" type="number" min={1} max={31} {...register('birthDay')} placeholder={t('person.day')} />
@@ -204,7 +225,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
           <Label htmlFor="hasDeathYear" className="mb-0 cursor-pointer">{t('person.deathYear')} {buddhistEra && '(พ.ศ.)'}</Label>
         </div>
         {hasDeathYear && (
-          <div className="grid grid-cols-4 gap-2 mt-1.5">
+          <div className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))] gap-2 mt-1.5">
             <Input id="deathYear" data-testid="death-year-input" type="number" {...register('deathYear')} placeholder={buddhistEra ? '2523' : '1980'} />
             <Input data-testid="death-month-input" type="number" min={1} max={12} {...register('deathMonth')} placeholder={t('person.month')} />
             <Input data-testid="death-day-input" type="number" min={1} max={31} {...register('deathDay')} placeholder={t('person.day')} />
@@ -213,7 +234,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid min-w-0 grid-cols-2 gap-3">
         <div>
           <Label htmlFor="birthLat">{t('person.latitude')}</Label>
           <Input id="birthLat" data-testid="birth-lat-input" type="number" step="any" {...register('birthLat')} placeholder="48.8566" />

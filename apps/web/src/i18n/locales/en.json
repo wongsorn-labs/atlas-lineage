@@ -254,6 +254,7 @@
   },
   "photo": {
     "cancel": "Cancel",
+    "choose": "Choose photo",
     "hint": "Drag to position. The photo is resized to {{size}}px",
     "label": "Photo",
     "remove": "Remove photo",
