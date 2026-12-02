@@ -279,7 +279,7 @@ export function PersonForm({ initial, fieldDefinitions = [], onSubmit, onCancel,
         <Textarea id="notes" data-testid="notes-input" {...register('notes')} placeholder="Additional details…" rows={3} />
       </div>
 
-      <div className="flex gap-2 pt-2">
+      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 bg-popover px-4 pt-2 pb-3">
         <Button type="submit" disabled={isLoading} className="flex-1">
           {isLoading ? t('saving') : initial ? t('person.updateButton') : t('person.addButton')}
         </Button>
