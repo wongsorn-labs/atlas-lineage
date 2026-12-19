@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useTree } from '../contexts/TreeContext';
 import { useGroups } from '@/hooks/useGroups';
 import { useSearchContext } from '@/hooks/usePeopleSearch';
-import { describeMatch, displayName, normalize, searchPeople } from '@/lib/personSearch';
+import { describeMatch, displayName, searchPeople } from '@/lib/personSearch';
 
 const ALL = 'all';
 const NONE = 'none';
@@ -29,24 +29,34 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
   const searchContext = useSearchContext(currentTreeId);
   const { data: groups = NO_GROUPS } = useGroups(currentTreeId);
   const [query, setQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<string>(ALL);
+  // The picked group is remembered with the tree it belongs to, so switching tree
+  // (or the group being merged away or deleted) falls back to "All groups"
+  // instead of a filter that matches nothing it can name.
+  const [picked, setPicked] = useState<{ treeId: number | null; value: string }>({ treeId: currentTreeId, value: ALL });
 
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sortOrder - b.sortOrder), [groups]);
+  const groupsReady = searchContext.periodsStatus === 'success';
+  const groupFilter =
+    !groupsReady || picked.treeId !== currentTreeId
+      ? ALL
+      : picked.value === NONE || sortedGroups.some((g) => String(g.id) === picked.value)
+        ? picked.value
+        : ALL;
+  const setGroupFilter = (value: string) => setPicked({ treeId: currentTreeId, value });
   const groupLabel = (value: string | null) =>
     value === NONE
       ? t('people.noGroup')
       : (sortedGroups.find((g) => String(g.id) === value)?.name ?? t('people.allGroups'));
 
   const rows = useMemo(() => {
-    const selectedGroup = sortedGroups.find((g) => String(g.id) === groupFilter);
     const inGroup = (person: Person) => {
-      const names = searchContext.groupsByPerson.get(person.id) ?? [];
-      if (groupFilter === NONE) return names.length === 0;
-      if (!selectedGroup) return true;
-      return names.some((name) => normalize(name) === normalize(selectedGroup.name));
+      if (groupFilter === ALL) return true;
+      const ids = searchContext.groupIdsByPerson.get(person.id);
+      if (groupFilter === NONE) return !ids || ids.size === 0;
+      return ids?.has(Number(groupFilter)) ?? false;
     };
     return searchPeople(persons.filter(inGroup), query, searchContext);
-  }, [persons, query, groupFilter, sortedGroups, searchContext]);
+  }, [persons, query, groupFilter, searchContext]);
 
   const filtering = query.trim() !== '' || groupFilter !== ALL;
 
@@ -71,7 +81,11 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
                 className="input-glass h-10 w-full pl-8 text-sm"
               />
             </div>
-            <Select value={groupFilter} onValueChange={(value) => setGroupFilter(value ?? ALL)}>
+            <Select
+              value={groupFilter}
+              onValueChange={(value) => setGroupFilter(value ?? ALL)}
+              disabled={!groupsReady}
+            >
               <SelectTrigger
                 data-testid="people-group-filter"
                 aria-label={t('people.groupFilterAria')}
@@ -95,6 +109,16 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
               ? t('people.countFiltered', { count: rows.length, total: persons.length })
               : t('people.count', { count: persons.length })}
           </p>
+          {searchContext.periodsStatus === 'pending' && (
+            <p className="text-xs text-muted-foreground" data-testid="people-groups-status">
+              {t('people.groupsLoading')}
+            </p>
+          )}
+          {searchContext.periodsStatus === 'error' && (
+            <p className="text-xs text-destructive" role="alert" data-testid="people-groups-status">
+              {t('people.groupsError')}
+            </p>
+          )}
         </header>
 
         {persons.length === 0 ? (

@@ -1,5 +1,5 @@
 import type { FieldDefinition, KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
-import { describeMatch, groupNamesByPerson, matchPerson, normalize, searchPeople, type SearchContext } from './personSearch';
+import { describeMatch, groupIdsByPerson, groupNamesByPerson, matchPerson, normalize, searchPeople, type SearchContext } from './personSearch';
 
 const person = (id: number, nickname: string | null, extra: Partial<Person> = {}): Person =>
   ({ id, treeId: 1, name: `Full ${id}`, nickname, attributes: {}, photo: null, birthPlace: null, ...extra }) as Person;
@@ -29,6 +29,15 @@ describe('groupNamesByPerson', () => {
   });
 });
 
+describe('groupIdsByPerson', () => {
+  it('collects the distinct group ids each person is known through', () => {
+    const p = (personId: number, groupId: number) => ({ ...period(personId, 'x'), groupId });
+    const map = groupIdsByPerson([p(1, 10), p(1, 11), p(1, 10), p(2, 11)]);
+    expect([...map.get(1)!]).toEqual([10, 11]);
+    expect([...map.get(2)!]).toEqual([11]);
+  });
+});
+
 describe('matchPerson', () => {
   it('matches the nickname first', () => {
     expect(matchPerson(person(1, 'Nok', { name: 'Nok Siri' }), 'nok', ctx())).toEqual({ kind: 'nickname' });
@@ -49,7 +58,13 @@ describe('matchPerson', () => {
   it('matches custom-field values, labelled by the field definition', () => {
     const p = person(1, 'Nok', { attributes: { work: 'Siam Bank', age: 34 } });
     expect(matchPerson(p, 'SIAM', ctx([], [field('work', 'Work')]))).toEqual({ kind: 'field', label: 'Work', value: 'Siam Bank' });
-    expect(matchPerson(p, '34', ctx())).toEqual({ kind: 'field', label: 'age', value: '34' });
+    expect(matchPerson(p, '34', ctx([], [field('age', 'Age')]))).toEqual({ kind: 'field', label: 'Age', value: '34' });
+  });
+
+  it('ignores values whose field has no definition in this tree', () => {
+    const p = person(1, 'Nok', { attributes: { salary: 50000, work: 'Siam Bank' } });
+    expect(matchPerson(p, '50000', ctx([], [field('work', 'Work')]))).toBeNull();
+    expect(matchPerson(p, 'siam', ctx())).toBeNull();
   });
 
   it('matches the groups a person is known through', () => {
@@ -61,7 +76,7 @@ describe('matchPerson', () => {
   });
 
   it('matches Thai text', () => {
-    expect(matchPerson(person(1, 'นก', { attributes: { work: 'ธนาคารสยาม' } }), 'สยาม', ctx())).toMatchObject({ kind: 'field' });
+    expect(matchPerson(person(1, 'นก', { attributes: { work: 'ธนาคารสยาม' } }), 'สยาม', ctx([], [field('work', 'งาน')]))).toMatchObject({ kind: 'field' });
   });
 
   it('matches everyone on an empty query', () => {
@@ -78,7 +93,7 @@ describe('searchPeople', () => {
       person(4, 'Bo', { name: 'Ann Bo' }),
       person(5, 'Ann'),
     ];
-    expect(searchPeople(people, 'ann', ctx()).map((m) => m.person.nickname)).toEqual(['Ann', 'Anna', 'Joann', 'Bo', 'Zed']);
+    expect(searchPeople(people, 'ann', ctx([], [field('work', 'Work')])).map((m) => m.person.nickname)).toEqual(['Ann', 'Anna', 'Joann', 'Bo', 'Zed']);
   });
 
   it('sorts everyone by nickname on an empty query', () => {

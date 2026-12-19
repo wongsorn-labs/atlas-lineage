@@ -21,6 +21,8 @@ vi.mock('../contexts/ThemeContext', () => ({
 const searchContext = vi.hoisted(() => ({
   fieldDefinitions: [{ key: 'work', label: 'Work' }],
   groupsByPerson: new Map([[2, ['University friends']]]),
+  groupIdsByPerson: new Map([[2, new Set([10])]]),
+  periodsStatus: 'success',
 }));
 vi.mock('@/hooks/usePeopleSearch', () => ({ useSearchContext: () => searchContext }));
 vi.mock('./TreeSwitcher', () => ({ TreeSwitcher: () => <div data-testid="tree-switcher" /> }));

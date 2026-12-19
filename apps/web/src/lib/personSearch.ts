@@ -15,7 +15,11 @@ export interface PersonMatch {
 }
 
 export interface SearchContext {
-  /** Labels for custom-field values. A value whose key has no definition is still searched, labelled by its key. */
+  /**
+   * The tree's custom fields. Only values whose key has a definition here are
+   * searched, so a value left over from a deleted field (or one defined only in
+   * another tree) never turns up in results it is not shown in.
+   */
   fieldDefinitions: FieldDefinition[];
   /** Group names each person is known through, from `groupNamesByPerson`. */
   groupsByPerson: Map<number, string[]>;
@@ -37,6 +41,17 @@ export function groupNamesByPerson(periods: KnowledgePeriod[]): Map<number, stri
   return byPerson;
 }
 
+/** The distinct group ids each person is known through. */
+export function groupIdsByPerson(periods: KnowledgePeriod[]): Map<number, Set<number>> {
+  const byPerson = new Map<number, Set<number>>();
+  for (const period of periods) {
+    const ids = byPerson.get(period.personId) ?? new Set<number>();
+    ids.add(period.groupId);
+    byPerson.set(period.personId, ids);
+  }
+  return byPerson;
+}
+
 /**
  * Why `person` matches `query`, or null when it does not. Checks the nickname
  * first, then full name, birth place, custom-field values and group names, and
@@ -52,11 +67,12 @@ export function matchPerson(person: Person, query: string, ctx: SearchContext): 
   if (has(person.name)) return { kind: 'name', value: person.name };
   if (has(person.birthPlace)) return { kind: 'birthPlace', value: person.birthPlace as string };
 
-  const labelByKey = new Map(ctx.fieldDefinitions.map((d) => [d.key, d.label]));
-  for (const [key, raw] of Object.entries(person.attributes ?? {})) {
+  const attributes = person.attributes ?? {};
+  for (const { key, label } of ctx.fieldDefinitions) {
+    const raw = attributes[key];
     if (raw == null || raw === '') continue;
     const value = String(raw);
-    if (has(value)) return { kind: 'field', label: labelByKey.get(key) ?? key, value };
+    if (has(value)) return { kind: 'field', label, value };
   }
 
   const group = (ctx.groupsByPerson.get(person.id) ?? []).find((name) => has(name));
