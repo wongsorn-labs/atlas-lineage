@@ -16,4 +16,7 @@ export const handlers = [
     HttpResponse.json({ id: 1, treeId: 1, userId: 'user-2', role: 'viewer', createdAt: '' }, { status: 201 })),
   http.get('/api/trees/trash', () => HttpResponse.json([])),
   http.get('/api/person-links/pending', () => HttpResponse.json([])),
+  http.get('/api/field-definitions', () => HttpResponse.json([])),
+  http.get('/api/periods', () => HttpResponse.json([])),
+  http.get('/api/groups', () => HttpResponse.json([])),
 ];

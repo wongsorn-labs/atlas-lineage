@@ -18,6 +18,11 @@ vi.mock('../contexts/TreeContext', () => ({
 vi.mock('../contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }),
 }));
+const searchContext = vi.hoisted(() => ({
+  fieldDefinitions: [{ key: 'work', label: 'Work' }],
+  groupsByPerson: new Map([[2, ['University friends']]]),
+}));
+vi.mock('@/hooks/usePeopleSearch', () => ({ useSearchContext: () => searchContext }));
 vi.mock('./TreeSwitcher', () => ({ TreeSwitcher: () => <div data-testid="tree-switcher" /> }));
 
 const makePerson = (id: number, name: string, nickname: string | null = null): Person =>
@@ -42,6 +47,21 @@ describe('TopBar', () => {
     expect(screen.getByTestId('person-search-results')).toHaveTextContent('อลิซ');
     await userEvent.click(screen.getByRole('button', { name: 'อลิซ' }));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+  });
+
+  it('finds people by a custom-field value or a group and shows what matched', async () => {
+    const onSelect = vi.fn();
+    const nok = { ...makePerson(1, 'Siriporn', 'Nok'), attributes: { work: 'Siam Bank' } };
+    render(<TopBar persons={[nok, makePerson(2, 'Thanakorn', 'Beam')]} onSelectPerson={onSelect} />, { wrapper });
+
+    await userEvent.type(screen.getByTestId('person-search'), 'siam');
+    const result = screen.getByRole('button', { name: 'Nok' });
+    expect(result).toHaveAccessibleDescription('Work: Siam Bank');
+
+    await userEvent.clear(screen.getByTestId('person-search'));
+    await userEvent.type(screen.getByTestId('person-search'), 'university');
+    expect(screen.getByRole('button', { name: 'Beam' })).toHaveAccessibleDescription('Known through University friends');
+    expect(screen.queryByRole('button', { name: 'Nok' })).not.toBeInTheDocument();
   });
 
   it('opens the user menu with group, account and sign-out sections', async () => {
