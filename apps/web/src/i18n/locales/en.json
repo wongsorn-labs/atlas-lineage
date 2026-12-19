@@ -275,6 +275,8 @@
     "empty": "No one here yet. Add a person with the + button.",
     "noMatches": "No people match these filters.",
     "matchBirthPlace": "Born in {{place}}",
-    "matchGroup": "Known through {{group}}"
+    "matchGroup": "Known through {{group}}",
+    "groupsLoading": "Loading groups…",
+    "groupsError": "Couldn't load groups, so group filtering and group search are off for now."
   }
 }

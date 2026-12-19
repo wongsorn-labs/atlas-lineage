@@ -3,23 +3,49 @@ import userEvent from '@testing-library/user-event';
 import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { PeopleView } from './PeopleView';
 
-vi.mock('../contexts/TreeContext', () => ({ useTree: () => ({ currentTreeId: 1 }) }));
-const searchContext = vi.hoisted(() => ({
-  fieldDefinitions: [{ key: 'work', label: 'Work' }],
-  groupsByPerson: new Map([
-    [1, ['University friends', 'First job']],
-    [2, ['University friends']],
-  ]),
-}));
-vi.mock('@/hooks/usePeopleSearch', () => ({ useSearchContext: () => searchContext }));
-vi.mock('@/hooks/useGroups', () => ({
-  useGroups: () => ({
-    data: [
-      { id: 10, treeId: 1, name: 'University friends', sortOrder: 0 },
-      { id: 11, treeId: 1, name: 'First job', sortOrder: 1 },
-    ],
-  }),
-}));
+const state = vi.hoisted(() => {
+  const groups = [
+    { id: 10, treeId: 1, name: 'University friends', sortOrder: 0 },
+    { id: 11, treeId: 1, name: 'First job', sortOrder: 1 },
+  ];
+  return {
+    treeId: 1,
+    groups,
+    searchContext: {
+      fieldDefinitions: [{ key: 'work', label: 'Work' }],
+      groupsByPerson: new Map([
+        [1, ['University friends', 'First job']],
+        [2, ['University friends']],
+      ]),
+      groupIdsByPerson: new Map([
+        [1, new Set([10, 11])],
+        [2, new Set([10])],
+      ]),
+      periodsStatus: 'success' as 'pending' | 'error' | 'success',
+    },
+  };
+});
+vi.mock('../contexts/TreeContext', () => ({ useTree: () => ({ currentTreeId: state.treeId }) }));
+vi.mock('@/hooks/usePeopleSearch', () => ({ useSearchContext: () => state.searchContext }));
+vi.mock('@/hooks/useGroups', () => ({ useGroups: () => ({ data: state.groups }) }));
+
+const initialGroups = state.groups;
+const initialContext = state.searchContext;
+beforeEach(() => {
+  state.treeId = 1;
+  state.groups = initialGroups;
+  state.searchContext = initialContext;
+});
+
+const listed = () =>
+  within(screen.getByTestId('people-list'))
+    .getAllByRole('button')
+    .map((row) => document.getElementById(row.getAttribute('aria-labelledby')!)!.textContent);
+
+async function pickGroup(name: string) {
+  await userEvent.click(screen.getByTestId('people-group-filter'));
+  await userEvent.click(await screen.findByRole('option', { name }));
+}
 
 const person = (id: number, nickname: string, extra: Partial<Person> = {}): Person =>
   ({ id, treeId: 1, name: `${nickname} Full`, nickname, attributes: {}, photo: null, birthPlace: null, ...extra }) as Person;
@@ -78,5 +104,55 @@ describe('PeopleView', () => {
     expect(screen.getByText('No people match these filters.')).toBeInTheDocument();
     rerender(<PeopleView persons={[]} selectedPerson={null} onSelectPerson={vi.fn()} />);
     expect(screen.getByText('No one here yet. Add a person with the + button.')).toBeInTheDocument();
+  });
+
+  it('filters by group id, not by the name on the period', async () => {
+    // A stale period name (from before a rename) must not hide the person.
+    state.searchContext = {
+      ...state.searchContext,
+      groupsByPerson: new Map([[1, ['Old job name']], [2, ['University friends']]]),
+    };
+    render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    await pickGroup('First job');
+    expect(listed()).toEqual(['Nok']);
+  });
+
+  it('drops a group filter when the tree changes', async () => {
+    const { rerender } = render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    await pickGroup('First job');
+    expect(listed()).toEqual(['Nok']);
+
+    state.treeId = 2;
+    rerender(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    expect(listed()).toEqual(['Beam', 'Nok', 'Ploy']);
+    expect(screen.getByTestId('people-count')).toHaveTextContent('3 people');
+    expect(screen.getByTestId('people-count')).not.toHaveTextContent('of');
+    expect(screen.getByTestId('people-group-filter')).toHaveTextContent('All groups');
+  });
+
+  it('drops a group filter when that group is merged away or deleted', async () => {
+    const { rerender } = render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    await pickGroup('First job');
+
+    state.groups = [initialGroups[0]];
+    rerender(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    expect(listed()).toEqual(['Beam', 'Nok', 'Ploy']);
+    expect(screen.getByTestId('people-count')).toHaveTextContent('3 people');
+    expect(screen.getByTestId('people-group-filter')).toHaveTextContent('All groups');
+  });
+
+  it('does not filter by group while groups are loading, and says so', () => {
+    state.searchContext = { ...state.searchContext, periodsStatus: 'pending' };
+    render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    expect(screen.getByTestId('people-groups-status')).toHaveTextContent('Loading groups');
+    expect(screen.getByTestId('people-group-filter')).toBeDisabled();
+    expect(listed()).toEqual(['Beam', 'Nok', 'Ploy']);
+  });
+
+  it('says when groups failed to load', () => {
+    state.searchContext = { ...state.searchContext, periodsStatus: 'error' };
+    render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load groups");
+    expect(screen.getByTestId('people-group-filter')).toBeDisabled();
   });
 });
