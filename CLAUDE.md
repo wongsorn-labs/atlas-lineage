@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in four views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, and a timeline of the groups you knew people through. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
+Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in five views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, a timeline of the groups you knew people through, and a filterable list of everyone. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
 
 ## Workspace Layout
 
@@ -158,7 +158,7 @@ Every route above takes `treeId` as a query parameter (or in the body for POST).
 
 ### Views
 
-`App.tsx` switches between four views with a pill switcher: the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default) and the timeline (`TimelineView`). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones). The chart and map read `persons`/`relationships` from `App.tsx`.
+`App.tsx` switches between five views with a pill switcher (icons only below `sm`): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones). The chart and map read `persons`/`relationships` from `App.tsx`.
 
 **Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
@@ -180,7 +180,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing, there is no people list), and a user menu. Group management, custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management, custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 

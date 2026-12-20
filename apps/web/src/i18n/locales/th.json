@@ -43,7 +43,8 @@
     "legendCouple": "♥ = คู่สมรสหรือคู่ชีวิต",
     "legendLines": "เส้น = พ่อแม่ไปหาลูก",
     "legendTap": "แตะคนเพื่อดูรายละเอียด",
-    "timelineView": "ไทม์ไลน์"
+    "timelineView": "ไทม์ไลน์",
+    "peopleView": "ทุกคน"
   },
   "person": {
     "addTitle": "เพิ่มบุคคล",
@@ -258,5 +259,21 @@
     "remove": "ลบรูป",
     "use": "ใช้รูปนี้",
     "zoom": "ซูม"
+  },
+  "people": {
+    "title": "ทุกคน",
+    "filterPlaceholder": "ชื่อ ข้อมูล หรือกลุ่ม…",
+    "filterAria": "กรองรายชื่อ",
+    "groupFilterAria": "กรองตามกลุ่ม",
+    "allGroups": "ทุกกลุ่ม",
+    "noGroup": "ไม่มีกลุ่ม",
+    "count_other": "{{count}} คน",
+    "countFiltered_other": "{{count}} จาก {{total}} คน",
+    "empty": "ยังไม่มีใคร กดปุ่ม + เพื่อเพิ่มคน",
+    "noMatches": "ไม่พบคนที่ตรงกับตัวกรอง",
+    "matchBirthPlace": "เกิดที่ {{place}}",
+    "matchGroup": "รู้จักผ่านกลุ่ม {{group}}",
+    "groupsLoading": "กำลังโหลดกลุ่ม…",
+    "groupsError": "โหลดกลุ่มไม่สำเร็จ จึงยังกรองและค้นหาตามกลุ่มไม่ได้ในตอนนี้"
   }
 }

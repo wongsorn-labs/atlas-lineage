@@ -15,6 +15,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
 import { useCreatePerson } from '@/hooks/usePersons';
 import { useFieldDefinitions } from '@/hooks/useFieldDefinitions';
+import { useSearchContext } from '@/hooks/usePeopleSearch';
+import { describeMatch, displayName, searchPeople } from '@/lib/personSearch';
 
 interface TopBarProps {
   persons: Person[];
@@ -36,14 +38,12 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
   const [addOpen, setAddOpen] = useState(false);
   const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
   const createPerson = useCreatePerson(currentTreeId);
+  const searchContext = useSearchContext(currentTreeId);
 
   const matches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return [];
-    return persons
-      .filter((p) => [p.nickname, p.name, p.birthPlace].some((v) => (v ?? '').toLowerCase().includes(q)))
-      .slice(0, 8);
-  }, [persons, search]);
+    if (!search.trim()) return [];
+    return searchPeople(persons, search, searchContext).slice(0, 8);
+  }, [persons, search, searchContext]);
 
   const pick = (person: Person) => {
     onSelectPerson(person);
@@ -69,18 +69,34 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
           className="absolute inset-x-0 top-full z-(--z-dropdown) mt-1 max-h-72 overflow-y-auto rounded-xl border border-(--border) bg-(--bg-card) p-1 shadow-md"
         >
           {matches.length === 0 && <li className="px-3 py-2 text-xs text-(--text-muted)">{t('sidebar.noResults')}</li>}
-          {matches.map((person) => (
-            <li key={person.id}>
-              <button
-                type="button"
-                className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                onClick={() => pick(person)}
-              >
-                <Avatar name={person.name} photo={person.photo} className="h-7 w-7 text-[10px]" />
-                <span className="min-w-0 truncate">{person.nickname ?? person.name}</span>
-              </button>
-            </li>
-          ))}
+          {matches.map(({ person, reason }) => {
+            const why = describeMatch(reason, t);
+            return (
+              <li key={person.id}>
+                {/* The nickname is the button's name and the match reason its description,
+                    so the result is announced (and found by tests) by nickname. */}
+                <button
+                  type="button"
+                  aria-labelledby={`search-result-${person.id}`}
+                  aria-describedby={why ? `search-why-${person.id}` : undefined}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                  onClick={() => pick(person)}
+                >
+                  <Avatar name={person.name} photo={person.photo} className="h-7 w-7 text-[10px]" />
+                  <span className="min-w-0">
+                    <span id={`search-result-${person.id}`} className="block truncate">
+                      {displayName(person)}
+                    </span>
+                    {why && (
+                      <span id={`search-why-${person.id}`} className="block truncate text-xs text-(--text-muted)">
+                        {why}
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

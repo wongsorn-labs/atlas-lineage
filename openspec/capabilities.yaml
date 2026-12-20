@@ -7,7 +7,7 @@
 #
 # status values: implemented | gap | in-progress | planned
 
-updated: 2026-11-29
+updated: 2026-12-19
 
 capabilities:
   - name: appearance
@@ -171,9 +171,13 @@ capabilities:
 
   - name: navigation
     spec: specs/navigation/spec.md
-    requirements: 5
+    requirements: 6
     status: implemented
     notes: >-
-      Replaces the sidebar with one top bar, four views and a side-panel
-      person card. The prod smoke e2e specs still drive the old UI and need
-      updating when this reaches production.
+      Replaces the sidebar with one top bar, five views and a side-panel
+      person card. Search also matches custom-field values and group names
+      and says what matched; the People view (change
+      2026-12-19-people-search-and-list) lists everyone with a text and
+      group filter. Search runs in the browser over data already loaded,
+      so restricted fields stay hidden from viewers because the API never
+      sends them.

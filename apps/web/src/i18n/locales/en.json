@@ -44,7 +44,8 @@
     "legendCouple": "♥ = married or partnered",
     "legendLines": "Lines = parent to child",
     "legendTap": "Tap a person for details",
-    "timelineView": "Timeline"
+    "timelineView": "Timeline",
+    "peopleView": "People"
   },
   "person": {
     "addTitle": "Add person",
@@ -259,5 +260,23 @@
     "remove": "Remove photo",
     "use": "Use this photo",
     "zoom": "Zoom"
+  },
+  "people": {
+    "title": "Everyone",
+    "filterPlaceholder": "Name, field or group…",
+    "filterAria": "Filter people",
+    "groupFilterAria": "Filter by group",
+    "allGroups": "All groups",
+    "noGroup": "No group",
+    "count_one": "{{count}} person",
+    "count_other": "{{count}} people",
+    "countFiltered_one": "{{count}} of {{total}} people",
+    "countFiltered_other": "{{count}} of {{total}} people",
+    "empty": "No one here yet. Add a person with the + button.",
+    "noMatches": "No people match these filters.",
+    "matchBirthPlace": "Born in {{place}}",
+    "matchGroup": "Known through {{group}}",
+    "groupsLoading": "Loading groups…",
+    "groupsError": "Couldn't load groups, so group filtering and group search are off for now."
   }
 }
