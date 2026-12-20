@@ -229,9 +229,28 @@ The app is deployed on **Vercel** (`vercel.json`):
 - **API**: `api/index.ts` is the serverless function entry. It bootstraps NestJS once per cold start and caches the app instance for warm invocations. Memory: 1 024 MB, max duration: 10 s. Drizzle migration files (`packages/db/drizzle/**`) are bundled via `includeFiles`.
 - **Routing**: `/api/*` rewrites to `api/index`; all other paths rewrite to `index.html`.
 
-## Releases and versioning
+## Branching and releases
 
-Every merge to `main` deploys to production through Vercel's Git integration. Versioning runs beside it: `.github/workflows/release.yml` (release-please, config in `release-please-config.json` and `.release-please-manifest.json`) keeps a release PR open that collects the merged Conventional Commits, bumps the version in every `package.json` and in `APP_VERSION` (`packages/shared/src/version.ts`, the `x-release-please-version` line), and writes `CHANGELOG.md`. Merging that PR tags `vX.Y.Z` and publishes a GitHub Release. Don't bump versions by hand. The user menu and `GET /api/health` show the version and the Vercel commit (`VERCEL_GIT_COMMIT_SHA`) of the running build. The workflow needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** enabled.
+Same flow as money-spending-board: one trunk, `main`, short-lived branches into it, and a version cut automatically by semantic-release. There is no `develop` branch (it was used until July 2026 and retired).
+
+```mermaid
+flowchart LR
+  B[short-lived branch<br/>feature/... fix/...] -->|PR: CI + commitlint + Vercel preview| M[main]
+  M -->|Test workflow passes| S[Release workflow<br/>semantic-release]
+  S -->|feat / fix / perf| R["chore(release): X.Y.Z commit<br/>tag vX.Y.Z + GitHub Release + CHANGELOG"]
+  R --> P[Vercel production deploy]
+  S -->|docs / chore / ci / test / refactor / style| N[no release, no production deploy]
+```
+
+1. **Branch** off the latest `main` with a short kebab-case name that says what changes: `feature/…`, `fix/…`, `docs/…`, `refactor/…`, `test/…`, `chore/…`, `ci/…` (e.g. `feature/people-search-filter`, `fix/map-strictmode-crash`). Sessions that must use a `claude/` prefix still follow it with a descriptive name.
+2. **Open a PR to `main`.** `test.yml` runs the tests and checks every commit message with commitlint; Vercel builds a preview.
+3. **Merge** once CI is green.
+4. **Release (automatic).** When `test.yml` passes on the push to `main`, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`). If the new commits include `feat` (minor), `fix`/`perf` (patch) or a `BREAKING CHANGE` (major; minor while below 1.0), it sets the version in every `package.json` and `APP_VERSION` (`scripts/set-version.mjs` → `packages/shared/src/version.ts`), updates `CHANGELOG.md`, tags `vX.Y.Z`, publishes a GitHub Release and pushes `chore(release): X.Y.Z [skip ci]` to `main`.
+5. **Production deploys only that release commit.** `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which skips every other production build. A commit that fails CI, or that doesn't bump the version (`docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`), never reaches production on its own, so use `feat:`/`fix:`/`perf:` for anything users should get. Previews always build, and manual/CLI redeploys (no git commit message) still go through.
+
+Don't bump versions by hand. The user menu and `GET /api/health` show `APP_VERSION` and the Vercel commit (`VERCEL_GIT_COMMIT_SHA`). semantic-release pushes to `main` with `GITHUB_TOKEN`, so a ruleset on `main` must let GitHub Actions bypass it. It needs Node 22.14+ (semantic-release 25; 26 needs Node 26).
+
+**Hotfix:** `fix/...` branch → PR → merge; the patch release and production deploy follow automatically.
 
 ## CI/CD
 
@@ -239,7 +258,7 @@ GitHub Actions (`.github/workflows/test.yml`):
 
 - **Triggers**: push to `main`, `master`, `claude/**`; pull requests targeting `main` or `master`.
 - **Runtime**: Node 22, pnpm 10.
-- **Steps**: install → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
+- **Steps**: install → commitlint on PR commits → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
 - E2E tests are **not** run in CI (no PostgreSQL service is provisioned in the workflow).
 
 ## Commit Conventions

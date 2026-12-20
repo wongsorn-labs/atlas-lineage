@@ -13,6 +13,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # commitlint reads the PR's commits
 
       - uses: pnpm/action-setup@v4
         with:
@@ -25,6 +27,11 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # Releases are computed from commit messages, so check them before merge.
+      - name: Validate PR commit messages
+        if: github.event_name == 'pull_request'
+        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
 
       - name: Test DB (with coverage)
         run: pnpm --filter @wongsorn-labs/atlas-lineage-db test:cov
