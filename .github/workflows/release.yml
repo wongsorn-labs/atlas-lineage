@@ -1,0 +1,23 @@
+name: Release
+
+# Every merge to main deploys to production through Vercel. This workflow keeps
+# a release PR open that collects those merges (from their Conventional Commit
+# messages), bumps the version and writes CHANGELOG.md. Merging the release PR
+# tags the commit (vX.Y.Z) and publishes a GitHub Release.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
