@@ -7,7 +7,7 @@
 #
 # status values: implemented | gap | in-progress | planned
 
-updated: 2026-12-19
+updated: 2026-12-20
 
 capabilities:
   - name: appearance
@@ -98,7 +98,7 @@ capabilities:
 
   - name: family-tree-management
     spec: specs/family-tree-management/spec.md
-    requirements: 20
+    requirements: 22
     status: implemented
     notes: >-
       TreeMemberGuard + @RequireRoles(...) are applied to PersonsController,
@@ -110,10 +110,15 @@ capabilities:
       request, and Sidebar exposes a tree switcher plus create-tree and
       invite-member dialogs backed by the existing api.trees.* client
       methods. GET /trees now also returns each tree annotated with the
-      caller's role, so the invite UI can gate itself to owners. Remaining
-      gaps: no GET /trees/:id/members (list) or remove-member endpoint yet,
-      and inviting a member requires their raw Supabase UUID since there is
-      no lookup-by-email endpoint. Owners can now rename a tree or change
+      caller's role, so the invite UI can gate itself to owners. Members
+      are invited by email and managed in a Members panel (change
+      2026-12-20-invite-members-by-email): an existing account joins at
+      once, otherwise a tree_invitations row is claimed on that email's
+      first verified sign-in. The invite email goes through Supabase's
+      admin invite, best-effort; the built-in mailer is heavily
+      rate-limited until custom SMTP is set up, and there is no password
+      reset page, so an invitee without Google sign-in relies on the
+      invite link's session. Owners can now rename a tree or change
       its description via PATCH /trees/:treeId (TreeMemberGuard +
       @RequireRoles('owner')), exposed in the web UI as an "Edit tree"
       pencil icon next to the tree switcher (EditTreeDialog.tsx).
