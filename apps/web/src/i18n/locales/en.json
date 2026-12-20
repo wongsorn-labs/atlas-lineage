@@ -29,7 +29,9 @@
     "noResults": "No people found",
     "accountSection": "Account",
     "groupSection": "Group",
-    "menu": "Menu"
+    "menu": "Menu",
+    "version": "Version {{version}}",
+    "versionWithCommit": "Version {{version}} ({{commit}})"
   },
   "chart": {
     "mapView": "Map",

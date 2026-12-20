@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TopBar } from './TopBar';
-import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
+import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ signOut: vi.fn(), user: { email: 'test@test.com' } }),
@@ -78,5 +78,11 @@ describe('TopBar', () => {
     render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
     await userEvent.click(screen.getByTestId('add-person-button'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('shows the app version and build commit at the bottom of the user menu', async () => {
+    render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
+    await userEvent.click(screen.getByTestId('user-menu-button'));
+    expect(screen.getByTestId('app-version')).toHaveTextContent(`Version ${APP_VERSION} (abc1234)`);
   });
 });

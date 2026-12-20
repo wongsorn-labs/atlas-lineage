@@ -28,7 +28,9 @@
     "noResults": "ไม่พบบุคคล",
     "accountSection": "บัญชี",
     "groupSection": "กลุ่ม",
-    "menu": "เมนู"
+    "menu": "เมนู",
+    "version": "เวอร์ชัน {{version}}",
+    "versionWithCommit": "เวอร์ชัน {{version}} ({{commit}})"
   },
   "chart": {
     "mapView": "แผนที่",

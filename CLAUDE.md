@@ -130,7 +130,7 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
 
 | Method | Path                                  | Description                                  |
 | ------ | ------------------------------------- | -------------------------------------------- |
-| GET    | `/api/health`                         | Health check → `{ status: 'ok', timestamp }` |
+| GET    | `/api/health`                         | Health check → `{ status: 'ok', timestamp, version, commit }` |
 | GET    | `/api/auth/me`                        | Current session → `{ id, email, defaultCountry }` |
 | PATCH  | `/api/auth/profile`                   | Update `defaultCountry` (ISO 3166-1 alpha-3 or `null`) |
 | GET    | `/api/persons`                        | List the tree's persons (restricted custom fields hidden from viewers) |
@@ -225,6 +225,10 @@ The app is deployed on **Vercel** (`vercel.json`):
 - **Web**: Built with `pnpm --filter @wongsorn-labs/atlas-lineage-web build`; output from `apps/web/dist`.
 - **API**: `api/index.ts` is the serverless function entry. It bootstraps NestJS once per cold start and caches the app instance for warm invocations. Memory: 1 024 MB, max duration: 10 s. Drizzle migration files (`packages/db/drizzle/**`) are bundled via `includeFiles`.
 - **Routing**: `/api/*` rewrites to `api/index`; all other paths rewrite to `index.html`.
+
+## Releases and versioning
+
+Every merge to `main` deploys to production through Vercel's Git integration. Versioning runs beside it: `.github/workflows/release.yml` (release-please, config in `release-please-config.json` and `.release-please-manifest.json`) keeps a release PR open that collects the merged Conventional Commits, bumps the version in every `package.json` and in `APP_VERSION` (`packages/shared/src/version.ts`, the `x-release-please-version` line), and writes `CHANGELOG.md`. Merging that PR tags `vX.Y.Z` and publishes a GitHub Release. Don't bump versions by hand. The user menu and `GET /api/health` show the version and the Vercel commit (`VERCEL_GIT_COMMIT_SHA`) of the running build. The workflow needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** enabled.
 
 ## CI/CD
 

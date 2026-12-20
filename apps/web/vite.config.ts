@@ -4,7 +4,13 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { resolve } from 'path';
 
+// Vercel sets VERCEL_GIT_COMMIT_SHA during its build; local builds show no commit.
+const commitSha = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7);
+
 export default defineConfig({
+  define: {
+    __APP_COMMIT__: JSON.stringify(commitSha),
+  },
   plugins: [
     react(),
     tailwindcss(),
