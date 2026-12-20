@@ -1,7 +1,11 @@
-import { eq, and, isNull, isNotNull } from 'drizzle-orm';
+import { eq, and, isNull, isNotNull, asc, desc, sql } from 'drizzle-orm';
 import { db } from '../client';
-import { familyTrees, treeMembers, profiles } from '../schema';
-import type { FamilyTree, FamilyTreeMembership, TreeMember, TreeRole, CreateTreeInput, UpdateTreeInput, AddTreeMemberInput, UserProfile } from '@wongsorn-labs/atlas-lineage-shared';
+import { familyTrees, treeMembers, treeInvitations, profiles } from '../schema';
+import { normalizeEmail } from '@wongsorn-labs/atlas-lineage-shared';
+import type {
+  FamilyTree, FamilyTreeMembership, TreeMember, TreeMemberDetail, TreeInvitation, TreeRole,
+  CreateTreeInput, UpdateTreeInput, AddTreeMemberInput, UserProfile,
+} from '@wongsorn-labs/atlas-lineage-shared';
 
 function mapProfile(row: typeof profiles.$inferSelect): UserProfile {
   return {
@@ -189,4 +193,163 @@ export async function findTrashedTreesByOwner(ownerId: string): Promise<FamilyTr
     .from(familyTrees)
     .where(and(eq(familyTrees.ownerId, ownerId), isNotNull(familyTrees.deletedAt)));
   return rows.map(mapTree);
+}
+
+// ---- Members panel and email invitations ----
+
+function mapInvitation(row: typeof treeInvitations.$inferSelect): TreeInvitation {
+  return {
+    id: row.id,
+    treeId: row.treeId,
+    email: row.email,
+    role: row.role as TreeRole,
+    invitedBy: row.invitedBy ?? null,
+    createdAt: row.createdAt?.toISOString() ?? '',
+  };
+}
+
+const memberDetailColumns = {
+  member: treeMembers,
+  email: profiles.email,
+  displayName: profiles.displayName,
+  avatarUrl: profiles.avatarUrl,
+  ownerId: familyTrees.ownerId,
+};
+
+function mapMemberDetail(row: {
+  member: typeof treeMembers.$inferSelect;
+  email: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  ownerId: string | null;
+}): TreeMemberDetail {
+  return {
+    ...mapMember(row.member),
+    email: row.email,
+    displayName: row.displayName ?? null,
+    avatarUrl: row.avatarUrl ?? null,
+    isCreator: row.ownerId === row.member.userId,
+  };
+}
+
+/** Every member of a tree with their profile email and name, oldest membership first. */
+export async function findTreeMembers(treeId: number): Promise<TreeMemberDetail[]> {
+  const rows = await db
+    .select(memberDetailColumns)
+    .from(treeMembers)
+    .innerJoin(profiles, eq(treeMembers.userId, profiles.id))
+    .innerJoin(familyTrees, eq(treeMembers.treeId, familyTrees.id))
+    .where(eq(treeMembers.treeId, treeId))
+    .orderBy(asc(treeMembers.createdAt), asc(treeMembers.id));
+  return rows.map(mapMemberDetail);
+}
+
+export async function findTreeMember(treeId: number, userId: string): Promise<TreeMemberDetail | null> {
+  const [row] = await db
+    .select(memberDetailColumns)
+    .from(treeMembers)
+    .innerJoin(profiles, eq(treeMembers.userId, profiles.id))
+    .innerJoin(familyTrees, eq(treeMembers.treeId, familyTrees.id))
+    .where(and(eq(treeMembers.treeId, treeId), eq(treeMembers.userId, userId)))
+    .limit(1);
+  return row ? mapMemberDetail(row) : null;
+}
+
+export async function findTreeInvitations(treeId: number): Promise<TreeInvitation[]> {
+  const rows = await db
+    .select()
+    .from(treeInvitations)
+    .where(eq(treeInvitations.treeId, treeId))
+    .orderBy(asc(treeInvitations.createdAt), asc(treeInvitations.id));
+  return rows.map(mapInvitation);
+}
+
+/**
+ * Case-insensitive: profiles keep the email as Supabase reported it. Nothing makes the
+ * email unique (an auth user deleted and signed up again gets a new id), so the newest
+ * profile wins.
+ */
+export async function findProfileByEmail(email: string): Promise<UserProfile | null> {
+  const [row] = await db
+    .select()
+    .from(profiles)
+    .where(eq(sql`lower(${profiles.email})`, normalizeEmail(email)))
+    .orderBy(desc(profiles.createdAt))
+    .limit(1);
+  return row ? mapProfile(row) : null;
+}
+
+/** Creates the invitation, or changes its role if this email was already invited to the tree. */
+export async function upsertTreeInvitation(
+  treeId: number, email: string, role: TreeRole, invitedBy: string,
+): Promise<TreeInvitation> {
+  const [row] = await db
+    .insert(treeInvitations)
+    .values({ treeId, email: normalizeEmail(email), role, invitedBy })
+    .onConflictDoUpdate({
+      target: [treeInvitations.treeId, treeInvitations.email],
+      set: { role, invitedBy },
+    })
+    .returning();
+  return mapInvitation(row);
+}
+
+export async function deleteTreeInvitation(treeId: number, invitationId: number): Promise<boolean> {
+  const [row] = await db
+    .delete(treeInvitations)
+    .where(and(eq(treeInvitations.id, invitationId), eq(treeInvitations.treeId, treeId)))
+    .returning({ id: treeInvitations.id });
+  return !!row;
+}
+
+export async function updateTreeMemberRole(treeId: number, userId: string, role: TreeRole): Promise<TreeMember | null> {
+  const [row] = await db
+    .update(treeMembers)
+    .set({ role })
+    .where(and(eq(treeMembers.treeId, treeId), eq(treeMembers.userId, userId)))
+    .returning();
+  return row ? mapMember(row) : null;
+}
+
+/** Removes the membership and clears the tree as that user's primary tree. */
+export async function removeTreeMember(treeId: number, userId: string): Promise<boolean> {
+  const [row] = await db
+    .delete(treeMembers)
+    .where(and(eq(treeMembers.treeId, treeId), eq(treeMembers.userId, userId)))
+    .returning({ id: treeMembers.id });
+  if (!row) return false;
+  await db
+    .update(profiles)
+    .set({ primaryTreeId: null })
+    .where(and(eq(profiles.id, userId), eq(profiles.primaryTreeId, treeId)));
+  return true;
+}
+
+/**
+ * Turns every invitation for this email into a membership. An existing membership keeps
+ * its role. The first claimed tree becomes the primary tree of a user who has none.
+ * Callers must only pass an email the auth provider has verified. Returns the tree ids.
+ */
+export async function claimTreeInvitations(userId: string, email: string): Promise<number[]> {
+  const invitations = await db
+    .select()
+    .from(treeInvitations)
+    .where(eq(treeInvitations.email, normalizeEmail(email)))
+    .orderBy(asc(treeInvitations.createdAt), asc(treeInvitations.id));
+  if (invitations.length === 0) return [];
+
+  for (const invitation of invitations) {
+    await db
+      .insert(treeMembers)
+      .values({ treeId: invitation.treeId, userId, role: invitation.role })
+      .onConflictDoNothing({ target: [treeMembers.treeId, treeMembers.userId] });
+    await db.delete(treeInvitations).where(eq(treeInvitations.id, invitation.id));
+  }
+
+  const treeIds = invitations.map((i) => i.treeId);
+  await db
+    .update(profiles)
+    .set({ primaryTreeId: treeIds[0] })
+    .where(and(eq(profiles.id, userId), isNull(profiles.primaryTreeId)));
+  return treeIds;
 }

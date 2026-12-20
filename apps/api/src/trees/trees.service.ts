@@ -1,14 +1,23 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   findTreesByUser, findTreeById, createTree, updateTree, addTreeMember, findMemberRole,
   softDeleteTree, restoreTree, purgeTree, findTrashedTreesByOwner,
   requestPersonLink, findPersonTreeLinkById, getPersonOriginTreeId, findLinkByPersonAndTree,
   approvePersonLink, rejectPersonLink, unlinkPersonTree, findPendingLinkRequestsForOriginOwner,
+  findTreeMembers, findTreeMember, findTreeInvitations, findProfileByEmail, upsertTreeInvitation,
+  deleteTreeInvitation, updateTreeMemberRole, removeTreeMember,
 } from '@wongsorn-labs/atlas-lineage-db';
-import type { CreateTreeInput, UpdateTreeInput, AddTreeMemberInput, RequestPersonLinkInput } from '@wongsorn-labs/atlas-lineage-shared';
+import { normalizeEmail } from '@wongsorn-labs/atlas-lineage-shared';
+import type {
+  CreateTreeInput, UpdateTreeInput, AddTreeMemberInput, RequestPersonLinkInput, TreeRole,
+  InviteTreeMemberInput, InviteTreeMemberResult, TreeMembersOverview,
+} from '@wongsorn-labs/atlas-lineage-shared';
+import { InvitationMailerService } from './invitation-mailer.service';
 
 @Injectable()
 export class TreesService {
+  constructor(private readonly mailer: InvitationMailerService) {}
+
   getTreesForUser(userId: string) {
     return findTreesByUser(userId);
   }
@@ -27,8 +36,73 @@ export class TreesService {
     return tree;
   }
 
-  addMember(treeId: number, input: AddTreeMemberInput) {
+  async addMember(treeId: number, input: AddTreeMemberInput) {
+    const existing = await findTreeMember(treeId, input.userId);
+    if (existing?.isCreator) throw new ForbiddenException("The tree's creator cannot be changed or removed");
     return addTreeMember(treeId, input);
+  }
+
+  /** Members for everyone in the tree; pending invitations only for owners. */
+  async listMembers(treeId: number, callerRole: TreeRole): Promise<TreeMembersOverview> {
+    const [members, invitations] = await Promise.all([
+      findTreeMembers(treeId),
+      callerRole === 'owner' ? findTreeInvitations(treeId) : Promise.resolve([]),
+    ]);
+    return { members, invitations };
+  }
+
+  /**
+   * Adds the account that owns this email straight away, or keeps an invitation for an
+   * email with no account yet and tries to email them a sign-in link.
+   */
+  async inviteMember(
+    treeId: number, input: InviteTreeMemberInput, invitedBy: string, redirectTo?: string,
+  ): Promise<InviteTreeMemberResult> {
+    const email = normalizeEmail(input.email);
+    const profile = await findProfileByEmail(email);
+    if (profile) {
+      if (await findMemberRole(treeId, profile.id)) {
+        throw new ConflictException('This person is already a member of this tree');
+      }
+      await addTreeMember(treeId, { userId: profile.id, role: input.role });
+      const member = await findTreeMember(treeId, profile.id);
+      if (!member) throw new NotFoundException('Member not found');
+      return { status: 'added', member };
+    }
+
+    const invitation = await upsertTreeInvitation(treeId, email, input.role, invitedBy);
+    const emailSent = await this.mailer.sendInvite(email, redirectTo);
+    return { status: 'invited', invitation, emailSent };
+  }
+
+  async cancelInvitation(treeId: number, invitationId: number) {
+    const deleted = await deleteTreeInvitation(treeId, invitationId);
+    if (!deleted) throw new NotFoundException(`Invitation #${invitationId} not found`);
+    return { deleted: true };
+  }
+
+  /** The tree's creator keeps the owner role, and owners don't change their own role. */
+  private async assertManageable(treeId: number, userId: string, callerId: string) {
+    const member = await findTreeMember(treeId, userId);
+    if (!member) throw new NotFoundException('Member not found');
+    if (member.isCreator) throw new ForbiddenException("The tree's creator cannot be changed or removed");
+    if (userId === callerId) throw new ForbiddenException('You cannot change your own membership');
+    return member;
+  }
+
+  async changeMemberRole(treeId: number, userId: string, role: TreeRole, callerId: string) {
+    await this.assertManageable(treeId, userId, callerId);
+    await updateTreeMemberRole(treeId, userId, role);
+    const member = await findTreeMember(treeId, userId);
+    if (!member) throw new NotFoundException('Member not found');
+    return member;
+  }
+
+  async removeMember(treeId: number, userId: string, callerId: string) {
+    await this.assertManageable(treeId, userId, callerId);
+    const removed = await removeTreeMember(treeId, userId);
+    if (!removed) throw new NotFoundException('Member not found');
+    return { deleted: true };
   }
 
   getMemberRole(treeId: number, userId: string) {

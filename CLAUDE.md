@@ -104,6 +104,9 @@ family_trees      – id (serial PK), name, description, owner_id (FK→profiles
                     created_at, updated_at
 tree_members      – id (serial PK), tree_id (FK→family_trees cascade), user_id (FK→profiles cascade),
                     role (owner|editor|viewer), created_at
+tree_invitations  – email invites for people with no profile yet: tree_id (FK cascade), email (lower-cased,
+                    unique per tree), role, invited_by; claimed into tree_members on that email's first
+                    verified sign-in (AuthService, before the personal tree is made)
 persons           – id (serial PK), tree_id (FK→family_trees cascade), name, nickname, gender (enum:
                     male|female|unspecified, nullable), birth/death year-month-day-time (all nullable),
                     birth_lat, birth_lng, birth_place (encrypted), notes (encrypted),
@@ -150,7 +153,7 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
 | PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups) or set `sortOrder` |
 | DELETE | `/api/groups/:id`                     | Delete an empty group (409 while it still has periods) |
 
-Every route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
+Every route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. Members: `GET /api/trees/:treeId/members` (any member; pending invitations only for owners), and owner-only `POST /api/trees/:treeId/invitations` (`{ email, role }`: adds an existing account at once, otherwise stores an invitation and sends a Supabase invite email, best-effort), `DELETE /api/trees/:treeId/invitations/:id`, `PATCH`/`DELETE /api/trees/:treeId/members/:userId`. The tree's creator (`family_trees.owner_id`) and the caller's own membership cannot be changed or removed. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
 
 ### Map rendering
 
@@ -180,7 +183,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management, custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 

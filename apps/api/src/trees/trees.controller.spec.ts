@@ -8,6 +8,11 @@ const mockTreesService = {
   createTree: jest.fn(),
   updateTree: jest.fn(),
   addMember: jest.fn(),
+  listMembers: jest.fn(),
+  inviteMember: jest.fn(),
+  cancelInvitation: jest.fn(),
+  changeMemberRole: jest.fn(),
+  removeMember: jest.fn(),
   getTree: jest.fn(),
   getMemberRole: jest.fn(),
   deleteTree: jest.fn(),
@@ -111,5 +116,37 @@ describe('TreesController', () => {
     mockTreesService.requestPersonLink.mockResolvedValue({ id: 10, personId: 5, treeId: 3, status: 'pending' });
     await controller.requestPersonLink(3, body, mockReq);
     expect(mockTreesService.requestPersonLink).toHaveBeenCalledWith(3, { personId: 5, treeId: 3 }, 'user-1');
+  });
+
+  describe('members panel routes', () => {
+    it('listMembers passes the caller role from the guard', async () => {
+      mockTreesService.listMembers.mockResolvedValue({ members: [], invitations: [] });
+      await controller.listMembers(5, { user: { id: 'user-1' }, treeRole: 'editor' } as any);
+      expect(mockTreesService.listMembers).toHaveBeenCalledWith(5, 'editor');
+    });
+
+    it('inviteMember sends the web origin callback as the email link target', async () => {
+      const req = { user: { id: 'user-1' }, headers: { origin: 'https://atlas.example' } } as any;
+      await controller.inviteMember(5, { email: 'a@example.com', role: 'viewer' }, req);
+      expect(mockTreesService.inviteMember).toHaveBeenCalledWith(
+        5, { email: 'a@example.com', role: 'viewer' }, 'user-1', 'https://atlas.example/auth/callback',
+      );
+    });
+
+    it('inviteMember leaves the link target to Supabase without a usable Origin', async () => {
+      const req = { user: { id: 'user-1' }, headers: { origin: 'https://evil.example/path' } } as any;
+      await controller.inviteMember(5, { email: 'a@example.com', role: 'viewer' }, req);
+      expect(mockTreesService.inviteMember).toHaveBeenLastCalledWith(5, expect.anything(), 'user-1', undefined);
+    });
+
+    it('changeMemberRole and removeMember pass the caller id', async () => {
+      const req = { user: { id: 'user-1' } } as any;
+      await controller.changeMemberRole(5, 'user-2', { role: 'editor' }, req);
+      expect(mockTreesService.changeMemberRole).toHaveBeenCalledWith(5, 'user-2', 'editor', 'user-1');
+      await controller.removeMember(5, 'user-2', req);
+      expect(mockTreesService.removeMember).toHaveBeenCalledWith(5, 'user-2', 'user-1');
+      await controller.cancelInvitation(5, 3);
+      expect(mockTreesService.cancelInvitation).toHaveBeenCalledWith(5, 3);
+    });
   });
 });

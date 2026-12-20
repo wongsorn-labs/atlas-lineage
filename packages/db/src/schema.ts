@@ -38,6 +38,21 @@ export const treeMembers = pgTable('tree_members', {
   treeMembersTreeUserUidx: uniqueIndex('tree_members_tree_user_uidx').on(table.treeId, table.userId),
 }));
 
+/**
+ * An owner's invitation to an email address that has no profile yet. It is turned into a
+ * tree_members row the first time someone with that (verified) email signs in.
+ */
+export const treeInvitations = pgTable('tree_invitations', {
+  id: serial('id').primaryKey(),
+  treeId: integer('tree_id').notNull().references(() => familyTrees.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),
+  role: treeRoleEnum('role').notNull().default('viewer'),
+  invitedBy: text('invited_by').references(() => profiles.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at').defaultNow(),
+}, (table) => ({
+  treeInvitationsTreeEmailUidx: uniqueIndex('tree_invitations_tree_email_uidx').on(table.treeId, table.email),
+}));
+
 export const persons = pgTable('persons', {
   id: serial('id').primaryKey(),
   treeId: integer('tree_id').notNull().references(() => familyTrees.id, { onDelete: 'cascade' }),

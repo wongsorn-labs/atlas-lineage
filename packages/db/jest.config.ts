@@ -7,7 +7,7 @@ const config: Config = {
   transform: { '^.+\\.ts$': 'ts-jest' },
   testEnvironment: 'node',
   moduleNameMapper: {
-    '^@wongsorn-labs/atlas-lineage-shared$': '<rootDir>/../../packages/shared/src/index.ts',
+    '^@wongsorn-labs/atlas-lineage-shared$': '<rootDir>/../../shared/src/index.ts',
   },
 };
 

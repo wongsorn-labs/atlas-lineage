@@ -3,7 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useTree } from '../contexts/TreeContext';
 import { CreateTreeDialog } from './CreateTreeDialog';
 import { EditTreeDialog } from './EditTreeDialog';
-import { InviteMemberDialog } from './InviteMemberDialog';
+import { MembersDialog } from './MembersDialog';
 import { TrashDialog } from './TrashDialog';
 import { LinkPersonDialog } from './LinkPersonDialog';
 
@@ -32,7 +32,7 @@ export function TreeSwitcher() {
       </Select>
       <CreateTreeDialog />
       {currentTree && <EditTreeDialog tree={currentTree} />}
-      {currentTree && <InviteMemberDialog tree={currentTree} />}
+      {currentTree && <MembersDialog tree={currentTree} />}
       {currentTree && <LinkPersonDialog tree={currentTree} />}
       <TrashDialog />
     </div>

@@ -18,6 +18,20 @@ export const addTreeMemberSchema = z.object({
   role: treeRoleSchema,
 });
 
+export const inviteTreeMemberSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  role: treeRoleSchema,
+});
+
+export const updateTreeMemberSchema = z.object({
+  role: treeRoleSchema,
+});
+
+/** Emails are compared case-insensitively; this is the stored form. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 // ---- Knowledge periods: "I knew this person in this group during these years" ----
 
 export const PERIOD_MIN_YEAR = 1800;

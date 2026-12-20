@@ -107,6 +107,48 @@ export interface TreeMember {
   createdAt: string;
 }
 
+/** A tree member with the profile details the members panel shows. */
+export interface TreeMemberDetail extends TreeMember {
+  email: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  /** True for the tree's creator (`family_trees.owner_id`), whose role cannot be changed. */
+  isCreator: boolean;
+}
+
+/** An invitation to an email address that has not signed in yet. */
+export interface TreeInvitation {
+  id: number;
+  treeId: number;
+  email: string;
+  role: TreeRole;
+  invitedBy: string | null;
+  createdAt: string;
+}
+
+export interface TreeMembersOverview {
+  members: TreeMemberDetail[];
+  invitations: TreeInvitation[];
+}
+
+export interface InviteTreeMemberInput {
+  email: string;
+  role: TreeRole;
+}
+
+/**
+ * `added`: the email already belonged to an account, which is now a member.
+ * `invited`: no account yet; the invitation waits for their first sign-in.
+ * `emailSent` says whether an invitation email went out.
+ */
+export type InviteTreeMemberResult =
+  | { status: 'added'; member: TreeMemberDetail }
+  | { status: 'invited'; invitation: TreeInvitation; emailSent: boolean };
+
+export interface UpdateTreeMemberInput {
+  role: TreeRole;
+}
+
 export interface CreateTreeInput {
   name: string;
   description?: string | null;
