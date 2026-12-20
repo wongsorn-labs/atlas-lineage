@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+
+### Features
+
+* **api:** invite members by email and manage them ([bb5c023](https://github.com/wongsorn-labs/atlas-lineage/commit/bb5c023f84c32aea4c4609e6fa7538b2b8a9da06))
+* **db:** store and claim tree invitations by email ([dda4f88](https://github.com/wongsorn-labs/atlas-lineage/commit/dda4f888dc2b15d6080b44fc3e0d2728a2614ffe))
+* invite family by email and manage members ([278ec6d](https://github.com/wongsorn-labs/atlas-lineage/commit/278ec6d272444e81fbe9d4b10fd80fe9b98c31c4))
+* **web:** add a members panel with email invites ([2487215](https://github.com/wongsorn-labs/atlas-lineage/commit/2487215ab32c35b3ddcd3ecfe24c419d81620e4e))
+
 ## [0.1.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.0.1...v0.1.0) (2026-12-20)
 
 
