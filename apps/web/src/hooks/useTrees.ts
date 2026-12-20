@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
-import type { CreateTreeInput, UpdateTreeInput, AddTreeMemberInput } from '@wongsorn-labs/atlas-lineage-shared';
+import type { CreateTreeInput, UpdateTreeInput, InviteTreeMemberInput, TreeRole } from '@wongsorn-labs/atlas-lineage-shared';
 
 export function useCreateTree() {
   const qc = useQueryClient();
@@ -16,13 +16,6 @@ export function useUpdateTree() {
     mutationFn: ({ treeId, data }: { treeId: number; data: UpdateTreeInput }) =>
       api.trees.update(treeId, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['trees'] }),
-  });
-}
-
-export function useAddTreeMember() {
-  return useMutation({
-    mutationFn: ({ treeId, data }: { treeId: number; data: AddTreeMemberInput }) =>
-      api.trees.addMember(treeId, data),
   });
 }
 
@@ -58,5 +51,45 @@ export function usePurgeTree() {
   return useMutation({
     mutationFn: (treeId: number) => api.trees.purge(treeId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['trees', 'trash'] }),
+  });
+}
+
+export function useTreeMembers(treeId: number | null, enabled = true) {
+  return useQuery({
+    queryKey: ['trees', treeId, 'members'],
+    queryFn: () => api.trees.members(treeId!),
+    enabled: enabled && treeId != null,
+  });
+}
+
+export function useInviteMember(treeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: InviteTreeMemberInput) => api.trees.invite(treeId, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trees', treeId, 'members'] }),
+  });
+}
+
+export function useCancelInvitation(treeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: number) => api.trees.cancelInvitation(treeId, invitationId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trees', treeId, 'members'] }),
+  });
+}
+
+export function useUpdateMemberRole(treeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, role }: { userId: string; role: TreeRole }) => api.trees.updateMemberRole(treeId, userId, role),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trees', treeId, 'members'] }),
+  });
+}
+
+export function useRemoveMember(treeId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => api.trees.removeMember(treeId, userId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trees', treeId, 'members'] }),
   });
 }

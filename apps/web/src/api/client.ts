@@ -10,6 +10,11 @@ import type {
   UpdateTreeInput,
   AddTreeMemberInput,
   TreeMember,
+  TreeMemberDetail,
+  TreeMembersOverview,
+  InviteTreeMemberInput,
+  InviteTreeMemberResult,
+  TreeRole,
   PersonTreeLink,
   UpdateProfileSettingsInput,
   FieldDefinition,
@@ -44,6 +49,14 @@ function refreshSession(): Promise<boolean> {
   return refreshPromise;
 }
 
+/** A failed request; `status` is the HTTP status so callers can tell e.g. a 409 apart. */
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(url: string, options?: RequestInit, retry = true): Promise<T> {
   const res = await fetch(`${BASE}${url}`, {
     headers: { 'Content-Type': 'application/json', ...options?.headers },
@@ -64,7 +77,7 @@ async function request<T>(url: string, options?: RequestInit, retry = true): Pro
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: res.statusText }));
-    throw new Error((err as { message?: string }).message ?? 'Request failed');
+    throw new ApiError((err as { message?: string }).message ?? 'Request failed', res.status);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
@@ -109,6 +122,18 @@ export const api = {
     purge: (treeId: number) => request<{ deleted: boolean }>(`/trees/${treeId}/purge`, { method: 'DELETE' }),
     addMember: (treeId: number, data: AddTreeMemberInput) =>
       request<TreeMember>(`/trees/${treeId}/members`, { method: 'POST', body: JSON.stringify(data) }),
+    members: (treeId: number) => request<TreeMembersOverview>(`/trees/${treeId}/members`),
+    invite: (treeId: number, data: InviteTreeMemberInput) =>
+      request<InviteTreeMemberResult>(`/trees/${treeId}/invitations`, { method: 'POST', body: JSON.stringify(data) }),
+    cancelInvitation: (treeId: number, invitationId: number) =>
+      request<{ deleted: boolean }>(`/trees/${treeId}/invitations/${invitationId}`, { method: 'DELETE' }),
+    updateMemberRole: (treeId: number, userId: string, role: TreeRole) =>
+      request<TreeMemberDetail>(`/trees/${treeId}/members/${encodeURIComponent(userId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      }),
+    removeMember: (treeId: number, userId: string) =>
+      request<{ deleted: boolean }>(`/trees/${treeId}/members/${encodeURIComponent(userId)}`, { method: 'DELETE' }),
   },
   personLinks: {
     request: (treeId: number, personId: number) =>

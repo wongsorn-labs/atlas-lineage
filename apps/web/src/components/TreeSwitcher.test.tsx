@@ -13,9 +13,9 @@ vi.mock('./EditTreeDialog', () => ({
     <div data-testid="edit-tree-dialog" data-tree-id={tree.id} />
   ),
 }));
-vi.mock('./InviteMemberDialog', () => ({
-  InviteMemberDialog: ({ tree }: { tree: FamilyTreeMembership }) => (
-    <div data-testid="invite-member-dialog" data-tree-id={tree.id} />
+vi.mock('./MembersDialog', () => ({
+  MembersDialog: ({ tree }: { tree: FamilyTreeMembership }) => (
+    <div data-testid="members-dialog" data-tree-id={tree.id} />
   ),
 }));
 vi.mock('./TrashDialog', () => ({
@@ -33,7 +33,7 @@ const trees: FamilyTreeMembership[] = [
 ];
 
 describe('TreeSwitcher', () => {
-  it('renders the tree select and create/invite affordances when a tree is selected', () => {
+  it('renders the tree select and create/members affordances when a tree is selected', () => {
     vi.mocked(useTree).mockReturnValue({
       trees, currentTree: trees[0], currentTreeId: 1, isLoading: false, setCurrentTreeId: vi.fn(),
     });
@@ -43,10 +43,10 @@ describe('TreeSwitcher', () => {
     expect(screen.getByTestId('tree-select')).toBeInTheDocument();
     expect(screen.getByTestId('create-tree-dialog')).toBeInTheDocument();
     expect(screen.getByTestId('edit-tree-dialog')).toHaveAttribute('data-tree-id', '1');
-    expect(screen.getByTestId('invite-member-dialog')).toHaveAttribute('data-tree-id', '1');
+    expect(screen.getByTestId('members-dialog')).toHaveAttribute('data-tree-id', '1');
   });
 
-  it('does not render the edit/invite dialogs when no tree is selected', () => {
+  it('does not render the edit/members dialogs when no tree is selected', () => {
     vi.mocked(useTree).mockReturnValue({
       trees: [], currentTree: null, currentTreeId: null, isLoading: false, setCurrentTreeId: vi.fn(),
     });
@@ -54,6 +54,6 @@ describe('TreeSwitcher', () => {
     render(<TreeSwitcher />);
 
     expect(screen.queryByTestId('edit-tree-dialog')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('invite-member-dialog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('members-dialog')).not.toBeInTheDocument();
   });
 });
