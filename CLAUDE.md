@@ -226,26 +226,28 @@ The app is deployed on **Vercel** (`vercel.json`):
 - **API**: `api/index.ts` is the serverless function entry. It bootstraps NestJS once per cold start and caches the app instance for warm invocations. Memory: 1 024 MB, max duration: 10 s. Drizzle migration files (`packages/db/drizzle/**`) are bundled via `includeFiles`.
 - **Routing**: `/api/*` rewrites to `api/index`; all other paths rewrite to `index.html`.
 
-## Branching and releases (GitHub Flow)
+## Branching and releases
 
-There is one long-lived branch, `main`, and it is always production: Vercel's Git integration deploys every merge to `main`. There is no `develop` branch (it was used until July 2026 and retired).
+Same flow as money-spending-board: one trunk, `main`, short-lived branches into it, and a version cut automatically by semantic-release. There is no `develop` branch (it was used until July 2026 and retired).
 
 ```mermaid
 flowchart LR
-  B[short-lived branch<br/>feature/... fix/...] -->|PR: CI + Vercel preview| M[main]
-  M -->|every merge| P[Vercel production deploy]
-  M -->|release-please updates| R[release PR<br/>version bump + CHANGELOG]
-  R -->|merge when you want a version| T[tag vX.Y.Z + GitHub Release]
+  B[short-lived branch<br/>feature/... fix/...] -->|PR: CI + commitlint + Vercel preview| M[main]
+  M -->|Test workflow passes| S[Release workflow<br/>semantic-release]
+  S -->|feat / fix / perf| R["chore(release): X.Y.Z commit<br/>tag vX.Y.Z + GitHub Release + CHANGELOG"]
+  R --> P[Vercel production deploy]
+  S -->|docs / chore / ci / test / refactor / style| N[no release, no production deploy]
 ```
 
-1. **Branch** off the latest `main` with a short kebab-case name that says what changes. Prefix with the kind of change: `feature/` (new behaviour), `fix/`, `docs/`, `refactor/`, `test/`, `chore/`, `ci/`. Examples: `feature/people-search-filter`, `fix/map-strictmode-crash`. Sessions that must use a `claude/` prefix still follow it with a descriptive name.
-2. **Open a PR to `main`.** CI (`test.yml`) and a Vercel preview deployment run on it; check the preview for UI changes.
-3. **Merge** once CI is green. Merging deploys to production, so merge only what is ready. Branches are deleted after merge.
-4. **Release.** release-please (`.github/workflows/release.yml`, config in `release-please-config.json` and `.release-please-manifest.json`) keeps a release PR open that collects the merged Conventional Commits, bumps every `package.json` and `APP_VERSION` (`packages/shared/src/version.ts`, the `x-release-please-version` line) and writes `CHANGELOG.md`. Merge it whenever you want to cut a version: that tags `vX.Y.Z` and publishes a GitHub Release. `feat` bumps the minor version, `fix` the patch, and a `!`/`BREAKING CHANGE` the major (minor while below 1.0). Don't bump versions by hand.
+1. **Branch** off the latest `main` with a short kebab-case name that says what changes: `feature/…`, `fix/…`, `docs/…`, `refactor/…`, `test/…`, `chore/…`, `ci/…` (e.g. `feature/people-search-filter`, `fix/map-strictmode-crash`). Sessions that must use a `claude/` prefix still follow it with a descriptive name.
+2. **Open a PR to `main`.** `test.yml` runs the tests and checks every commit message with commitlint; Vercel builds a preview.
+3. **Merge** once CI is green.
+4. **Release (automatic).** When `test.yml` passes on the push to `main`, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`). If the new commits include `feat` (minor), `fix`/`perf` (patch) or a `BREAKING CHANGE` (major; minor while below 1.0), it sets the version in every `package.json` and `APP_VERSION` (`scripts/set-version.mjs` → `packages/shared/src/version.ts`), updates `CHANGELOG.md`, tags `vX.Y.Z`, publishes a GitHub Release and pushes `chore(release): X.Y.Z [skip ci]` to `main`.
+5. **Production deploys only that release commit.** `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which skips every other production build. A commit that fails CI, or that doesn't bump the version (`docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`), never reaches production on its own, so use `feat:`/`fix:`/`perf:` for anything users should get. Previews always build, and manual/CLI redeploys (no git commit message) still go through.
 
-Deploys between two releases keep the previous version number; the user menu and `GET /api/health` also show the Vercel commit (`VERCEL_GIT_COMMIT_SHA`), so every production build can be identified. The release PR is opened with `GITHUB_TOKEN`, so CI does not run on it (it only changes versions and the changelog). release-please needs **Allow GitHub Actions to create and approve pull requests** enabled in both the organization and the repository Actions settings.
+Don't bump versions by hand. The user menu and `GET /api/health` show `APP_VERSION` and the Vercel commit (`VERCEL_GIT_COMMIT_SHA`). semantic-release pushes to `main` with `GITHUB_TOKEN`, so a ruleset on `main` must let GitHub Actions bypass it. It needs Node 22.14+ (semantic-release 25; 26 needs Node 26).
 
-**Hotfix:** same as any change: `fix/...` branch, PR to `main`, merge, then merge the release PR to tag a patch version.
+**Hotfix:** `fix/...` branch → PR → merge; the patch release and production deploy follow automatically.
 
 ## CI/CD
 
@@ -253,7 +255,7 @@ GitHub Actions (`.github/workflows/test.yml`):
 
 - **Triggers**: push to `main`, `master`, `claude/**`; pull requests targeting `main` or `master`.
 - **Runtime**: Node 22, pnpm 10.
-- **Steps**: install → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
+- **Steps**: install → commitlint on PR commits → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
 - E2E tests are **not** run in CI (no PostgreSQL service is provisioned in the workflow).
 
 ## Commit Conventions

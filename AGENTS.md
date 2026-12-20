@@ -106,7 +106,7 @@ Test before committing. Run `pnpm test` to verify everything passes.
 
 ## Branching
 
-GitHub Flow: branch off `main` with a descriptive kebab-case name (`feature/…`, `fix/…`, `docs/…`, `chore/…`), open a PR to `main`, merge when CI is green. Every merge to `main` deploys to production; release-please's release PR cuts versions. There is no `develop` branch. Details in CLAUDE.md, "Branching and releases".
+One trunk, `main`: branch off it with a descriptive kebab-case name (`feature/…`, `fix/…`, `docs/…`, `chore/…`), open a PR to `main`, merge when CI is green. After CI passes on `main`, semantic-release cuts a version from the commit messages (`feat` minor, `fix`/`perf` patch) and only that release commit deploys to production. There is no `develop` branch. Details in CLAUDE.md, "Branching and releases".
 
 ## Before You Commit
 
