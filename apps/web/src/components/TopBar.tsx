@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
+import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -208,6 +208,11 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
                 {t('sidebar.signOut')}
               </Button>
             </section>
+            <p className="text-center text-xs text-(--text-muted)" data-testid="app-version">
+              {__APP_COMMIT__
+                ? t('sidebar.versionWithCommit', { version: APP_VERSION, commit: __APP_COMMIT__ })
+                : t('sidebar.version', { version: APP_VERSION })}
+            </p>
           </div>
         </DialogContent>
       </Dialog>
