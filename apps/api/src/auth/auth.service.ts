@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { upsertProfile, createPersonalTreeIfNeeded, getProfile, setPrimaryTree, updateProfileSettings as updateProfileSettingsQuery } from '@wongsorn-labs/atlas-lineage-db';
+import { createClient, SupabaseClient, type User } from '@supabase/supabase-js';
+import { upsertProfile, claimTreeInvitations, createPersonalTreeIfNeeded, getProfile, setPrimaryTree, updateProfileSettings as updateProfileSettingsQuery } from '@wongsorn-labs/atlas-lineage-db';
 
 @Injectable()
 export class AuthService {
@@ -13,10 +13,21 @@ export class AuthService {
     );
   }
 
+  /**
+   * Joins the trees this email was invited to. Runs before the personal tree is made, so
+   * an invited person's first sign-in lands in the family's tree. Only a verified email
+   * counts: otherwise anyone could sign up with an invited address and take its place.
+   */
+  private async claimInvitations(user: User) {
+    if (!user.email || !user.email_confirmed_at) return;
+    await claimTreeInvitations(user.id, user.email);
+  }
+
   async signIn(email: string, password: string) {
     const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
     if (error || !data.session) throw new Error(error?.message ?? 'Sign-in failed');
     await upsertProfile(data.user.id, data.user.email!);
+    await this.claimInvitations(data.user);
     await createPersonalTreeIfNeeded(data.user.id);
     const profile = await getProfile(data.user.id);
     return {
@@ -44,6 +55,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid or expired session');
     }
     await upsertProfile(data.user.id, data.user.email!);
+    await this.claimInvitations(data.user);
     await createPersonalTreeIfNeeded(data.user.id);
     const profile = await getProfile(data.user.id);
     return {

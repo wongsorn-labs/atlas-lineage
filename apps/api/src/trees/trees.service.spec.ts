@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { TreesService } from './trees.service';
+import { InvitationMailerService } from './invitation-mailer.service';
 
 const mockTree = {
   id: 1, name: 'Family Tree', description: null, ownerId: 'user-1', deletedAt: null,
@@ -27,7 +28,17 @@ jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   rejectPersonLink: jest.fn(),
   unlinkPersonTree: jest.fn(),
   findPendingLinkRequestsForOriginOwner: jest.fn(() => []),
+  findTreeMembers: jest.fn(() => []),
+  findTreeMember: jest.fn(),
+  findTreeInvitations: jest.fn(() => []),
+  findProfileByEmail: jest.fn(),
+  upsertTreeInvitation: jest.fn(),
+  deleteTreeInvitation: jest.fn(),
+  updateTreeMemberRole: jest.fn(),
+  removeTreeMember: jest.fn(),
 }));
+
+const mailer = { sendInvite: jest.fn() };
 
 const db = jest.requireMock('@wongsorn-labs/atlas-lineage-db') as Record<string, jest.Mock>;
 
@@ -37,7 +48,7 @@ describe('TreesService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
-      providers: [TreesService],
+      providers: [TreesService, { provide: InvitationMailerService, useValue: mailer }],
     }).compile();
     service = module.get<TreesService>(TreesService);
   });
@@ -153,6 +164,110 @@ describe('TreesService', () => {
       db.getPersonOriginTreeId.mockResolvedValue(1);
       db.findMemberRole.mockResolvedValue(null);
       await expect(service.unlinkPersonTree(10, 'user-9')).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('members and invitations', () => {
+    const member = (userId: string, extra: object = {}) => ({
+      id: 7, treeId: 1, userId, role: 'viewer', createdAt: '', email: `${userId}@example.com`,
+      displayName: null, avatarUrl: null, isCreator: false, ...extra,
+    });
+
+    it('listMembers shows invitations to owners only', async () => {
+      db.findTreeMembers.mockResolvedValue([member('user-2')]);
+      db.findTreeInvitations.mockResolvedValue([{ id: 3, email: 'new@example.com' }]);
+
+      await expect(service.listMembers(1, 'owner')).resolves.toEqual({
+        members: [member('user-2')], invitations: [{ id: 3, email: 'new@example.com' }],
+      });
+      await expect(service.listMembers(1, 'viewer')).resolves.toEqual({ members: [member('user-2')], invitations: [] });
+      expect(db.findTreeInvitations).toHaveBeenCalledTimes(1);
+    });
+
+    it('inviteMember adds an existing account straight away', async () => {
+      db.findProfileByEmail.mockResolvedValue({ id: 'user-2' });
+      db.findMemberRole.mockResolvedValue(null);
+      db.findTreeMember.mockResolvedValue(member('user-2', { role: 'editor' }));
+
+      const result = await service.inviteMember(1, { email: ' Aunt@Example.com ', role: 'editor' }, 'user-1');
+
+      expect(db.findProfileByEmail).toHaveBeenCalledWith('aunt@example.com');
+      expect(db.addTreeMember).toHaveBeenCalledWith(1, { userId: 'user-2', role: 'editor' });
+      expect(result).toEqual({ status: 'added', member: member('user-2', { role: 'editor' }) });
+      expect(mailer.sendInvite).not.toHaveBeenCalled();
+    });
+
+    it('inviteMember refuses someone who is already a member', async () => {
+      db.findProfileByEmail.mockResolvedValue({ id: 'user-2' });
+      db.findMemberRole.mockResolvedValue('viewer');
+      await expect(service.inviteMember(1, { email: 'a@example.com', role: 'viewer' }, 'user-1'))
+        .rejects.toThrow(ConflictException);
+      expect(db.addTreeMember).not.toHaveBeenCalled();
+    });
+
+    it('inviteMember keeps an invitation and emails an unknown address', async () => {
+      db.findProfileByEmail.mockResolvedValue(null);
+      const invitation = { id: 3, treeId: 1, email: 'new@example.com', role: 'viewer', invitedBy: 'user-1', createdAt: '' };
+      db.upsertTreeInvitation.mockResolvedValue(invitation);
+      mailer.sendInvite.mockResolvedValue(true);
+
+      const result = await service.inviteMember(1, { email: 'New@example.com', role: 'viewer' }, 'user-1', 'https://app.test/auth/callback');
+
+      expect(db.upsertTreeInvitation).toHaveBeenCalledWith(1, 'new@example.com', 'viewer', 'user-1');
+      expect(mailer.sendInvite).toHaveBeenCalledWith('new@example.com', 'https://app.test/auth/callback');
+      expect(result).toEqual({ status: 'invited', invitation, emailSent: true });
+    });
+
+    it('inviteMember still keeps the invitation when the email fails', async () => {
+      db.findProfileByEmail.mockResolvedValue(null);
+      db.upsertTreeInvitation.mockResolvedValue({ id: 3 });
+      mailer.sendInvite.mockResolvedValue(false);
+      await expect(service.inviteMember(1, { email: 'x@example.com', role: 'viewer' }, 'user-1'))
+        .resolves.toMatchObject({ status: 'invited', emailSent: false });
+    });
+
+    it('cancelInvitation throws NotFoundException for an unknown invitation', async () => {
+      db.deleteTreeInvitation.mockResolvedValue(false);
+      await expect(service.cancelInvitation(1, 99)).rejects.toThrow(NotFoundException);
+      db.deleteTreeInvitation.mockResolvedValue(true);
+      await expect(service.cancelInvitation(1, 3)).resolves.toEqual({ deleted: true });
+    });
+
+    it('changeMemberRole updates another member', async () => {
+      db.findTreeMember.mockResolvedValue(member('user-2'));
+      await service.changeMemberRole(1, 'user-2', 'editor', 'user-1');
+      expect(db.updateTreeMemberRole).toHaveBeenCalledWith(1, 'user-2', 'editor');
+    });
+
+    it("changeMemberRole and removeMember refuse the tree's creator", async () => {
+      db.findTreeMember.mockResolvedValue(member('user-9', { isCreator: true, role: 'owner' }));
+      await expect(service.changeMemberRole(1, 'user-9', 'viewer', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.removeMember(1, 'user-9', 'user-1')).rejects.toThrow(ForbiddenException);
+      expect(db.updateTreeMemberRole).not.toHaveBeenCalled();
+      expect(db.removeTreeMember).not.toHaveBeenCalled();
+    });
+
+    it('changeMemberRole and removeMember refuse the caller themselves', async () => {
+      db.findTreeMember.mockResolvedValue(member('user-1', { role: 'owner' }));
+      await expect(service.changeMemberRole(1, 'user-1', 'viewer', 'user-1')).rejects.toThrow(ForbiddenException);
+      await expect(service.removeMember(1, 'user-1', 'user-1')).rejects.toThrow(ForbiddenException);
+    });
+
+    it('removeMember throws NotFoundException for someone not in the tree', async () => {
+      db.findTreeMember.mockResolvedValue(null);
+      await expect(service.removeMember(1, 'user-2', 'user-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('removeMember removes another member', async () => {
+      db.findTreeMember.mockResolvedValue(member('user-2'));
+      db.removeTreeMember.mockResolvedValue(true);
+      await expect(service.removeMember(1, 'user-2', 'user-1')).resolves.toEqual({ deleted: true });
+    });
+
+    it("addMember refuses to change the tree's creator", async () => {
+      db.findTreeMember.mockResolvedValue(member('user-9', { isCreator: true }));
+      await expect(service.addMember(1, { userId: 'user-9', role: 'viewer' })).rejects.toThrow(ForbiddenException);
+      expect(db.addTreeMember).not.toHaveBeenCalled();
     });
   });
 });

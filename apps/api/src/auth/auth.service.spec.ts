@@ -20,6 +20,7 @@ const mockProfile = {
 
 jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   upsertProfile: jest.fn(),
+  claimTreeInvitations: jest.fn(),
   createPersonalTreeIfNeeded: jest.fn(),
   getProfile: jest.fn(() => mockProfile),
   setPrimaryTree: jest.fn(),
@@ -77,5 +78,34 @@ describe('AuthService', () => {
     await service.signIn('b@example.com', 'pw');
 
     expect(db.createPersonalTreeIfNeeded).toHaveBeenCalledTimes(1);
+  });
+
+  it('claims invitations for a verified email before making a personal tree', async () => {
+    const order: string[] = [];
+    db.claimTreeInvitations.mockImplementation(async () => { order.push('claim'); return [4]; });
+    db.createPersonalTreeIfNeeded.mockImplementation(async () => { order.push('personal'); });
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: 'user-3', email: 'Aunt@example.com', email_confirmed_at: '2026-12-20T00:00:00Z' } },
+      error: null,
+    });
+
+    await service.exchangeOAuthSession('at', 'rt');
+
+    expect(db.claimTreeInvitations).toHaveBeenCalledWith('user-3', 'Aunt@example.com');
+    expect(order).toEqual(['claim', 'personal']);
+  });
+
+  it('does not claim invitations for an unverified email', async () => {
+    mockSignInWithPassword.mockResolvedValue({
+      data: {
+        session: { access_token: 'at', refresh_token: 'rt', expires_in: 3600 },
+        user: { id: 'user-4', email: 'c@example.com', email_confirmed_at: null },
+      },
+      error: null,
+    });
+
+    await service.signIn('c@example.com', 'pw');
+
+    expect(db.claimTreeInvitations).not.toHaveBeenCalled();
   });
 });
