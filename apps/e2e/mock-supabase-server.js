@@ -4,7 +4,9 @@
  * offline/deterministically without a real Supabase project. Implements
  * only the endpoints `@supabase/auth-js` calls from this app:
  * POST /auth/v1/token?grant_type=password|refresh_token, GET /auth/v1/user,
- * POST /auth/v1/logout. Set SUPABASE_URL to a real project to bypass this
+ * POST /auth/v1/logout, and the admin POST /auth/v1/invite (which creates the
+ * invited user with the test password, so a test can then sign in as them).
+ * Set SUPABASE_URL to a real project to bypass this
  * and exercise the real Supabase full loop instead (see playwright.config.ts).
  */
 const http = require('http');
@@ -118,6 +120,18 @@ const server = http.createServer(async (req, res) => {
     const email = token ? accessTokens.get(token) : undefined;
     const user = email ? users.get(email) : undefined;
     if (!user) return sendJson(res, 401, { msg: 'invalid claim: missing sub claim', error_code: 'bad_jwt' });
+    return sendJson(res, 200, toGoTrueUser(user));
+  }
+
+  if (req.method === 'POST' && url.pathname === '/auth/v1/invite') {
+    const body = await readJsonBody(req).catch(() => null);
+    const email = typeof body?.email === 'string' ? body.email.toLowerCase() : '';
+    if (!email) return sendJson(res, 400, { msg: 'email is required', error_code: 'validation_failed' });
+    if (users.has(email)) {
+      return sendJson(res, 422, { msg: 'A user with this email address has already been registered', error_code: 'email_exists' });
+    }
+    const user = { id: crypto.randomUUID(), email, password: TEST_PASSWORD };
+    users.set(email, user);
     return sendJson(res, 200, toGoTrueUser(user));
   }
 
