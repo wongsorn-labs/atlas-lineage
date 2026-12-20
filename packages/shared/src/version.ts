@@ -1,6 +1,6 @@
 /**
- * The app's release version. release-please bumps this line together with the
- * root package.json when its release PR merges (see release-please-config.json),
- * so the web app and the API report the same number.
+ * The app's release version. semantic-release sets it (scripts/set-version.mjs)
+ * together with every package.json when it cuts a release, so the web app and
+ * the API report the same number.
  */
-export const APP_VERSION = '0.1.0'; // x-release-please-version
+export const APP_VERSION = '0.1.0';
