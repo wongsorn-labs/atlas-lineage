@@ -104,6 +104,10 @@ Test before committing. Run `pnpm test` to verify everything passes.
 - **CSS**: TailwindCSS (web) or inline styles
 - **Formatting**: Prettier (config inherited from workspace)
 
+## Branching
+
+GitHub Flow: branch off `main` with a descriptive kebab-case name (`feature/…`, `fix/…`, `docs/…`, `chore/…`), open a PR to `main`, merge when CI is green. Every merge to `main` deploys to production; release-please's release PR cuts versions. There is no `develop` branch. Details in CLAUDE.md, "Branching and releases".
+
 ## Before You Commit
 
 1. Run `pnpm test` — all tests must pass
