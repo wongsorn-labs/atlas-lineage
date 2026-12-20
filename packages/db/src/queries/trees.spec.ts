@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm';
-import { treeMembers, familyTrees } from '../schema';
+import { treeMembers, familyTrees, treeInvitations } from '../schema';
 import {
   findTreesByUser, updateTree, softDeleteTree, restoreTree, purgeTree,
   findTrashedTreesByOwner, createPersonalTreeIfNeeded, setPrimaryTree,
+  findTreeMembers, claimTreeInvitations, removeTreeMember, findProfileByEmail,
 } from './trees';
 
 /**
@@ -210,5 +211,68 @@ describe('setPrimaryTree', () => {
     const result = await setPrimaryTree('user-1', 1);
 
     expect(result).toBeNull();
+  });
+});
+
+describe('findTreeMembers', () => {
+  it('joins the profile and marks the tree creator', async () => {
+    const memberRow = (id: number, userId: string, role: string) => ({
+      id, treeId: 1, userId, role, createdAt: new Date('2024-01-01'),
+    });
+    chainableDb.resultsQueue.push([
+      { member: memberRow(1, 'user-1', 'owner'), email: 'a@example.com', displayName: 'A', avatarUrl: null, ownerId: 'user-1' },
+      { member: memberRow(2, 'user-2', 'viewer'), email: 'b@example.com', displayName: null, avatarUrl: null, ownerId: 'user-1' },
+    ]);
+
+    const result = await findTreeMembers(1);
+
+    expect(result).toEqual([
+      { id: 1, treeId: 1, userId: 'user-1', role: 'owner', createdAt: '2024-01-01T00:00:00.000Z',
+        email: 'a@example.com', displayName: 'A', avatarUrl: null, isCreator: true },
+      { id: 2, treeId: 1, userId: 'user-2', role: 'viewer', createdAt: '2024-01-01T00:00:00.000Z',
+        email: 'b@example.com', displayName: null, avatarUrl: null, isCreator: false },
+    ]);
+  });
+});
+
+describe('findProfileByEmail', () => {
+  it('returns null when no profile has the email', async () => {
+    chainableDb.resultsQueue.push([]);
+    await expect(findProfileByEmail('Nobody@Example.com')).resolves.toBeNull();
+  });
+});
+
+describe('claimTreeInvitations', () => {
+  it('returns nothing and writes nothing without invitations', async () => {
+    chainableDb.resultsQueue.push([]);
+    await expect(claimTreeInvitations('user-3', 'c@example.com')).resolves.toEqual([]);
+    expect(eq).toHaveBeenCalledWith(treeInvitations.email, 'c@example.com');
+  });
+
+  it('claims every invitation for the lower-cased email', async () => {
+    chainableDb.resultsQueue.push([
+      { id: 10, treeId: 4, email: 'c@example.com', role: 'editor' },
+      { id: 11, treeId: 6, email: 'c@example.com', role: 'viewer' },
+    ]);
+
+    const result = await claimTreeInvitations('user-3', ' C@Example.com ');
+
+    expect(eq).toHaveBeenCalledWith(treeInvitations.email, 'c@example.com');
+    expect(eq).toHaveBeenCalledWith(treeInvitations.id, 10);
+    expect(eq).toHaveBeenCalledWith(treeInvitations.id, 11);
+    expect(result).toEqual([4, 6]);
+  });
+});
+
+describe('removeTreeMember', () => {
+  it('returns false when the membership does not exist', async () => {
+    chainableDb.resultsQueue.push([]);
+    await expect(removeTreeMember(1, 'user-2')).resolves.toBe(false);
+  });
+
+  it('returns true and clears the primary tree when removed', async () => {
+    chainableDb.resultsQueue.push([{ id: 2 }], undefined);
+    await expect(removeTreeMember(1, 'user-2')).resolves.toBe(true);
+    expect(eq).toHaveBeenCalledWith(expect.anything(), 1);
   });
 });
