@@ -3,4 +3,4 @@
  * root package.json when its release PR merges (see release-please-config.json),
  * so the web app and the API report the same number.
  */
-export const APP_VERSION = '0.1.0'; // x-release-please-version
+export const APP_VERSION = '0.2.0'; // x-release-please-version
