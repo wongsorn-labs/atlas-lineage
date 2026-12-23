@@ -78,7 +78,7 @@ export function ClueSearch({ sample }: { sample: SampleTree }) {
           })}
         </ul>
       </div>
-      <p className="text-xs text-muted-foreground">{t('landing.sampleNote')}</p>
+      <p className="mt-3 text-xs text-muted-foreground">{t('landing.sampleNote')}</p>
     </section>
   );
 }
