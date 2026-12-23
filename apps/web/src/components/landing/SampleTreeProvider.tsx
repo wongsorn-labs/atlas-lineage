@@ -17,8 +17,13 @@ function sampleQueryClient(): QueryClient {
     client.setQueryData(['field-definitions', treeId], sample.fieldDefinitions);
     client.setQueryData(['groups', treeId], sample.groups);
     client.setQueryData(['periods', treeId], sample.periods);
+    client.setQueryData(['persons', treeId], sample.persons);
     for (const person of sample.persons) {
       client.setQueryData(['hierarchy', treeId, person.id], sampleHierarchy(sample, person.id));
+      client.setQueryData(
+        ['relationships', treeId, 'person', person.id],
+        sample.relationships.filter((r) => r.personId === person.id || r.relatedPersonId === person.id),
+      );
     }
   }
   return client;

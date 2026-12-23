@@ -319,7 +319,7 @@
       "useLight": "Use light theme"
     },
     "hero": {
-      "title": "Forgot the name? You can still find them.",
+      "title": "Forgot the name?\nFind them anyway.",
       "body": "Keep the people you know in Atlas Lineage: family, old friends, people from work. Then search by whatever you do remember, like the group you met in, their hometown, or a detail you wrote down."
     },
     "search": {
@@ -346,7 +346,7 @@
     },
     "views": {
       "title": "The same people, seen five ways",
-      "hierarchy": "Tap anyone, and the list of relatives rearranges around that person.",
+      "hierarchy": "Tap anyone to open their card, and the relatives rearrange around that person.",
       "chart": "The whole family by generation, with couples side by side and lines down to their children.",
       "map": "Where everyone was born, with lines between the people who are related.",
       "timeline": "Which years you knew each person, and through which group.",

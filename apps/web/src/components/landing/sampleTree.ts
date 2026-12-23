@@ -39,7 +39,7 @@ const PLACES = {
   bangkok: { name: ['กรุงเทพฯ', 'Bangkok'], lat: 13.7563, lng: 100.5018 },
   lampang: { name: ['ลำปาง', 'Lampang'], lat: 18.2888, lng: 99.4909 },
   khonKaen: { name: ['ขอนแก่น', 'Khon Kaen'], lat: 16.4322, lng: 102.8236 },
-  songkhla: { name: ['สงขลา', 'Songkhla'], lat: 7.1898, lng: 100.5951 },
+  ubon: { name: ['อุบลราชธานี', 'Ubon Ratchathani'], lat: 15.2448, lng: 104.8473 },
   chiangMai: { name: ['เชียงใหม่', 'Chiang Mai'], lat: 18.7883, lng: 98.9853 },
   chonburi: { name: ['ชลบุรี', 'Chonburi'], lat: 13.3611, lng: 100.9847 },
   udon: { name: ['อุดรธานี', 'Udon Thani'], lat: 17.4138, lng: 102.7872 },
@@ -52,15 +52,18 @@ const PEOPLE: readonly SamplePerson[] = [
   { id: 2, nickname: ['ป้อม', 'Pom'], name: ['วีระ ใจดี', 'Wira Jaidee'], gender: 'male', born: 1965, place: 'lampang' },
   {
     id: 3, nickname: ['นิด', 'Nid'], name: ['นิดา ใจดี', 'Nida Jaidee'], gender: 'female', born: 1968, place: 'khonKaen',
-    attributes: { favourite: ['แกงเห็ด', 'Mushroom curry'] },
+    attributes: { work: ['โรงพยาบาลชุมชน', 'Community hospital'], favourite: ['แกงเห็ด', 'Mushroom curry'] },
   },
   { id: 4, nickname: ['ชัย', 'Chai'], name: ['สมชัย ใจดี', 'Somchai Jaidee'], gender: 'male', born: 1938, died: 2015, place: 'lampang' },
   { id: 5, nickname: ['บัว', 'Bua'], name: ['บัวผัน ใจดี', 'Buaphan Jaidee'], gender: 'female', born: 1942, place: 'lampang' },
   { id: 6, nickname: ['บูรณ์', 'Boon'], name: ['สมบูรณ์ มีสุข', 'Somboon Meesuk'], gender: 'male', born: 1940, place: 'khonKaen' },
   { id: 7, nickname: ['แก้ว', 'Kaew'], name: ['แก้วตา มีสุข', 'Kaewta Meesuk'], gender: 'female', born: 1944, place: 'khonKaen' },
-  { id: 8, nickname: ['ฝน', 'Fon'], name: ['ฝนทิพย์ ใจดี', 'Fonthip Jaidee'], gender: 'female', born: 1996, place: 'bangkok' },
   {
-    id: 9, nickname: ['มิ้น', 'Mint'], name: ['มินตรา ทองดี', 'Mintra Thongdee'], gender: 'female', born: 1994, place: 'songkhla',
+    id: 8, nickname: ['ฝน', 'Fon'], name: ['ฝนทิพย์ ใจดี', 'Fonthip Jaidee'], gender: 'female', born: 1996, place: 'bangkok',
+    attributes: { allergy: ['กุ้ง ปู', 'Shrimp, crab'] },
+  },
+  {
+    id: 9, nickname: ['มิ้น', 'Mint'], name: ['มินตรา ทองดี', 'Mintra Thongdee'], gender: 'female', born: 1994, place: 'ubon',
     attributes: { work: ['โรงพยาบาลเด็ก', 'Children’s hospital'] },
   },
   {
@@ -73,7 +76,7 @@ const PEOPLE: readonly SamplePerson[] = [
   },
   {
     id: 12, nickname: ['พี่หนึ่ง', 'Nueng'], name: ['วรรณา พูนผล', 'Wanna Poonphol'], gender: 'female', born: 1988, place: 'udon',
-    attributes: { allergy: ['ถั่วลิสง', 'Peanuts'] },
+    attributes: { allergy: ['ถั่วลิสง กุ้ง', 'Peanuts, shrimp'] },
   },
 ];
 

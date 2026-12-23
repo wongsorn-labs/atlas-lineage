@@ -166,6 +166,10 @@
     --border-gold: color-mix(in oklab, var(--primary) 35%, transparent);
     --ring-soft: color-mix(in oklab, var(--ring) 50%, transparent);
 
+    /* Deep edamame bands on the public home page, the same in both themes */
+    --landing: oklch(0.3 0.065 145);
+    --landing-foreground: oklch(0.985 0.02 110);
+
     --radius-pill: 999px;
 
     /* Nova is flat: a 10% foreground ring separates surfaces; only floating layers lift */

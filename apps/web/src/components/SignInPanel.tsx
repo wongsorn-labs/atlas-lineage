@@ -27,19 +27,20 @@ export function SignInPanel() {
   };
 
   if (!EMAIL_AUTH_ENABLED && !GOOGLE_AUTH_ENABLED) {
-    return <p className="text-sm text-destructive">{t('signIn.noMethod')}</p>;
+    return <p className="font-medium">{t('signIn.noMethod')}</p>;
   }
 
   return (
-    <div className="max-w-sm space-y-4">
+    // The form needs a light surface of its own; one button alone does not.
+    <div className={`max-w-sm space-y-4 ${EMAIL_AUTH_ENABLED ? 'glass-card p-5' : ''}`}>
       {GOOGLE_AUTH_ENABLED && (
         <button
           type="button"
           disabled={isSubmitting}
           onClick={() => void attempt(signInWithGoogle)}
-          className="btn-primary h-12 w-full gap-3 text-base"
+          className="btn-secondary h-12 w-full gap-3 text-base"
         >
-          {/* Google's mark keeps its own colours, so it sits on white. */}
+          {/* Google's mark keeps its own colours, so it sits on white in the dark theme too. */}
           <span className="flex size-7 items-center justify-center rounded-md bg-white">
             <svg className="size-4.5" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -94,13 +95,13 @@ export function SignInPanel() {
               autoComplete="current-password"
             />
           </div>
-          <button type="submit" disabled={isSubmitting} className="btn-secondary h-10 w-full">
+          <button type="submit" disabled={isSubmitting} className="btn-primary h-10 w-full">
             {isSubmitting ? t('signIn.submitting') : t('signIn.submit')}
           </button>
         </form>
       )}
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-background px-3 py-2 text-sm text-destructive">{error}</p>}
     </div>
   );
 }

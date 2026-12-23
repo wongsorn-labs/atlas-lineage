@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FamilyChart } from './components/FamilyChart';
 import { MapView } from './components/MapView';
@@ -8,7 +8,7 @@ import { TopBar } from './components/TopBar';
 import { TimelineView } from './components/TimelineView';
 import { PeopleView } from './components/PeopleView';
 import { ViewSwitcher, type ViewMode } from './components/ViewSwitcher';
-import { PersonCard } from './components/PersonCard';
+import { PersonPanel } from './components/PersonPanel';
 import { usePersons } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import { useAuth } from './contexts/AuthContext';
@@ -147,25 +147,7 @@ export default function App() {
             onSelectPerson={setSelectedPerson}
           />
         )}
-        {selectedPerson && (
-          <aside
-            data-testid="person-panel"
-            aria-label={selectedPerson.nickname ?? selectedPerson.name}
-            className="absolute inset-x-3 bottom-3 z-(--z-dropdown) max-h-[60dvh] overflow-y-auto md:inset-x-auto md:right-3 md:top-3 md:bottom-auto md:w-80 md:max-h-[calc(100dvh-4rem)]"
-          >
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                className="glass-card flex size-10 items-center justify-center text-(--text-primary)"
-                onClick={() => setSelectedPerson(null)}
-                aria-label={t('sidebar.closeMenu')}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <PersonCard person={selectedPerson} onSelect={setSelectedPerson} />
-          </aside>
-        )}
+        {selectedPerson && <PersonPanel person={selectedPerson} onSelect={setSelectedPerson} />}
       </main>
     </div>
   );

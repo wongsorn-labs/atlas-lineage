@@ -20,7 +20,8 @@ interface ViewSwitcherProps {
 export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
   const { t } = useTranslation();
   return (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-(--z-dropdown) glass-card flex items-center gap-1 p-1">
+    // w-max: centred with left-1/2 it could otherwise use only half the width, and Thai labels wrapped.
+    <div className="absolute top-3 left-1/2 w-max -translate-x-1/2 z-(--z-dropdown) glass-card flex items-center gap-1 p-1">
       {VIEWS.map(({ mode, icon: Icon, labelKey }) => (
         <button
           key={mode}

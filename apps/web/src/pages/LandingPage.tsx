@@ -63,20 +63,22 @@ export function LandingPage() {
         </header>
 
         <main>
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-20">
-            <div>
-              <h1 className="font-display text-4xl font-bold leading-tight text-balance sm:text-5xl sm:leading-tight xl:text-6xl xl:leading-tight">
-                {t('landing.hero.title')}
-              </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">{t('landing.hero.body')}</p>
-              <div id="sign-in" className="mt-8 scroll-mt-24">
-                <SignInPanel />
+          <div className="bg-(--landing) text-(--landing-foreground)">
+            <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-24">
+              <div>
+                <h1 className="font-display whitespace-pre-line text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight xl:text-6xl xl:leading-tight">
+                  {t('landing.hero.title')}
+                </h1>
+                <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-85">{t('landing.hero.body')}</p>
+                <div id="sign-in" className="mt-8 scroll-mt-24">
+                  <SignInPanel />
+                </div>
               </div>
+              <ClueSearch sample={sample} />
             </div>
-            <ClueSearch sample={sample} />
           </div>
 
-          <section id="views" className="scroll-mt-16 border-y border-border bg-sidebar">
+          <section id="views" className="scroll-mt-16 border-b border-border bg-sidebar">
             <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
               <h2 className="mb-3 max-w-3xl font-display text-3xl font-bold leading-snug text-balance sm:text-4xl sm:leading-snug">
                 {t('landing.views.title')}
@@ -111,7 +113,7 @@ export function LandingPage() {
             </ul>
           </section>
 
-          <section className="bg-primary text-primary-foreground">
+          <section className="bg-(--landing) text-(--landing-foreground)">
             <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between">
               <div>
                 <h2 className="font-display text-3xl font-bold leading-snug text-balance">{t('landing.closing.title')}</h2>
