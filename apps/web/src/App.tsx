@@ -134,6 +134,7 @@ export default function App() {
           <HierarchyView treeId={currentTreeId} persons={persons} onSelectPerson={setSelectedPerson} />
         ) : viewMode === 'map' ? (
           <MapView
+            key={currentTreeId}
             persons={persons}
             relationships={relationships}
             selectedPerson={selectedPerson}
@@ -141,6 +142,7 @@ export default function App() {
           />
         ) : (
           <FamilyChart
+            key={currentTreeId}
             persons={persons}
             relationships={relationships}
             selectedPerson={selectedPerson}

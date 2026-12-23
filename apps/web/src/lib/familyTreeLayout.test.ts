@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeFamilyTreeLayout, CARD_WIDTH, MERGED_CARD_WIDTH } from './familyTreeLayout';
+import { anchorsOf, computeFamilyTreeLayout, parentAnchorX, splitLinked, CARD_WIDTH, MERGED_CARD_WIDTH } from './familyTreeLayout';
 import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
 
 let nextRelId = 1;
@@ -273,5 +273,48 @@ describe('computeFamilyTreeLayout', () => {
     const { nodes, parentGroupLinks } = computeFamilyTreeLayout(persons, relationships);
     expect(nodes).toHaveLength(1);
     expect(parentGroupLinks).toHaveLength(0);
+  });
+});
+
+describe('splitLinked', () => {
+  it('keeps people with no relationship out of the chart, whatever kind of relationship the others have', () => {
+    const [a, b, alone, half] = [makePerson(1, 'A'), makePerson(2, 'B'), makePerson(3, 'Alone'), makePerson(4, 'Half')];
+    // Half is only related to someone who is not in the list.
+    const { linked, loose } = splitLinked([a, b, alone, half], [rel(1, 2, 'sibling'), rel(4, 99, 'parent')]);
+    expect(linked).toEqual([a, b]);
+    expect(loose).toEqual([alone, half]);
+  });
+});
+
+describe('family lines', () => {
+  it('reach the child, not the middle of the card the child shares with a partner', () => {
+    const persons = [makePerson(1, 'Mom'), makePerson(2, 'Dad'), makePerson(3, 'Kid'), makePerson(4, 'MarriedIn')];
+    const relationships = [rel(1, 2, 'spouse'), rel(1, 3, 'parent'), rel(2, 3, 'parent'), rel(3, 4, 'spouse')];
+    const { nodes, mergedPairs } = computeFamilyTreeLayout(persons, relationships);
+    const { own } = anchorsOf(mergedPairs);
+    const node = (id: number) => nodes.find((n) => n.person.id === id)!;
+    expect(own(node(3))).toBe(node(3).x + CARD_WIDTH / 2);
+    expect(own(node(4))).toBe(node(4).x + MERGED_CARD_WIDTH - CARD_WIDTH / 2);
+  });
+
+  it('leave a couple from the middle of their card', () => {
+    const persons = [makePerson(1, 'Mom'), makePerson(2, 'Dad'), makePerson(3, 'Kid')];
+    const { mergedPairs, parentGroupLinks } = computeFamilyTreeLayout(persons, [
+      rel(1, 2, 'spouse'), rel(1, 3, 'parent'), rel(2, 3, 'parent'),
+    ]);
+    expect(parentAnchorX(parentGroupLinks[0].parents, mergedPairs)).toBe(mergedPairs[0].a.x + MERGED_CARD_WIDTH / 2);
+  });
+
+  it('take different heights when two families would share one line', () => {
+    // Five siblings spread wider than their parents, so their line runs under the next couple.
+    const kids = [5, 6, 7, 8, 9];
+    const persons = [1, 2, 3, 4, ...kids, 10].map((id) => makePerson(id, `P${id}`));
+    const { parentGroupLinks } = computeFamilyTreeLayout(persons, [
+      rel(1, 2, 'spouse'), rel(3, 4, 'spouse'),
+      ...kids.flatMap((kid) => [rel(1, kid, 'parent'), rel(2, kid, 'parent')]),
+      rel(3, 10, 'parent'), rel(4, 10, 'parent'),
+    ]);
+    expect(parentGroupLinks).toHaveLength(2);
+    expect(parentGroupLinks[0].busY).not.toBe(parentGroupLinks[1].busY);
   });
 });

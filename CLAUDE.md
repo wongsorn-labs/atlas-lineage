@@ -122,7 +122,7 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
                     from_year, to_year (null = ongoing)
 ```
 
-`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view when unset) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
+`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view; when unset, the map frames everyone who has a pin instead) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
 
 ### Field encryption
 
@@ -156,13 +156,13 @@ Every route above takes `treeId` as a query parameter (or in the body for POST).
 
 ### Map rendering
 
-`MapView` uses `react-leaflet`. Only persons with non-null `birthLat`/`birthLng` are rendered as markers. `RelationshipLines` draws Leaflet `Polyline` elements between paired persons that both have coordinates. The Leaflet default icon path fix (deleting `_getIconUrl` and calling `L.Icon.Default.mergeOptions`) is required because Vite breaks the bundled image paths — this is intentional, not a bug.
+`MapView` uses `react-leaflet`. Only persons with non-null `birthLat`/`birthLng` are shown. `PersonPins` groups people whose labelled pins would overlap at the current zoom (`lib/mapPins.ts`, pure and unit-tested) and regroups on zoom; `PersonPin` draws one pin (its DOM is built with `textContent`, never an HTML string, because names are user input). `RelationshipLines` draws Leaflet `Polyline` elements between pins, not raw coordinates. The Leaflet default icon path fix (deleting `_getIconUrl` and calling `L.Icon.Default.mergeOptions`) is required because Vite breaks the bundled image paths — this is intentional, not a bug.
 
 ### Views
 
 `App.tsx` switches between five views with a pill switcher (icons only below `sm`): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones). The chart and map read `persons`/`relationships` from `App.tsx`.
 
-**Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
+**Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling, line anchors and heights; `splitLinked` keeps people with no relationship out, and the chart lists them in a strip below) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
 **Home page.** Anyone not signed in gets `LandingPage` (`apps/web/src/pages/LandingPage.tsx`) instead of the app. Its search and views are the real components, run by `components/landing/SampleTreeProvider.tsx` on the invented people in `sampleTree.ts` with a pre-filled query cache (one tree id per language) and the `viewer` role, so they make no API calls. `PersonPanel` with `sample` shows the card without its editing actions. A view that starts using a new query needs that query's data added there. The page is public: never put a real person in `sampleTree.ts`. Its motion is `components/landing/usePlayback.ts` (self-playing search and views) plus one `prefers-reduced-motion: no-preference` block at the end of `app.css`, scoped to `.landing-*` so it never reaches the app.
 
