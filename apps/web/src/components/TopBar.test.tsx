@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TopBar } from './TopBar';
@@ -84,5 +84,27 @@ describe('TopBar', () => {
     render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
     await userEvent.click(screen.getByTestId('user-menu-button'));
     expect(screen.getByTestId('app-version')).toHaveTextContent(`Version ${APP_VERSION} (abc1234)`);
+  });
+
+  it('does not add the person twice when only saving the group failed', async () => {
+    const { api } = await import('../api/client');
+    const create = vi.spyOn(api.persons, 'create').mockResolvedValue(makePerson(9, 'Ball'));
+    const update = vi.spyOn(api.persons, 'update').mockResolvedValue(makePerson(9, 'Ball'));
+    const period = vi.spyOn(api.periods, 'create').mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce({} as never);
+    render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
+    await userEvent.click(screen.getByTestId('add-person-button'));
+    await userEvent.type(screen.getByTestId('nickname-input'), 'Ball');
+    await userEvent.click(screen.getByRole('button', { name: /new group/i }));
+    await userEvent.type(screen.getByTestId('known-group-input'), 'Running club');
+    await userEvent.type(screen.getByTestId('known-year-input'), '2018');
+    const save = screen.getByRole('button', { name: /^add person$/i });
+    await userEvent.click(save);
+    expect(await screen.findByText(/could not save/i)).toBeInTheDocument();
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(period).toHaveBeenLastCalledWith({ treeId: 1, personId: 9, groupName: 'Running club', fromYear: 2018, toYear: null });
+    vi.restoreAllMocks();
   });
 });
