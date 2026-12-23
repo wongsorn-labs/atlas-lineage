@@ -8,7 +8,7 @@ const check = (ok, what) => { console.log(ok ? 'PASS' : 'FAIL', what); if (!ok) 
 
 async function open({ width, height, lang, theme, mobile = false }) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
-  await context.addInitScript(([l, t]) => { localStorage.setItem('lang', l); localStorage.setItem('theme', t); }, [lang, theme]);
+  await context.addInitScript(([l, t]) => { if (!localStorage.getItem('lang')) { localStorage.setItem('lang', l); localStorage.setItem('theme', t); } }, [lang, theme]);
   const calls = [];
   await context.route('**/api/**', (r) => { calls.push(new globalThis.URL(r.request().url()).pathname); return r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); });
   const page = await context.newPage();
@@ -30,7 +30,7 @@ for (const s of [
 ]) {
   const { page, calls, errors, context } = await open(s);
   await page.screenshot({ path: `shots/${s.name}-top.png` });
-  await page.screenshot({ path: `shots/${s.name}-full.png`, fullPage: true });
+  await page.screenshot({ path: `shots/${s.name}-full.jpg`, fullPage: true, type: 'jpeg', quality: 80 });
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check(over <= 0, `${s.name}: no sideways scroll (${over})`);
   const demo = page.getByTestId('live-views');
@@ -39,7 +39,7 @@ for (const s of [
   for (let i = 0; i < 5; i++) {
     await pills.nth(i).click();
     await page.waitForTimeout(i === 0 ? 2500 : 300);
-    await demo.screenshot({ path: `shots/${s.name}-view${i}.png` });
+    await demo.screenshot({ path: `shots/${s.name}-view${i}.jpg`, type: 'jpeg', quality: 80 });
     if (i === 0 && !s.mobile) {
       const zoomed = () => demo.locator('.leaflet-tile-pane').innerHTML();
       const before = await page.evaluate(() => scrollY);
