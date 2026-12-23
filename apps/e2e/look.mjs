@@ -51,6 +51,11 @@ for (const s of [
       check((await zoomed()).length === html.length, `${s.name}: map did not zoom`);
     }
   }
+  await pills.nth(2).click();
+  await demo.locator('main button, li button').nth(4).click();
+  await page.waitForTimeout(300);
+  await demo.screenshot({ path: `shots/${s.name}-card.jpg`, type: 'jpeg', quality: 80 });
+  await demo.getByTestId('person-panel').getByRole('button').first().click();
   check(errors.length === 0, `${s.name}: no page errors ${errors.join('|')}`);
   check(calls.every((c) => c.startsWith('/api/auth/')), `${s.name}: only session calls (${[...new Set(calls)]})`);
   if (s.name === 'desktop-en-light') {
