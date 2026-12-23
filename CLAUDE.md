@@ -168,6 +168,8 @@ Every route above takes `treeId` as a query parameter (or in the body for POST).
 
 ### Relationship direction
 
+`RelationshipForm` asks what the *chosen* person is to the card's person, so `PersonCard` saves the chosen person as `personId`.
+
 A `Relationship` row's `type` describes **`personId`'s role toward `relatedPersonId`** — e.g. `{personId: A, relatedPersonId: B, type: 'parent'}` means A is B's parent (see `familyTreeLayout.ts`'s `parent`/`child` handling, and `RelationshipForm`'s `currentPerson` → `personId` binding). There is no reciprocal row auto-created. When rendering a relationship on a person card, the `type` must be inverted (`parent`↔`child`; `sibling`/`spouse`/`partner` are symmetric) whenever the card's `person` is the row's `personId` side rather than its `relatedPersonId` side — otherwise the badge reads backwards (e.g. a parent's own card would label their child as "Parent"). Use `INVERSE_TYPE` from `@wongsorn-labs/atlas-lineage-shared` (`family.ts`); `PersonCard` and `buildHierarchy` both do.
 
 ### UI stack
@@ -180,7 +182,9 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 **Design tokens** live in `apps/web/src/styles/app.css` and follow the **Tinysoy UI** design system (Wongsorn Labs; Nova style, Edamame palette, IBM Plex Sans + IBM Plex Sans Thai). The shadcn-style semantic tokens (`--background`, `--foreground`, `--card`, `--primary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`, `--chart-1…5`, `--sidebar`) are the source of truth and are exposed to Tailwind via `@theme inline` (`bg-primary`, `text-muted-foreground`, `ring-ring/50`, …). Prefer these over the legacy names: `--bg-*`, `--text-*`, `--gold`, `--teal`, `--coral` remain only as **aliases** (`--gold` = `primary`, `--teal` = `chart-2`, `--coral` = `chart-3`) so older components follow the palette; do not add new uses. Nova rules: 32px controls, flat surfaces (a 10% `foreground` ring instead of shadows; `shadow-md` only for floating layers), `radius-lg` buttons/inputs, `radius-xl` cards/dialogs, focus = `border-ring` + 3px `ring/50` halo, pressed = 1px down. The dark block (`:root[data-theme="dark"]`, plus an OS-`prefers-color-scheme` fallback) redefines the same properties — components never need their own dark-mode variants. `ThemeContext` (`apps/web/src/contexts/ThemeContext.tsx`) owns the toggle, persists to `localStorage`, and sets `data-theme` on `<html>`; `index.html` sets it pre-hydration to avoid a flash of the wrong theme. `.font-display` maps to the same Plex Sans stack (no serif). `MapView` uses keyless OpenStreetMap tiles (CARTO's CDN now requires an API key); in dark mode a `.map-dark` CSS filter inverts only the tile pane.
 
-**Overlay z-index** is a named scale in `app.css` (`--z-dropdown`, `--z-overlay`, `--z-dialog`, `--z-popover`, `--z-tooltip`, `--z-toast`) — components reference it by name (`z-(--z-dialog)`) instead of a hand-picked number. Add a new tier there rather than guessing a magic number when building a new overlay.
+**Dialogs** are capped at the screen height and scroll. A form's buttons go in `DialogFooter` (last in the form), which stays pinned while the rest scrolls. `PersonForm` keeps optional fields in sections that open when they hold an error; its birthplace field pins the 77 Thai provinces from `apps/web/src/lib/thaiProvinces.ts` (no geocoding service).
+
+**Overlay z-index** is a named scale in `app.css` (`--z-dropdown`, `--z-topbar`, `--z-overlay`, `--z-dialog`, `--z-popover`, `--z-tooltip`, `--z-toast`) — components reference it by name (`z-(--z-dialog)`) instead of a hand-picked number. Add a new tier there rather than guessing a magic number when building a new overlay.
 
 ### Top bar & layout
 

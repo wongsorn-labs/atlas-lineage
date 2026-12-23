@@ -190,6 +190,7 @@
        tier leaves headroom for content within it (e.g. a dialog's own
        overlay vs. panel) without colliding with the tier above. */
     --z-dropdown: 1000;
+    --z-topbar: 1005;
     --z-overlay: 1010;
     --z-dialog: 1020;
     --z-popover: 1030;

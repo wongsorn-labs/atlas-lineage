@@ -28,7 +28,7 @@ capabilities:
 
   - name: person-management
     spec: specs/person-management/spec.md
-    requirements: 5
+    requirements: 7
     status: implemented
     notes: >-
       Nickname-first people with photo and custom-field values. The spec
@@ -38,7 +38,7 @@ capabilities:
 
   - name: relationship-management
     spec: specs/relationship-management/spec.md
-    requirements: 5
+    requirements: 6
     status: implemented
     notes: >-
       Relationships carry an optional family side (paternal|maternal) and

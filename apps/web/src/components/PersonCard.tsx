@@ -14,6 +14,7 @@ import { useFieldDefinitions } from '../hooks/useFieldDefinitions';
 import { usePeriods } from '../hooks/usePeriods';
 import { useCreateRelationship, useDeleteRelationship, useRelationshipsForPerson } from '../hooks/useRelationships';
 import { usePersonLink, useUnlinkPersonTree } from '../hooks/usePersonLinks';
+import { useSearchContext } from '../hooks/usePeopleSearch';
 import { useTree } from '../contexts/TreeContext';
 import { formatPartialDate, toBuddhistYear } from '../lib/formatPartialDate';
 
@@ -62,6 +63,7 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
   const { data: allPersons = [] } = usePersons(currentTreeId);
   const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
   const { data: allPeriods = [] } = usePeriods(currentTreeId);
+  const searchContext = useSearchContext(currentTreeId);
   const { data: relationships = [] } = useRelationshipsForPerson(person.id, currentTreeId);
 
   const isLinked = currentTreeId != null && person.treeId !== currentTreeId;
@@ -245,7 +247,7 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display">{t('person.editTitle', { name: person.name })}</DialogTitle>
+            <DialogTitle className="font-display">{t('person.editTitle', { name: shownName })}</DialogTitle>
           </DialogHeader>
           <PersonForm
             initial={person}
@@ -263,17 +265,19 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
       <Dialog open={relOpen} onOpenChange={setRelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="font-display">{t('relationship.addTitle', { name: person.name })}</DialogTitle>
+            <DialogTitle className="font-display">{t('relationship.addTitle', { name: shownName })}</DialogTitle>
           </DialogHeader>
           <RelationshipForm
             currentPerson={person}
             allPersons={allPersons}
+            searchContext={searchContext}
             onSubmit={async (values) => {
               await createRel.mutateAsync({
-                personId: person.id,
-                relatedPersonId: Number(values.relatedPersonId),
+                // The form asks what the other person is to this one, and a row's type is personId's role.
+                personId: values.otherPersonId,
+                relatedPersonId: person.id,
                 type: values.type,
-                side: values.side ?? null,
+                side: values.side,
               });
               setRelOpen(false);
             }}

@@ -34,7 +34,7 @@ const DialogContent = React.forwardRef<
     <BaseDialog.Popup
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-(--z-dialog) grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-popover text-popover-foreground p-4 ring-1 ring-foreground/10 outline-none',
+        'fixed left-[50%] top-[50%] z-(--z-dialog) grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-popover text-popover-foreground p-4 ring-1 ring-foreground/10 outline-none',
         className
       )}
       {...props}
@@ -53,6 +53,15 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   <div className={cn('flex flex-col gap-1 text-left', className)} {...props} />
 );
 DialogHeader.displayName = 'DialogHeader';
+
+/** Buttons that stay in sight while a tall form scrolls. Must be the last thing in the dialog. */
+const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div
+    className={cn('sticky -bottom-4 -mx-4 -mb-4 flex gap-2 border-t border-border bg-popover px-4 py-3', className)}
+    {...props}
+  />
+);
+DialogFooter.displayName = 'DialogFooter';
 
 const DialogTitle = React.forwardRef<
   React.ElementRef<typeof BaseDialog.Title>,
@@ -74,5 +83,6 @@ export {
   DialogTrigger,
   DialogContent,
   DialogHeader,
+  DialogFooter,
   DialogTitle,
 };

@@ -143,7 +143,7 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
                       selected ? 'border-(--gold) ring-2 ring-(--gold)/40' : 'border-(--border)'
                     }`}
                   >
-                    <Avatar name={person.name} photo={person.photo} className="h-11 w-11 text-sm" />
+                    <Avatar name={displayName(person)} photo={person.photo} className="h-11 w-11 text-sm" />
                     <span className="min-w-0 flex-1">
                       <span
                         id={`people-name-${person.id}`}
