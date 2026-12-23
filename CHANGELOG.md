@@ -1,3 +1,10 @@
+## [0.3.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.3.0...v0.3.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **web:** keep the person form's save button on screen ([181a8cc](https://github.com/wongsorn-labs/atlas-lineage/commit/181a8ccd1d606fa3a41065b20810b0ba4511e116))
+
 # [0.3.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.2.1...v0.3.0) (2026-12-23)
 
 
