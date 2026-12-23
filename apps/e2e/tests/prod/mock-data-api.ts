@@ -1,11 +1,9 @@
 /**
- * In-memory stand-in for the /api/persons and /api/relationships endpoints,
- * installed as Playwright route handlers on a browser context. Auth
- * (/api/auth/*) and /api/trees are left alone and hit the real prod API —
- * only the data endpoints are intercepted, so the prod smoke suite can
- * create/edit/delete people and relationships without ever touching real
- * production data. Each test gets its own store (see fixtures.ts), so state
- * never leaks between tests.
+ * In-memory stand-in for the whole API, installed as Playwright route handlers
+ * on a browser context. It answers with a signed-in session, one tree, and
+ * people and relationships kept in the store; every other /api call is refused,
+ * so a signed-in smoke test never reaches the real API or real data. Each test
+ * gets its own store (see fixtures.ts), so state never leaks between tests.
  */
 import type { BrowserContext, Route } from '@playwright/test';
 import { buildHierarchy } from '@wongsorn-labs/atlas-lineage-shared';
@@ -15,15 +13,17 @@ import type {
   CreatePersonInput,
   UpdatePersonInput,
   CreateRelationshipInput,
+  FamilyTreeMembership,
 } from '@wongsorn-labs/atlas-lineage-shared';
 
 export interface MockDataStore {
+  signedIn: boolean;
   persons: Person[];
   relationships: Relationship[];
 }
 
 export function createMockDataStore(): MockDataStore {
-  return { persons: [], relationships: [] };
+  return { signedIn: true, persons: [], relationships: [] };
 }
 
 function json(route: Route, status: number, body?: unknown) {
@@ -38,9 +38,49 @@ function notFound(route: Route, message: string) {
   return json(route, 404, { statusCode: 404, message });
 }
 
+const USER = { id: 'prod-smoke-user', email: 'prod-smoke@atlaslineage.test', defaultCountry: null, primaryTreeId: null };
+
+const TREE: FamilyTreeMembership = {
+  id: 1,
+  name: 'Smoke tree',
+  description: null,
+  ownerId: USER.id,
+  deletedAt: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+  role: 'owner',
+};
+
 export async function installMockDataApi(context: BrowserContext, store: MockDataStore) {
   let nextPersonId = 1;
   let nextRelationshipId = 1;
+
+  // Playwright tries the newest route first, so this catches only what nothing below handles.
+  await context.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => json(route, 403, { statusCode: 403, message: 'Not available in the prod smoke suite' }),
+  );
+
+  await context.route('**/api/auth/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/me' && store.signedIn) return json(route, 200, USER);
+    if (path === '/api/auth/logout') {
+      store.signedIn = false;
+      return json(route, 200, { ok: true });
+    }
+    return json(route, 401, { statusCode: 401, message: 'Unauthorized' });
+  });
+
+  for (const [path, body] of [
+    ['/api/trees', [TREE]],
+    ['/api/trees/trash', []],
+    ['/api/person-links/pending', []],
+  ] as const) {
+    await context.route(
+      (url) => url.pathname === path,
+      (route) => (route.request().method() === 'GET' ? json(route, 200, body) : route.fallback()),
+    );
+  }
 
   await context.route('**/api/persons**', async (route) => {
     const req = route.request();
@@ -98,7 +138,7 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
       return json(route, 204);
     }
 
-    return route.continue();
+    return route.fallback();
   });
 
   await context.route('**/api/relationships**', async (route) => {
@@ -158,16 +198,14 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
       return json(route, 204);
     }
 
-    return route.continue();
+    return route.fallback();
   });
 
-  // Custom fields, groups and periods are not part of this smoke suite. Reads answer with an
-  // empty list so the views render; writes are refused here instead of reaching the real API.
+  // Custom fields, groups and periods are not part of this smoke suite: reads answer with an
+  // empty list so the views render, writes fall through to the refusal above.
   for (const path of ['field-definitions', 'groups', 'periods']) {
     await context.route(`**/api/${path}**`, (route) =>
-      route.request().method() === 'GET'
-        ? json(route, 200, [])
-        : json(route, 403, { statusCode: 403, message: 'Not available in the prod smoke suite' }),
+      route.request().method() === 'GET' ? json(route, 200, []) : route.fallback(),
     );
   }
 }
