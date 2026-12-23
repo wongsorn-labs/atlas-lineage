@@ -14,16 +14,16 @@ export function personCard(page: Page, name: string) {
  * suite also runs this against the deployed build, where a version before the
  * menu still shows those actions on the card, so a card without one is fine.
  */
-export async function openCardMenu(page: Page, name: string) {
+export async function openCardMenu(page: Page, name: string): Promise<boolean> {
   const more = personCard(page, name).getByTestId('person-more-button');
-  if (await more.isVisible()) await more.click();
+  if (!(await more.isVisible())) return false;
+  await more.click();
+  return true;
 }
 
 /** Shows the remove button beside each relationship on the card. */
 export async function showRelationshipRemoval(page: Page, name: string) {
-  await openCardMenu(page, name);
-  const item = page.getByTestId('remove-relationships-item');
-  if (await item.isVisible()) await item.click();
+  if (await openCardMenu(page, name)) await page.getByTestId('remove-relationships-item').click();
 }
 
 export async function loginTestUser(request: APIRequestContext) {
