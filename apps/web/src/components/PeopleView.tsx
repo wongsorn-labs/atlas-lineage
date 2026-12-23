@@ -61,7 +61,7 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
   const filtering = query.trim() !== '' || groupFilter !== ALL;
 
   return (
-    <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-16 pb-24" data-testid="people-view">
+    <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-4 pb-6 sm:pt-16 sm:pb-24" data-testid="people-view">
       <div className="mx-auto max-w-lg space-y-4">
         <header className="space-y-2">
           <h1 className="text-sm font-medium text-(--text-primary)">{t('people.title')}</h1>

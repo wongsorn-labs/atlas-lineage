@@ -74,7 +74,7 @@ describe('LandingPage', () => {
     expect(card.queryByTestId('edit-person-button')).not.toBeInTheDocument();
     expect(card.queryByTestId('delete-person-button')).not.toBeInTheDocument();
     expect(card.queryByTestId('delete-relationship-button')).not.toBeInTheDocument();
-    await userEvent.click(liveViews().getByRole('button', { name: 'Close menu' }));
+    await userEvent.click(liveViews().getByRole('button', { name: 'Close card' }));
     expect(liveViews().queryByTestId('person-card')).not.toBeInTheDocument();
 
     await userEvent.click(liveViews().getByRole('button', { name: 'Chart' }));

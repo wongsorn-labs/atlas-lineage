@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2, RotateCcw } from 'lucide-react';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { useTrashedTrees, useRestoreTree, usePurgeTree } from '@/hooks/useTrees';
@@ -19,11 +20,7 @@ export function TrashDialog() {
   return (
     <>
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5" aria-label={t('tree.trashAria')} data-testid="trash-button" />}
-      >
-        <Trash2 className="size-4" />
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Trash2} label={t('tree.trashTitle')} data-testid="trash-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('tree.trashTitle')}</DialogTitle>

@@ -13,6 +13,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { useAuth } from '../contexts/AuthContext';
@@ -102,11 +103,7 @@ export function MembersDialog({ tree }: MembersDialogProps) {
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setOutcome(null); }}>
-        <DialogTrigger
-          render={<button type="button" className="btn-ghost p-1.5" aria-label={t('members.title')} data-testid="members-button" />}
-        >
-          <Users className="size-4" />
-        </DialogTrigger>
+        <DialogTrigger render={<MenuRow icon={Users} label={t('members.menuLabel')} data-testid="members-button" />} />
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-display">{t('members.title')}</DialogTitle>

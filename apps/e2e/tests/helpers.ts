@@ -9,6 +9,23 @@ export function personCard(page: Page, name: string) {
   return page.getByTestId('person-card').filter({ hasText: name });
 }
 
+/**
+ * Opens the card's "more" menu, which holds the delete actions. The production
+ * suite also runs this against the deployed build, where a version before the
+ * menu still shows those actions on the card, so a card without one is fine.
+ */
+export async function openCardMenu(page: Page, name: string) {
+  const more = personCard(page, name).getByTestId('person-more-button');
+  if (await more.isVisible()) await more.click();
+}
+
+/** Shows the remove button beside each relationship on the card. */
+export async function showRelationshipRemoval(page: Page, name: string) {
+  await openCardMenu(page, name);
+  const item = page.getByTestId('remove-relationships-item');
+  if (await item.isVisible()) await item.click();
+}
+
 export async function loginTestUser(request: APIRequestContext) {
   const res = await request.post(`${API_URL}/auth/login`, {
     data: { email: E2E_TEST_EMAIL, password: E2E_TEST_PASSWORD },

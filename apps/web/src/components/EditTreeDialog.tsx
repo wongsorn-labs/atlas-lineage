@@ -10,6 +10,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { useUpdateTree, useDeleteTree } from '@/hooks/useTrees';
@@ -59,11 +60,7 @@ export function EditTreeDialog({ tree }: EditTreeDialogProps) {
   return (
     <>
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) { setResult(null); reset({ name: tree.name, description: tree.description ?? undefined }); } }}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5" aria-label={t('tree.editTitle')} data-testid="edit-tree-button" />}
-      >
-        <Edit2 className="size-4" />
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Edit2} label={t('tree.editTitle')} data-testid="edit-tree-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('tree.editTitle')}</DialogTitle>

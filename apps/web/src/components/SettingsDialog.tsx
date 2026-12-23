@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Label } from './ui/label';
@@ -41,11 +42,7 @@ export function SettingsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5" aria-label={t('settings.settingsAria')} data-testid="settings-button" />}
-      >
-        <Settings className="size-4" />
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Settings} label={t('settings.menuLabel')} data-testid="settings-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('settings.title')}</DialogTitle>

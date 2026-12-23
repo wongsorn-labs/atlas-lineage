@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Inbox } from 'lucide-react';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { usePendingPersonLinks, useApprovePersonLink, useRejectPersonLink } from '@/hooks/usePersonLinks';
 
@@ -15,18 +16,7 @@ export function PendingLinkRequestsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5 relative" aria-label={t('tree.pendingRequestsAria')} data-testid="pending-link-requests-button" />}
-      >
-        <Inbox className="size-4" />
-        {requests.length > 0 && (
-          <span
-            className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-(--coral)"
-            aria-hidden="true"
-            data-testid="pending-link-requests-badge"
-          />
-        )}
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Inbox} label={t('tree.pendingRequestsTitle')} note={requests.length > 0 ? <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground" data-testid="pending-link-requests-badge">{requests.length}</span> : undefined} data-testid="pending-link-requests-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('tree.pendingRequestsTitle')}</DialogTitle>

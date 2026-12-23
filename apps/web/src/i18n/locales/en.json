@@ -14,7 +14,6 @@
     "empty": "Add your first family member to get started.",
     "addPersonAria": "Add person",
     "signOut": "Sign out",
-    "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "searchPlaceholder": "Search people…",
     "searchAria": "Search people",
@@ -28,10 +27,10 @@
     "filteredFrom": " (filtered from {{count}})",
     "noResults": "No people found",
     "accountSection": "Account",
-    "groupSection": "Group",
     "menu": "Menu",
     "version": "Version {{version}}",
-    "versionWithCommit": "Version {{version}} ({{commit}})"
+    "versionWithCommit": "Version {{version}} ({{commit}})",
+    "allTreesSection": "All trees"
   },
   "chart": {
     "mapView": "Map",
@@ -42,7 +41,7 @@
     "ariaLabel": "Family tree chart",
     "coupleLabel": "Married or partnered",
     "generation": "Generation {{number}}",
-    "hierarchyView": "Hierarchy",
+    "hierarchyView": "Relatives",
     "legendCouple": "♥ = married or partnered",
     "legendLines": "Lines = parent to child",
     "legendTap": "Tap a person for details",
@@ -89,7 +88,12 @@
     "unlinkAction": "Unlink",
     "deleteAction": "Delete",
     "nickname": "Name you call them",
-    "nicknamePlaceholder": "e.g. Ton"
+    "nicknamePlaceholder": "e.g. Ton",
+    "moreAria": "More actions for {{name}}",
+    "closeCard": "Close card",
+    "removeRelationsAction": "Remove a relationship",
+    "removeRelationsDone": "Done",
+    "addKnown": "Add a group and years"
   },
   "relationship": {
     "addTitle": "Add relationship for {{name}}",
@@ -140,7 +144,6 @@
     "deleteConfirmWarning": "Moves this tree to Trash. You can restore it later, or delete it permanently from there.",
     "deleteButton": "Delete Tree",
     "deleteError": "Could not delete tree.",
-    "trashAria": "Open trash",
     "trashTitle": "Trash",
     "trashEmpty": "No deleted trees.",
     "trashDeletedAt": "Deleted {{date}}",
@@ -158,7 +161,6 @@
     "linkPersonButton": "Send Request",
     "linkPersonSuccess": "Request sent.",
     "linkPersonError": "Could not send request.",
-    "pendingRequestsAria": "Incoming link requests",
     "pendingRequestsTitle": "Incoming link requests",
     "pendingRequestsEmpty": "No pending requests.",
     "approveButton": "Approve",
@@ -176,7 +178,6 @@
     "defaultCountry": "Default map country",
     "defaultCountryHelp": "Map opens centered here whenever you sign in.",
     "world": "World",
-    "settingsAria": "Settings",
     "language": "Language",
     "languageHelp": "Changes menus, labels, and buttons across the app.",
     "languageEnglish": "English",
@@ -187,7 +188,8 @@
     "primaryTree": "Primary tree",
     "primaryTreeHelp": "Opens automatically every time you sign in.",
     "primaryTreeCurrent": "This is your primary tree",
-    "setPrimaryButton": "Set as primary"
+    "setPrimaryButton": "Set as primary",
+    "menuLabel": "Language, theme and map"
   },
   "saving": "Saving…",
   "timeline": {
@@ -219,7 +221,9 @@
     "save": "Save period",
     "stillKnows": "Still in touch",
     "title": "Timeline of who you know",
-    "to": "To year"
+    "to": "To year",
+    "addTitleFor": "How do you know {{name}}?",
+    "requiredFor": "Enter a group name and a start year"
   },
   "fields": {
     "add": "Add field",
@@ -228,7 +232,7 @@
     "empty": "No fields yet",
     "label": "Field name",
     "labelRequired": "Enter a field name",
-    "manage": "Group fields",
+    "manage": "What to write down about people",
     "restricted": "restricted",
     "title": "Group fields",
     "type": "Type",
@@ -237,7 +241,7 @@
     "visibleToMembers": "Everyone in the group"
   },
   "hierarchy": {
-    "centre": "Centre of the chart",
+    "centre": "See relatives from the point of view of",
     "hint": "Tap anyone to see the chart from them",
     "empty": "No people in this group yet. Add the first one with the + button",
     "genChildren": "Children",
@@ -298,7 +302,8 @@
     "removeButton": "Remove",
     "invitationsHeading": "Waiting to join",
     "waiting": "Invited as {{role}}, not signed in yet",
-    "cancelInviteAria": "Cancel the invitation for {{email}}"
+    "cancelInviteAria": "Cancel the invitation for {{email}}",
+    "menuLabel": "Members and invitations"
   },
   "signIn": {
     "google": "Continue with Google",
@@ -354,7 +359,7 @@
     },
     "kin": {
       "title": "It knows the right Thai word for each relative",
-      "body": "Say who is whose parent and which side of the family they are on. The hierarchy then names each relative from the point of view of the person you pick.",
+      "body": "Say who is whose parent and which side of the family they are on. The Relatives view then names each relative from the point of view of the person you pick.",
       "fathersFather": "Father’s father",
       "fathersMother": "Father’s mother",
       "mothersFather": "Mother’s father",

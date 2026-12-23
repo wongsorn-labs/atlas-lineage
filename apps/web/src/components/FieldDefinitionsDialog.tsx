@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { ListPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { useDeleteFieldDefinition, useCreateFieldDefinition, useFieldDefinitions } from '../hooks/useFieldDefinitions';
 import type { FieldValueType, FieldVisibility } from '@wongsorn-labs/atlas-lineage-shared';
@@ -45,9 +47,7 @@ export function FieldDefinitionsDialog({ treeId, canEdit }: FieldDefinitionsDial
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="text-xs text-(--text-muted) underline underline-offset-2 hover:text-(--text-primary)">
-        {t('fields.manage')}
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={ListPlus} label={t('fields.manage')} note={defs.length || undefined} data-testid="fields-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('fields.title')}</DialogTitle>

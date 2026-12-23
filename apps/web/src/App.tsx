@@ -125,29 +125,31 @@ export default function App() {
       {/* Views fill everything below the top bar; nothing else takes screen width. */}
       <main className="absolute inset-x-0 bottom-0 top-14">
         <ViewSwitcher value={viewMode} onChange={setViewMode} />
-
-        {viewMode === 'people' ? (
-          <PeopleView persons={persons} selectedPerson={selectedPerson} onSelectPerson={setSelectedPerson} />
-        ) : viewMode === 'timeline' ? (
-          <TimelineView persons={persons} onSelectPerson={setSelectedPerson} />
-        ) : viewMode === 'hierarchy' ? (
-          <HierarchyView treeId={currentTreeId} persons={persons} onSelectPerson={setSelectedPerson} />
-        ) : viewMode === 'map' ? (
-          <MapView
-            persons={persons}
-            relationships={relationships}
-            selectedPerson={selectedPerson}
-            onSelectPerson={setSelectedPerson}
-          />
-        ) : (
-          <FamilyChart
-            persons={persons}
-            relationships={relationships}
-            selectedPerson={selectedPerson}
-            onSelectPerson={setSelectedPerson}
-          />
-        )}
-        {selectedPerson && <PersonPanel person={selectedPerson} onSelect={setSelectedPerson} />}
+        {/* The tabs take the bottom 64px on phones; views and the person sheet sit above them. */}
+        <div className="absolute inset-x-0 top-0 bottom-16 sm:bottom-0">
+          {viewMode === 'people' ? (
+            <PeopleView persons={persons} selectedPerson={selectedPerson} onSelectPerson={setSelectedPerson} />
+          ) : viewMode === 'timeline' ? (
+            <TimelineView persons={persons} onSelectPerson={setSelectedPerson} />
+          ) : viewMode === 'hierarchy' ? (
+            <HierarchyView treeId={currentTreeId} persons={persons} onSelectPerson={setSelectedPerson} />
+          ) : viewMode === 'map' ? (
+            <MapView
+              persons={persons}
+              relationships={relationships}
+              selectedPerson={selectedPerson}
+              onSelectPerson={setSelectedPerson}
+            />
+          ) : (
+            <FamilyChart
+              persons={persons}
+              relationships={relationships}
+              selectedPerson={selectedPerson}
+              onSelectPerson={setSelectedPerson}
+            />
+          )}
+          {selectedPerson && <PersonPanel person={selectedPerson} onSelect={setSelectedPerson} />}
+        </div>
       </main>
     </div>
   );
