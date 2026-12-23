@@ -161,7 +161,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
         onClick={() => setAddOpen(true)}
         aria-label={t('sidebar.addPersonAria')}
         data-testid="add-person-button"
-        className="absolute bottom-4 right-4 z-(--z-dropdown) flex size-14 items-center justify-center rounded-full bg-(--gold) text-(--text-primary) shadow-(--shadow-gold-glow) transition-transform hover:opacity-90 active:scale-95"
+        className="absolute bottom-4 right-4 z-(--z-dropdown) flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-(--shadow-gold-glow) transition-transform hover:opacity-90 active:scale-95"
       >
         <UserPlus className="size-5" />
       </button>
