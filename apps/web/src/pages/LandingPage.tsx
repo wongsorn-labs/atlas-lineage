@@ -66,11 +66,17 @@ export function LandingPage() {
           <div className="bg-(--landing) text-(--landing-foreground)">
             <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:py-24">
               <div>
-                <h1 className="font-display whitespace-pre-line text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight xl:text-6xl xl:leading-tight">
-                  {t('landing.hero.title')}
+                <h1 className="font-display text-4xl font-bold leading-tight sm:text-5xl sm:leading-tight xl:text-6xl xl:leading-tight">
+                  {t('landing.hero.title')
+                    .split('\n')
+                    .map((line) => (
+                      <span key={line} className="landing-enter block">
+                        {line}{' '}
+                      </span>
+                    ))}
                 </h1>
-                <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-85">{t('landing.hero.body')}</p>
-                <div id="sign-in" className="mt-8 scroll-mt-24">
+                <p className="landing-enter mt-5 max-w-xl text-lg leading-relaxed text-(--landing-foreground)/85">{t('landing.hero.body')}</p>
+                <div id="sign-in" className="landing-enter mt-8 scroll-mt-24">
                   <SignInPanel />
                 </div>
               </div>
@@ -95,7 +101,7 @@ export function LandingPage() {
               <p className="mt-4 max-w-lg leading-relaxed text-muted-foreground">{t('landing.kin.body')}</p>
               <dl className="mt-8 grid grid-cols-2 gap-x-6 sm:grid-cols-3">
                 {KIN.map(({ key, label }) => (
-                  <div key={key} className="flex flex-col-reverse border-t border-border py-4">
+                  <div key={key} className="landing-reveal flex flex-col-reverse border-t border-border py-4">
                     <dt className="text-sm text-muted-foreground">{t(`landing.kin.${key}`)}</dt>
                     <dd lang="th" className="text-3xl font-bold leading-normal text-primary">{label}</dd>
                   </div>
@@ -105,7 +111,7 @@ export function LandingPage() {
 
             <ul>
               {DETAILS.map((key) => (
-                <li key={key} className="border-t border-border py-6 first:border-t-0 first:pt-0">
+                <li key={key} className="landing-reveal border-t border-border py-6 first:border-t-0 first:pt-0">
                   <h3 className="text-lg font-semibold">{t(`landing.details.${key}.title`)}</h3>
                   <p className="mt-1.5 max-w-prose leading-relaxed text-muted-foreground">{t(`landing.details.${key}.body`)}</p>
                 </li>
