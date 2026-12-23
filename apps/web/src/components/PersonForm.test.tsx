@@ -2,10 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { PersonForm } from './PersonForm';
+import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
 
 const noop = () => {};
 
 describe('PersonForm', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+
   it('renders all fields, with death year hidden until checked', () => {
     render(<PersonForm onSubmit={noop} onCancel={noop} />);
     expect(screen.getByTestId('name-input')).toBeInTheDocument();
@@ -44,7 +47,7 @@ describe('PersonForm', () => {
     await user.type(screen.getByTestId('nickname-input'), 'ต้น');
     await user.click(screen.getByRole('button', { name: /add person/i }));
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ nickname: 'ต้น' }));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ nickname: 'ต้น' }), null);
     });
   });
 
@@ -64,7 +67,7 @@ describe('PersonForm', () => {
     await user.type(screen.getByLabelText(/โรงเรียน/), 'ม.4');
     await user.click(screen.getByRole('button', { name: /add person/i }));
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ attributes: { school: 'ม.4' } }));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ attributes: { school: 'ม.4' } }), null);
     });
   });
 
@@ -78,6 +81,7 @@ describe('PersonForm', () => {
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ nickname: 'Ada', birthYear: 1815 }),
+        null,
       );
     });
   });
@@ -97,9 +101,9 @@ describe('PersonForm', () => {
     render(<PersonForm onSubmit={onSubmit} onCancel={noop} />);
     await user.type(screen.getByTestId('nickname-input'), 'Somchai');
     await user.type(screen.getByTestId('birth-year-input'), '2533');
-    await user.click(screen.getByRole('button', { name: /add person/i }));
+    await user.click(screen.getByRole('button', { name: 'เพิ่มบุคคล' }));
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthYear: 1990 }));
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthYear: 1990 }), null);
     });
     await i18n.changeLanguage('en');
   });
@@ -130,5 +134,85 @@ describe('PersonForm', () => {
     expect((screen.getByTestId('name-input') as HTMLInputElement).value).toBe('Grace Hopper');
     expect((screen.getByTestId('death-year-input') as HTMLInputElement).value).toBe('1992');
     expect(screen.getByRole('button', { name: /update/i })).toBeInTheDocument();
+  });
+
+  it('shows the nickname error in the language of the app', async () => {
+    await i18n.changeLanguage('th');
+    render(<PersonForm onSubmit={noop} onCancel={noop} />);
+    await userEvent.click(screen.getByRole('button', { name: 'เพิ่มบุคคล' }));
+    expect(await screen.findByText('กรุณาใส่ชื่อที่เรียก')).toBeInTheDocument();
+  });
+
+  it('pins a Thai province, and unpins it when the place changes', async () => {
+    const user = userEvent.setup();
+    render(<PersonForm onSubmit={noop} onCancel={noop} />);
+    const place = screen.getByTestId('birth-place-input');
+    await user.type(place, 'Lampang');
+    expect(screen.getByTestId('birth-lat-input')).toHaveValue(18.2888);
+    expect(screen.getByTestId('place-status')).toHaveTextContent('Lampang is pinned');
+    await user.type(place, ' hospital');
+    expect(screen.getByTestId('birth-lat-input')).toHaveValue(null);
+  });
+
+  it('keeps coordinates the user entered when the place is free text', async () => {
+    const user = userEvent.setup();
+    render(<PersonForm onSubmit={noop} onCancel={noop} />);
+    await user.type(screen.getByTestId('birth-lat-input'), '48.85');
+    await user.type(screen.getByTestId('birth-lng-input'), '2.35');
+    await user.type(screen.getByTestId('birth-place-input'), 'Paris');
+    expect(screen.getByTestId('birth-lat-input')).toHaveValue(48.85);
+  });
+
+  it('sends null for a cleared field so an update removes the old value', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const initial = {
+      id: 1, name: 'Ada', nickname: 'Ada', gender: null, birthYear: 1815, birthLat: 18.2888, birthLng: 99.4909, birthPlace: 'Lampang', notes: null, createdAt: '', updatedAt: '',
+    } as Person;
+    render(<PersonForm initial={initial} onSubmit={onSubmit} onCancel={noop} />);
+    await user.clear(screen.getByTestId('birth-year-input'));
+    await user.clear(screen.getByTestId('birth-place-input'));
+    await user.click(screen.getByRole('button', { name: /update/i }));
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthYear: null, birthLat: null, birthLng: null }), null);
+    });
+  });
+
+  it('opens the section that holds an invalid value', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<PersonForm onSubmit={onSubmit} onCancel={noop} />);
+    const section = screen.getByRole('button', { name: /birth and death/i });
+    expect(section).toHaveAttribute('aria-expanded', 'false');
+    await user.type(screen.getByTestId('nickname-input'), 'Ada');
+    await user.type(screen.getByTestId('birth-day-input'), '45');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    expect(await screen.findByText('Check the day and year')).toBeInTheDocument();
+    expect(section).toHaveAttribute('aria-expanded', 'true');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('asks for a year with the chosen group and submits both', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<PersonForm groupNames={['Running club']} onSubmit={onSubmit} onCancel={noop} />);
+    await user.type(screen.getByTestId('nickname-input'), 'Ball');
+    await user.click(screen.getByRole('button', { name: 'Running club' }));
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    expect(await screen.findByText(/a year between/i)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await user.type(screen.getByTestId('known-year-input'), '2018');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { groupName: 'Running club', fromYear: 2018 });
+    });
+  });
+
+  it('stays open with a message when saving fails', async () => {
+    const user = userEvent.setup();
+    render(<PersonForm onSubmit={() => Promise.reject(new Error('500'))} onCancel={noop} />);
+    await user.type(screen.getByTestId('nickname-input'), 'Ada');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    expect(await screen.findByText(/could not save/i)).toBeInTheDocument();
   });
 });

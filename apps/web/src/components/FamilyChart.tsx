@@ -28,7 +28,8 @@ function PersonMark({
   offsetX?: number;
 }) {
   const { person } = node;
-  const { bg, fg } = getAvatarColors(person.name);
+  const shownName = person.nickname ?? person.name;
+  const { bg, fg } = getAvatarColors(shownName);
   const years = [person.birthYear, person.deathYear]
     .filter((y) => y != null)
     .map((y) => (buddhistEra ? toBuddhistYear(y) : y))
@@ -75,19 +76,21 @@ function PersonMark({
           />
         </>
       ) : (
-        <circle cx={CARD_WIDTH / 2} cy={26} r={22} fill={bg} />
+        <>
+          <circle cx={CARD_WIDTH / 2} cy={26} r={22} fill={bg} />
+          <text
+            x={CARD_WIDTH / 2}
+            y={26}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill={fg}
+            fontSize={13}
+            fontWeight={700}
+          >
+            {getInitials(shownName)}
+          </text>
+        </>
       )}
-      <text
-        x={CARD_WIDTH / 2}
-        y={26}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill={fg}
-        fontSize={13}
-        fontWeight={700}
-      >
-        {getInitials(person.name)}
-      </text>
       <text
         x={CARD_WIDTH / 2}
         y={62}
@@ -97,7 +100,7 @@ function PersonMark({
         fontWeight={600}
         fontFamily="var(--font-display)"
       >
-        {(person.nickname ?? person.name).length > 14 ? `${(person.nickname ?? person.name).slice(0, 13)}…` : (person.nickname ?? person.name)}
+        {shownName.length > 14 ? `${shownName.slice(0, 13)}…` : shownName}
       </text>
       {years && (
         <text

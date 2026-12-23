@@ -78,4 +78,15 @@ describe('PersonCard', () => {
       expect(screen.queryByTestId(id)).not.toBeInTheDocument();
     }
   });
+
+  it('saves the chosen person as the parent, not the person on the card', async () => {
+    const create = vi.spyOn(api.relationships, 'create').mockResolvedValue({} as never);
+    setup();
+    await userEvent.click(screen.getByTestId('add-relationship-button'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Nueng' }));
+    await userEvent.click(screen.getByRole('option', { name: 'Parent' }));
+    await userEvent.click(screen.getByRole('button', { name: /^add relationship$/i }));
+    // A row's type is personId's role toward relatedPersonId.
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ personId: 2, relatedPersonId: 1, type: 'parent', side: null }, 1));
+  });
 });

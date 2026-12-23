@@ -3,6 +3,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { server } from './mocks/server';
 import en from '../i18n/locales/en.json';
+import th from '../i18n/locales/th.json';
 
 // jsdom doesn't implement PointerEvent; Base UI's interactive primitives
 // (Checkbox, Combobox, Dialog, ...) rely on it for click/press handling.
@@ -51,7 +52,7 @@ if (typeof window !== 'undefined' && !window.PointerEvent) {
 i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
-  resources: { en: { translation: en } },
+  resources: { en: { translation: en }, th: { translation: th } },
   interpolation: { escapeValue: false },
 });
 

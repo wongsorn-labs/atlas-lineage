@@ -1,16 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { LogOut, Search, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { PersonForm } from './PersonForm';
+import { PersonForm, type KnownThrough, type PersonFormValues } from './PersonForm';
 import { MenuSection, TreeMenu } from './TreeMenu';
 import { SettingsDialog } from './SettingsDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
-import { useCreatePerson } from '@/hooks/usePersons';
+import { useCreatePerson, useUpdatePerson } from '@/hooks/usePersons';
+import { useCreatePeriod } from '@/hooks/usePeriods';
+import { useGroups } from '@/hooks/useGroups';
 import { useFieldDefinitions } from '@/hooks/useFieldDefinitions';
 import { useSearchContext } from '@/hooks/usePeopleSearch';
 import { describeMatch, displayName, searchPeople } from '@/lib/personSearch';
@@ -36,6 +38,11 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
   const [addOpen, setAddOpen] = useState(false);
   const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
   const createPerson = useCreatePerson(currentTreeId);
+  const updatePerson = useUpdatePerson(currentTreeId);
+  const createPeriod = useCreatePeriod(currentTreeId);
+  const { data: groups = [] } = useGroups(currentTreeId);
+  // Set once the person is saved but their group is not, so a retry does not add them twice.
+  const savedPersonId = useRef<number | null>(null);
   const searchContext = useSearchContext(currentTreeId);
 
   const matches = useMemo(() => {
@@ -47,6 +54,18 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
     onSelectPerson(person);
     setSearch('');
     setMobileSearchOpen(false);
+  };
+
+  const setAddDialog = (open: boolean) => {
+    savedPersonId.current = null;
+    setAddOpen(open);
+  };
+
+  const addPerson = async (values: PersonFormValues, known: KnownThrough | null) => {
+    if (savedPersonId.current == null) savedPersonId.current = (await createPerson.mutateAsync(values)).id;
+    else await updatePerson.mutateAsync({ id: savedPersonId.current, data: values });
+    if (known) await createPeriod.mutateAsync({ personId: savedPersonId.current, ...known, toYear: null });
+    setAddDialog(false);
   };
 
   const searchField = (
@@ -80,7 +99,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
                   className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
                   onClick={() => pick(person)}
                 >
-                  <Avatar name={person.name} photo={person.photo} className="h-7 w-7 text-[10px]" />
+                  <Avatar name={displayName(person)} photo={person.photo} className="h-7 w-7 text-[10px]" />
                   <span className="min-w-0">
                     <span id={`search-result-${person.id}`} className="block truncate">
                       {displayName(person)}
@@ -104,7 +123,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
     <>
       <header
         data-testid="top-bar"
-        className="absolute inset-x-0 top-0 z-(--z-popover) flex h-14 items-center gap-2 border-b border-(--border) bg-(--bg-card) px-3"
+        className="absolute inset-x-0 top-0 z-(--z-topbar) flex h-14 items-center gap-2 border-b border-(--border) bg-(--bg-card) px-3"
       >
         <img src="/icon-192.png" alt="" className="hidden h-8 w-8 flex-shrink-0 rounded-lg sm:block" />
         <Select
@@ -138,7 +157,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
           </button>
           <button
             type="button"
-            onClick={() => setAddOpen(true)}
+            onClick={() => setAddDialog(true)}
             aria-label={t('sidebar.addPersonAria')}
             data-testid="add-person-button-mobile"
             className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:hidden"
@@ -159,14 +178,14 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
       </header>
 
       {mobileSearchOpen && (
-        <div className="absolute inset-x-0 top-14 z-(--z-popover) border-b border-(--border) bg-(--bg-card) p-3 md:hidden">
+        <div className="absolute inset-x-0 top-14 z-(--z-topbar) border-b border-(--border) bg-(--bg-card) p-3 md:hidden">
           {searchField}
         </div>
       )}
 
       <button
         type="button"
-        onClick={() => setAddOpen(true)}
+        onClick={() => setAddDialog(true)}
         aria-label={t('sidebar.addPersonAria')}
         data-testid="add-person-button"
         className="absolute bottom-4 right-4 z-(--z-dropdown) hidden size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-(--shadow-gold-glow) transition-transform hover:opacity-90 active:scale-95 sm:flex"
@@ -174,19 +193,17 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
         <UserPlus className="size-5" />
       </button>
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+      <Dialog open={addOpen} onOpenChange={setAddDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('person.addTitle')}</DialogTitle>
           </DialogHeader>
           <PersonForm
             fieldDefinitions={fieldDefinitions}
-            onSubmit={async (values) => {
-              await createPerson.mutateAsync(values);
-              setAddOpen(false);
-            }}
-            onCancel={() => setAddOpen(false)}
-            isLoading={createPerson.isPending}
+            groupNames={groups.map((g) => g.name)}
+            onSubmit={addPerson}
+            onCancel={() => setAddDialog(false)}
+            isLoading={createPerson.isPending || updatePerson.isPending || createPeriod.isPending}
           />
         </DialogContent>
       </Dialog>

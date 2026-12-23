@@ -102,7 +102,7 @@ export function ClueSearch({ sample }: { sample: SampleTree }) {
             const why = describeMatch(reason, t);
             return (
               <li key={person.id} className="flex min-h-16 items-center gap-3 border-b border-border px-1 last:border-b-0">
-                <Avatar name={person.name} className="size-10 text-sm" />
+                <Avatar name={person.nickname ?? person.name} className="size-10 text-sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{displayName(person)}</span>
                   <span className="block truncate text-sm text-muted-foreground">{why ?? person.name}</span>

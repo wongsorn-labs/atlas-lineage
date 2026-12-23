@@ -99,7 +99,7 @@ export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyView
                         isCentre ? 'border-(--gold) ring-2 ring-(--gold)/40' : 'border-(--border)'
                       }`}
                     >
-                      <Avatar name={n.name} photo={n.photo} className="h-11 w-11 text-sm" />
+                      <Avatar name={shown} photo={n.photo} className="h-11 w-11 text-sm" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-(--text-primary)">{shown}</span>
                         {n.name !== shown && (
