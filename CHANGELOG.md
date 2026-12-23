@@ -1,3 +1,19 @@
+# [0.3.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.2.1...v0.3.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **web:** make icons on green readable ([7c3b81f](https://github.com/wongsorn-labs/atlas-lineage/commit/7c3b81fe6db512b8dfd702632ade6b77cc9e84c1))
+* **web:** make the selected view tab readable ([3cc3184](https://github.com/wongsorn-labs/atlas-lineage/commit/3cc3184949d88fe1c9a90daf018ef4b86987408b))
+* **web:** switch home page sample data with language ([af87c54](https://github.com/wongsorn-labs/atlas-lineage/commit/af87c54632a62c6f23b850ee9fc5bd590fbc6335))
+
+
+### Features
+
+* **web:** add a public home page ([23e7645](https://github.com/wongsorn-labs/atlas-lineage/commit/23e764576566d3a4757498bbc7d10748e4332aea))
+* **web:** animate the home page ([27bd577](https://github.com/wongsorn-labs/atlas-lineage/commit/27bd577564ea92f11a76846ebcc0fba624c016ea))
+* **web:** open person cards on the home page ([a951560](https://github.com/wongsorn-labs/atlas-lineage/commit/a951560d22cf1259ee700314e452a67624f1dc31))
+
 ## [0.2.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.2.0...v0.2.1) (2026-12-23)
 
 
