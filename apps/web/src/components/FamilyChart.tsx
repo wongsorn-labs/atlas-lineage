@@ -265,8 +265,8 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
                     strokeWidth={1}
                   />
                   <g aria-label={t('chart.coupleLabel')} role="img">
-                    <circle cx={seamX} cy={-8} r={10} className="fill-(--gold)" />
-                    <text x={seamX} y={-4} textAnchor="middle" fontSize={11} className="fill-(--text-primary)">♥</text>
+                    <circle cx={seamX} cy={-8} r={10} className="fill-primary" />
+                    <text x={seamX} y={-4} textAnchor="middle" fontSize={11} className="fill-primary-foreground">♥</text>
                   </g>
                   <PersonMark
                     node={pair.a}
