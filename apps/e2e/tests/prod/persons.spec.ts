@@ -9,8 +9,6 @@ async function addPersonViaUi(page: import('@playwright/test').Page, nickname: s
   await page.getByTestId('add-person-button').click();
   await page.getByTestId('nickname-input').fill(nickname);
   await page.getByRole('button', { name: /add person/i }).click();
-  // Seed through the UI rather than the mock store: the real treeId for this prod
-  // account is only known once the app resolves it from the real GET /trees.
   await selectPerson(page, nickname);
 }
 
