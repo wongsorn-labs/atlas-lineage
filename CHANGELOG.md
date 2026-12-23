@@ -1,3 +1,10 @@
+## [0.2.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.2.0...v0.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **web:** stop map crash under StrictMode ([b56464b](https://github.com/wongsorn-labs/atlas-lineage/commit/b56464b6cbc4fc2f45215936a75e88efeb69b897)), closes [#12](https://github.com/wongsorn-labs/atlas-lineage/issues/12)
+
 # [0.2.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
