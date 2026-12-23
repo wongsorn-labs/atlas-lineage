@@ -30,7 +30,7 @@ export function ViewSwitcher({ value, onChange }: ViewSwitcherProps) {
           aria-label={t(labelKey)}
           title={t(labelKey)}
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-            value === mode ? 'bg-(--gold) text-(--text-primary)' : 'text-(--text-muted) hover:text-(--text-primary)'
+            value === mode ? 'bg-primary text-primary-foreground' : 'text-(--text-muted) hover:text-(--text-primary)'
           }`}
           aria-pressed={value === mode}
         >
