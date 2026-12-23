@@ -7,7 +7,7 @@ let bad = 0;
 const check = (ok, what) => { console.log(ok ? 'PASS' : 'FAIL', what); if (!ok) bad++; };
 
 async function open({ width, height, lang, theme, mobile = false }) {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1, reducedMotion: 'reduce' });
   await context.addInitScript(([l, t]) => { if (!localStorage.getItem('lang')) { localStorage.setItem('lang', l); localStorage.setItem('theme', t); } }, [lang, theme]);
   const calls = [];
   await context.route('**/api/**', (r) => { calls.push(new globalThis.URL(r.request().url()).pathname); return r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); });
@@ -29,6 +29,7 @@ for (const s of [
   { name: 'tablet-th-light', width: 820, height: 1100, lang: 'th', theme: 'light' },
 ]) {
   const { page, calls, errors, context } = await open(s);
+  check((await page.evaluate(() => document.getAnimations().length)) === 0 && (await page.locator('[data-playback-control]').count()) === 0, `${s.name}: still under reduced motion`);
   await page.screenshot({ path: `shots/${s.name}-top.png` });
   await page.screenshot({ path: `shots/${s.name}-full.jpg`, fullPage: true, type: 'jpeg', quality: 80 });
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -90,7 +91,7 @@ const answers = {
   '/api/relationships/hierarchy': [{ personId: 1, generation: 0, role: 'self', label: 'ตัวเอง', ...people[0] }, { personId: 2, generation: -1, role: 'parent', label: 'พ่อ', ...people[1] }],
 };
 for (const theme of ['light', 'dark']) for (const [where, signedIn] of [['home', false], ['app', true]]) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
   await context.addInitScript((t) => { localStorage.setItem('lang', 'th'); localStorage.setItem('theme', t); }, theme);
   await context.route('**/api/**', (r) => { const path = new globalThis.URL(r.request().url()).pathname; return signedIn ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answers[path] ?? []) }) : r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }); });
   const page = await context.newPage();
@@ -114,6 +115,92 @@ for (const theme of ['light', 'dark']) for (const [where, signedIn] of [['home',
     check(fab >= 4.5, `${where} ${theme} add-person button: contrast ${fab.toFixed(2)}`);
   }
   if (signedIn) await page.screenshot({ path: `shots/app-${theme}.png` });
+  await context.close();
+}
+
+// Motion, recorded.
+const smoothScroll = (page, y, ms) => page.evaluate(([y, ms]) => new Promise((done) => {
+  const from = scrollY, t0 = performance.now();
+  const tick = (t) => { const k = Math.min(1, (t - t0) / ms); scrollTo(0, from + (y - from) * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(tick); else done(); };
+  requestAnimationFrame(tick);
+}), [y, ms]);
+for (const s of [
+  { name: 'desktop-th-light', width: 1280, height: 800, lang: 'th', theme: 'light' },
+  { name: 'desktop-th-dark', width: 1280, height: 800, lang: 'th', theme: 'dark' },
+  { name: 'mobile-th-light', width: 390, height: 844, lang: 'th', theme: 'light', mobile: true },
+  { name: 'mobile-th-dark', width: 390, height: 844, lang: 'th', theme: 'dark', mobile: true },
+]) {
+  const context = await browser.newContext({ viewport: { width: s.width, height: s.height }, isMobile: !!s.mobile, hasTouch: !!s.mobile, reducedMotion: 'no-preference', recordVideo: { dir: 'video', size: { width: s.width, height: s.height } } });
+  await context.addInitScript(([l, t]) => { localStorage.setItem('lang', l); localStorage.setItem('theme', t); }, [s.lang, s.theme]);
+  await context.route('**/api/**', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  const page = await context.newPage();
+  const errors = []; let tiles = 0;
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('request', (r) => { if (/tile\.openstreetmap/.test(r.url())) tiles++; });
+  await page.goto(URL);
+  const search = page.getByTestId('clue-search'), box = search.getByRole('searchbox');
+  await box.waitFor();
+  const top = (loc, pad) => loc.evaluate((el, pad) => el.getBoundingClientRect().top + scrollY - pad, pad);
+  if (s.mobile) { await page.waitForTimeout(1800); await smoothScroll(page, await top(search, 80), 900); }
+  const typed = new Set(); const heights = new Set();
+  for (let i = 0; i < 170; i++) { typed.add(await box.inputValue()); heights.add(await page.evaluate(() => document.documentElement.scrollHeight)); await page.waitForTimeout(100); }
+  check(typed.size > 12, `${s.name}: search types itself (${typed.size} different queries)`);
+  check(heights.size === 1, `${s.name}: page height steady while typing (${[...heights]})`);
+  check(await search.locator('[data-playback-control]').textContent() === 'เล่นอีกครั้ง', `${s.name}: search stops after one round`);
+  const demo = page.getByTestId('live-views');
+  await smoothScroll(page, await top(demo, s.mobile ? 150 : 130), 1200);
+  const cdp = await context.newCDPSession(page);
+  if (s.mobile) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const pressed = () => demo.locator('button[aria-pressed="true"]').first().getAttribute('aria-label');
+  const seen = [];
+  const frames = page.evaluate(() => new Promise((done) => { const gaps = []; let last = performance.now(); const t0 = last; const tick = (t) => { gaps.push(t - last); last = t; if (t - t0 < 16500) requestAnimationFrame(tick); else done(gaps.sort((a, b) => a - b)); }; requestAnimationFrame(tick); }));
+  for (let i = 0; i < 82; i++) { const v = await pressed(); if (seen.at(-1) !== v) { seen.push(v); if (seen.length > 1) await demo.screenshot({ path: `shots/motion-${s.name}-${seen.length}.jpg`, type: 'jpeg', quality: 70 }); } await page.waitForTimeout(200); }
+  const gaps = await frames;
+  console.log(`INFO ${s.name}: ${gaps.length} frames, median ${gaps[gaps.length >> 1].toFixed(1)} ms, p95 ${gaps[Math.floor(gaps.length * 0.95)].toFixed(1)} ms, worst ${gaps.at(-1).toFixed(0)} ms`);
+  if (s.mobile) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  check(seen.length === 5 && seen[0] === seen[4], `${s.name}: views tour once (${seen.join(' > ')})`);
+  check(tiles === 0, `${s.name}: no map tiles before the map is opened (${tiles})`);
+  const mapTab = demo.locator('button[aria-pressed]').first();
+  await (s.mobile ? mapTab.tap() : mapTab.click());
+  await page.waitForTimeout(3000);
+  await smoothScroll(page, await page.evaluate(() => document.documentElement.scrollHeight), 3500);
+  await page.waitForTimeout(800);
+  check(errors.length === 0, `${s.name}: no page errors in motion ${errors.join('|')}`);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  check(over <= 0, `${s.name}: no sideways scroll in motion (${over})`);
+  const video = page.video();
+  await context.close();
+  await video.saveAs(`shots/${s.name}.webm`);
+}
+// Taking over while it plays: by click, by keyboard, and with the pause button.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+  await context.addInitScript(() => { localStorage.setItem('lang', 'en'); });
+  await context.route('**/api/**', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  const page = await context.newPage();
+  await page.goto(URL);
+  const search = page.getByTestId('clue-search'), box = search.getByRole('searchbox');
+  await page.waitForFunction(() => { const v = document.querySelector('[data-testid=clue-search] input').value; return v && 'university'.startsWith(v) && v !== 'university'; });
+  await box.click();
+  check((await box.inputValue()) === 'university', 'click mid-word completes the clue');
+  await box.fill('bicycle');
+  await page.waitForTimeout(3500);
+  check((await box.inputValue()) === 'bicycle' && await search.getByText('Work: Bicycle shop').isVisible(), 'visitor search is left alone');
+  await search.getByRole('button', { name: 'Play again' }).click();
+  await page.waitForTimeout(3200);
+  check((await box.inputValue()).length > 0 && (await box.inputValue()) !== 'bicycle', 'play again runs with the mouse still on the button');
+  await search.getByRole('button', { name: 'Pause' }).click();
+  const at = await box.inputValue(); await page.waitForTimeout(3000);
+  check((await box.inputValue()) === at, 'pause holds');
+  const demo = page.getByTestId('live-views');
+  await page.mouse.move(0, 0);
+  await demo.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(4600);
+  const chart = demo.locator('button[aria-pressed="true"]').first();
+  check((await chart.getAttribute('aria-label')) === 'Chart', 'tour reached the chart');
+  await chart.focus();
+  await page.waitForTimeout(4600);
+  check((await chart.getAttribute('aria-label')) === 'Chart', 'keyboard focus stops the tour');
   await context.close();
 }
 await browser.close();
