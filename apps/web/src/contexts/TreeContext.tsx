@@ -6,7 +6,7 @@ import type { FamilyTreeMembership } from '@wongsorn-labs/atlas-lineage-shared';
 
 const STORAGE_KEY = 'currentTreeId';
 
-interface TreeContextValue {
+export interface TreeContextValue {
   trees: FamilyTreeMembership[];
   currentTree: FamilyTreeMembership | null;
   currentTreeId: number | null;
@@ -14,7 +14,8 @@ interface TreeContextValue {
   setCurrentTreeId: (id: number) => void;
 }
 
-const TreeContext = createContext<TreeContextValue | null>(null);
+/** Exported so the home page can show the real views on its own sample tree. */
+export const TreeContext = createContext<TreeContextValue | null>(null);
 
 export function TreeProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();

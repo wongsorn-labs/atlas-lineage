@@ -7,8 +7,13 @@ import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
 
 vi.mock('./hooks/usePersons');
 vi.mock('./hooks/useRelationships');
+const auth = vi.hoisted(() => ({
+  user: { id: '1', email: 'test@test.com' } as { id: string; email: string } | null,
+  isLoading: false,
+}));
+vi.mock('./pages/LandingPage', () => ({ LandingPage: () => <div data-testid="landing-page" /> }));
 vi.mock('./contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: '1', email: 'test@test.com' }, isLoading: false, signIn: vi.fn(), signOut: vi.fn(), signInWithGoogle: vi.fn() }),
+  useAuth: () => ({ ...auth, signIn: vi.fn(), signOut: vi.fn(), signInWithGoogle: vi.fn() }),
   AuthProvider: ({ children }: { children: import('react').ReactNode }) => <>{children}</>,
 }));
 vi.mock('./contexts/TreeContext', () => ({
@@ -58,6 +63,9 @@ function makeRelationshipsQuery(
 
 describe('App', () => {
   beforeEach(() => {
+    auth.user = { id: '1', email: 'test@test.com' };
+    auth.isLoading = false;
+    localStorage.removeItem('hadSession');
     vi.mocked(usePersons).mockReturnValue(makePersonsQuery());
     vi.mocked(useRelationships).mockReturnValue(makeRelationshipsQuery());
   });
@@ -89,5 +97,35 @@ describe('App', () => {
     expect(screen.getByText('Could not load family data')).toBeInTheDocument();
     expect(retryPeople).toHaveBeenCalledTimes(1);
     expect(retryRelationships).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows visitors the home page without waiting for the session check', () => {
+    auth.user = null;
+    auth.isLoading = true;
+
+    const { rerender } = render(<App />);
+    expect(screen.getByTestId('landing-page')).toBeInTheDocument();
+
+    auth.isLoading = false;
+    rerender(<App />);
+    expect(screen.getByTestId('landing-page')).toBeInTheDocument();
+  });
+
+  it('keeps the loading screen for a browser that was signed in, until it signs out', () => {
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId('top-bar')).toBeInTheDocument();
+    unmount();
+
+    // The next visit: the session check has not answered yet.
+    auth.user = null;
+    auth.isLoading = true;
+    const next = render(<App />);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByTestId('landing-page')).not.toBeInTheDocument();
+
+    auth.isLoading = false;
+    next.rerender(<App />);
+    expect(screen.getByTestId('landing-page')).toBeInTheDocument();
+    expect(localStorage.getItem('hadSession')).toBeNull();
   });
 });

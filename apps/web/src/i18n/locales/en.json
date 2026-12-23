@@ -299,5 +299,95 @@
     "invitationsHeading": "Waiting to join",
     "waiting": "Invited as {{role}}, not signed in yet",
     "cancelInviteAria": "Cancel the invitation for {{email}}"
+  },
+  "signIn": {
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "failed": "Sign-in failed",
+    "noMethod": "No sign-in method is enabled. Contact your administrator."
+  },
+  "landing": {
+    "sampleNote": "Everyone in this example is made up.",
+    "nav": {
+      "views": "Views",
+      "details": "What it keeps",
+      "useDark": "Use dark theme",
+      "useLight": "Use light theme"
+    },
+    "hero": {
+      "title": "Forgot the name? You can still find them.",
+      "body": "Keep the people you know in Atlas Lineage: family, old friends, people from work. Then search by whatever you do remember, like the group you met in, their hometown, or a detail you wrote down."
+    },
+    "search": {
+      "title": "What do you remember about them?",
+      "inputAria": "Search the example"
+    },
+    "clues": {
+      "allergy": {
+        "label": "Allergic to shrimp",
+        "query": "shrimp"
+      },
+      "group": {
+        "label": "From university",
+        "query": "university"
+      },
+      "place": {
+        "label": "Born in Khon Kaen",
+        "query": "Khon Kaen"
+      },
+      "work": {
+        "label": "Works at a hospital",
+        "query": "hospital"
+      }
+    },
+    "views": {
+      "title": "The same people, seen five ways",
+      "hierarchy": "Tap anyone, and the list of relatives rearranges around that person.",
+      "chart": "The whole family by generation, with couples side by side and lines down to their children.",
+      "map": "Where everyone was born, with lines between the people who are related.",
+      "timeline": "Which years you knew each person, and through which group.",
+      "people": "Everyone in one list. Filter by group, or by anything you wrote about them."
+    },
+    "kin": {
+      "title": "It knows the right Thai word for each relative",
+      "body": "Say who is whose parent and which side of the family they are on. The hierarchy then names each relative from the point of view of the person you pick.",
+      "fathersFather": "Father’s father",
+      "fathersMother": "Father’s mother",
+      "mothersFather": "Mother’s father",
+      "mothersMother": "Mother’s mother",
+      "wifesMother": "Wife’s mother",
+      "sistersHusband": "Sister’s husband"
+    },
+    "details": {
+      "nickname": {
+        "title": "Start with a nickname",
+        "body": "The name you call someone is all it takes to add them. A photo, full name, hometown or just a birth year can wait until you know it."
+      },
+      "fields": {
+        "title": "Write down what matters to your group",
+        "body": "The group’s owner adds the fields you need, such as food allergies, workplace or favourite food, and can keep a field visible to editors only."
+      },
+      "sharing": {
+        "title": "Fill it in together",
+        "body": "Invite family by email and choose whether each person can manage the group, edit it, or only look."
+      },
+      "encryption": {
+        "title": "Notes and photos are encrypted",
+        "body": "Notes, photos, place names and the fields you add are encrypted before they are stored. Only people the group lets in can see them."
+      },
+      "everywhere": {
+        "title": "Thai or English, on any screen",
+        "body": "Switch language whenever you like, with Buddhist-era years in Thai. There is a dark theme, and you can install it on your phone’s home screen."
+      }
+    },
+    "closing": {
+      "title": "Start with one person you don’t want to forget",
+      "body": "Sign in, add a nickname, and fill in the rest as it comes back to you.",
+      "action": "Go to sign in"
+    }
   }
 }
