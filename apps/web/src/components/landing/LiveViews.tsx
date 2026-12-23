@@ -5,6 +5,7 @@ import { FamilyChart } from '../FamilyChart';
 import { HierarchyView } from '../HierarchyView';
 import { MapView } from '../MapView';
 import { PeopleView } from '../PeopleView';
+import { PersonPanel } from '../PersonPanel';
 import { TimelineView } from '../TimelineView';
 import { ViewSwitcher, type ViewMode } from '../ViewSwitcher';
 import type { SampleTree } from './sampleTree';
@@ -13,7 +14,10 @@ import type { SampleTree } from './sampleTree';
 export function LiveViews({ sample }: { sample: SampleTree }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<ViewMode>('hierarchy');
-  const [selected, setSelected] = useState<Person | null>(null);
+  // Kept by id, so an open card follows a language switch.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selected = sample.persons.find((p) => p.id === selectedId) ?? null;
+  const setSelected = (person: Person | null) => setSelectedId(person?.id ?? null);
   const shared = { persons: sample.persons, selectedPerson: selected, onSelectPerson: setSelected };
 
   return (
@@ -38,6 +42,7 @@ export function LiveViews({ sample }: { sample: SampleTree }) {
         ) : (
           <FamilyChart {...shared} persons={sample.family} relationships={sample.relationships} />
         )}
+        {selected && <PersonPanel person={selected} onSelect={setSelected} sample />}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">{t('landing.sampleNote')}</p>
     </div>

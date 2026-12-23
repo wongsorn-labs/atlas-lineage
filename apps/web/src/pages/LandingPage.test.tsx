@@ -68,6 +68,15 @@ describe('LandingPage', () => {
     expect(liveViews().getByRole('button', { name: 'ตัวเอง: Nid' })).toBeInTheDocument();
     expect(liveViews().getByRole('button', { name: 'ลูกชาย: Ton' })).toBeInTheDocument();
 
+    // Choosing someone opens their card, without the actions that change data.
+    const card = within(liveViews().getByTestId('person-card'));
+    expect(card.getByText('Community hospital')).toBeInTheDocument();
+    expect(card.queryByTestId('edit-person-button')).not.toBeInTheDocument();
+    expect(card.queryByTestId('delete-person-button')).not.toBeInTheDocument();
+    expect(card.queryByTestId('delete-relationship-button')).not.toBeInTheDocument();
+    await userEvent.click(liveViews().getByRole('button', { name: 'Close menu' }));
+    expect(liveViews().queryByTestId('person-card')).not.toBeInTheDocument();
+
     await userEvent.click(liveViews().getByRole('button', { name: 'Chart' }));
     expect(liveViews().getByRole('button', { name: 'Thana Jaidee' })).toBeInTheDocument();
 

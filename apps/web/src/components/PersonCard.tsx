@@ -24,6 +24,8 @@ interface PersonCardProps {
   person: Person;
   /** Select another person (from the relationship list), or null to close after a delete or unlink. */
   onSelect: (person: Person | null) => void;
+  /** Leaves out every action that changes data. */
+  readOnly?: boolean;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -44,7 +46,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export function PersonCard({ person, onSelect }: PersonCardProps) {
+export function PersonCard({ person, onSelect, readOnly = false }: PersonCardProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
   const [editOpen, setEditOpen] = useState(false);
@@ -184,15 +186,17 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
                   ) : (
                     <span className="text-(--text-muted)">—</span>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setRelToDelete({ id: rel.id, name: other?.name ?? '' })}
-                    className="min-h-10 rounded-md px-2 text-xs text-(--text-muted) hover:bg-(--muted) hover:text-red-500 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                    aria-label={other ? t('relationship.deleteAria', { name: other.name }) : t('relationship.deleteAriaUnknown')}
-                    data-testid="delete-relationship-button"
-                  >
-                    {t('person.removeRelation')}
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => setRelToDelete({ id: rel.id, name: other?.name ?? '' })}
+                      className="min-h-10 rounded-md px-2 text-xs text-(--text-muted) hover:bg-(--muted) hover:text-red-500 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                      aria-label={other ? t('relationship.deleteAria', { name: other.name }) : t('relationship.deleteAriaUnknown')}
+                      data-testid="delete-relationship-button"
+                    >
+                      {t('person.removeRelation')}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -200,40 +204,42 @@ export function PersonCard({ person, onSelect }: PersonCardProps) {
         )}
 
         {/* Sticky so Edit and Delete stay visible when the card is taller than the screen. */}
-        <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-dashed border-(--border) bg-(--bg-card) p-3">
-          {!isLinked && (
-            <Button type="button" variant="outline" className="h-10" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: person.name })}>
-              {t('person.editAction')}
+        {!readOnly && (
+          <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-dashed border-(--border) bg-(--bg-card) p-3">
+            {!isLinked && (
+              <Button type="button" variant="outline" className="h-10" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: person.name })}>
+                {t('person.editAction')}
+              </Button>
+            )}
+            <Button type="button" variant="outline" className="h-10" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: person.name })}>
+              {t('person.addRelationAction')}
             </Button>
-          )}
-          <Button type="button" variant="outline" className="h-10" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: person.name })}>
-            {t('person.addRelationAction')}
-          </Button>
-          {isLinked ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="ml-auto h-10 text-red-500"
-              onClick={() => setUnlinkOpen(true)}
-              data-testid="unlink-person-button"
-              disabled={!link}
-              aria-label={t('tree.unlinkAria', { name: person.name })}
-            >
-              {t('person.unlinkAction')}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              className="ml-auto h-10 text-red-500"
-              onClick={() => setDeleteOpen(true)}
-              data-testid="delete-person-button"
-              aria-label={t('person.deleteAria', { name: person.name })}
-            >
-              {t('person.deleteAction')}
-            </Button>
-          )}
-        </footer>
+            {isLinked ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="ml-auto h-10 text-red-500"
+                onClick={() => setUnlinkOpen(true)}
+                data-testid="unlink-person-button"
+                disabled={!link}
+                aria-label={t('tree.unlinkAria', { name: person.name })}
+              >
+                {t('person.unlinkAction')}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                className="ml-auto h-10 text-red-500"
+                onClick={() => setDeleteOpen(true)}
+                data-testid="delete-person-button"
+                aria-label={t('person.deleteAria', { name: person.name })}
+              >
+                {t('person.deleteAction')}
+              </Button>
+            )}
+          </footer>
+        )}
       </article>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
