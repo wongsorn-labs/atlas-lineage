@@ -29,3 +29,18 @@ The system SHALL demonstrate search and the five views with the app's own compon
 #### Scenario: Map inside a scrolling page
 - **WHEN** the map view is shown on the home page
 - **THEN** it opens on Thailand and leaves the mouse wheel and one-finger drags to the page
+
+### Requirement: Home Page Demonstrates Itself
+The system SHALL let the home page's search and views demonstrate themselves once, SHALL hand them to the visitor the moment they are used, and SHALL keep the whole page still for devices that ask for reduced motion.
+
+#### Scenario: Search and views play
+- **WHEN** the search or the views are on screen and nobody has used them
+- **THEN** the search types its way through the clues, and the views change in turn except the map, whose tiles load only when a visitor opens it, and each stops after one round
+
+#### Scenario: Visitor takes over
+- **WHEN** a visitor touches, clicks or focuses the search or the views
+- **THEN** that part stops playing, and a button beside it plays it again or pauses it
+
+#### Scenario: Reduced motion
+- **WHEN** the device asks for reduced motion
+- **THEN** nothing on the page moves by itself, there are no playback buttons, and everything can still be used

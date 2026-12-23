@@ -181,7 +181,7 @@ capabilities:
 
   - name: landing-page
     spec: specs/landing-page/spec.md
-    requirements: 2
+    requirements: 3
     status: implemented
     notes: >-
       Public home page for anyone not signed in (change

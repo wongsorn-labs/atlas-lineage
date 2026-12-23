@@ -388,6 +388,10 @@
       "title": "Start with one person you don’t want to forget",
       "body": "Sign in, add a nickname, and fill in the rest as it comes back to you.",
       "action": "Go to sign in"
+    },
+    "playback": {
+      "pause": "Pause",
+      "play": "Play again"
     }
   }
 }
