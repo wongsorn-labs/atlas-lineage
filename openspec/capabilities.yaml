@@ -7,7 +7,7 @@
 #
 # status values: implemented | gap | in-progress | planned
 
-updated: 2026-12-20
+updated: 2026-12-23
 
 capabilities:
   - name: appearance
@@ -178,3 +178,14 @@ capabilities:
       group filter. Search runs in the browser over data already loaded,
       so restricted fields stay hidden from viewers because the API never
       sends them.
+
+  - name: landing-page
+    spec: specs/landing-page/spec.md
+    requirements: 3
+    status: implemented
+    notes: >-
+      Public home page for anyone not signed in (change
+      2026-12-23-landing-page). Its search and five views are the app's own
+      components on a sample tree of invented people
+      (apps/web/src/components/landing/sampleTree.ts), served from a
+      pre-filled query cache so nothing calls the API.

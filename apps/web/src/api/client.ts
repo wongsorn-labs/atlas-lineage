@@ -69,7 +69,7 @@ async function request<T>(url: string, options?: RequestInit, retry = true): Pro
     // issuing their own; every caller (including the initial session check
     // on app boot) just sees a rejected promise on failure and reacts to
     // that — there's no dedicated /login route to force-navigate to, the
-    // app already renders LoginPage whenever `user` is null.
+    // app already renders LandingPage whenever `user` is null.
     const refreshed = await refreshSession();
     if (refreshed) return request<T>(url, options, false);
     throw new Error('Session expired');

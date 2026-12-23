@@ -21,19 +21,26 @@ interface MapViewProps {
   relationships: Relationship[];
   selectedPerson: Person | null;
   onSelectPerson: (p: Person | null) => void;
+  /**
+   * Set when the map sits inside a scrolling page: it opens on this country
+   * and leaves the mouse wheel and one-finger drags to the page.
+   */
+  embedCountry?: string;
 }
 
-export function MapView({ persons, relationships, selectedPerson, onSelectPerson }: MapViewProps) {
+export function MapView({ persons, relationships, selectedPerson, onSelectPerson, embedCountry }: MapViewProps) {
   const mappable = persons.filter((p) => p.birthLat != null && p.birthLng != null);
   const { theme } = useTheme();
   const { user } = useAuth();
-  const mapDefault = getCountryMapDefault(user?.defaultCountry);
+  const mapDefault = getCountryMapDefault(embedCountry ?? user?.defaultCountry);
 
   return (
     <MapContainer
       key={mapDefault.code}
       center={mapDefault.center}
       zoom={mapDefault.zoom}
+      scrollWheelZoom={!embedCountry}
+      dragging={!(embedCountry && L.Browser.mobile)}
       className={`isolate h-full w-full${theme === 'dark' ? ' map-dark' : ''}`}
       style={{ height: '100%', width: '100%' }}
     >

@@ -166,6 +166,10 @@
     --border-gold: color-mix(in oklab, var(--primary) 35%, transparent);
     --ring-soft: color-mix(in oklab, var(--ring) 50%, transparent);
 
+    /* Deep edamame bands on the public home page, the same in both themes */
+    --landing: oklch(0.3 0.065 145);
+    --landing-foreground: oklch(0.985 0.02 110);
+
     --radius-pill: 999px;
 
     /* Nova is flat: a 10% foreground ring separates surfaces; only floating layers lift */
@@ -379,4 +383,76 @@
 /* Dark map: invert the light OSM tiles (only the tile pane, so markers and lines keep their colors) */
 .map-dark .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+}
+
+/* Home page motion. Everything lives in this one block, so a device that asks
+   for reduced motion gets a still page. `.landing-stage` wraps the app's own
+   components on that page; nothing here reaches the app itself. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-enter {
+    animation: landing-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  span.landing-enter + span.landing-enter { animation-delay: 140ms; }
+  p.landing-enter { animation-delay: 280ms; }
+  div.landing-enter { animation-delay: 380ms; }
+
+  /* Where scroll-driven animation is missing, these are simply in place. */
+  @supports (animation-timeline: view()) {
+    .landing-reveal {
+      animation: landing-rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+
+  /* Lists: rows arrive one after another, and only the new ones do. */
+  .landing-stage li {
+    animation: landing-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .landing-stage li:nth-child(2) { animation-delay: 60ms; }
+  .landing-stage li:nth-child(3) { animation-delay: 120ms; }
+  .landing-stage li:nth-child(4) { animation-delay: 180ms; }
+  .landing-stage li:nth-child(n + 5) { animation-delay: 240ms; }
+
+  /* Family chart: people first, then the lines grow from parents to children. */
+  .landing-stage svg g[role="button"] {
+    animation: landing-fade 400ms ease-out backwards;
+  }
+  .landing-stage svg [class*="border-gold"] line {
+    animation: landing-draw 1600ms ease-out 250ms backwards;
+  }
+
+  /* Timeline: each period runs from the year it began to the year it ended. */
+  .landing-stage [data-testid="timeline-view"] button[style*="width"] {
+    animation: landing-unroll 700ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms backwards;
+  }
+
+  /* Map: people land where they were born, then the lines join relatives. */
+  .landing-stage .atlas-marker-dot {
+    animation: landing-pop 450ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+  .landing-stage path.leaflet-interactive {
+    animation: landing-draw 1600ms ease-out 350ms backwards;
+  }
+
+  .landing-stage aside {
+    animation: landing-rise 260ms ease-out backwards;
+  }
+}
+
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes landing-fade {
+  from { opacity: 0; }
+}
+@keyframes landing-draw {
+  from { stroke-dasharray: 1200; stroke-dashoffset: 1200; }
+  to { stroke-dasharray: 1200; stroke-dashoffset: 0; }
+}
+@keyframes landing-unroll {
+  from { clip-path: inset(0 100% 0 0); }
+}
+@keyframes landing-pop {
+  from { opacity: 0; transform: scale(0); }
 }

@@ -18,7 +18,7 @@ The system SHALL authenticate users against Supabase Auth using email and passwo
 The system SHALL support signing in via Google OAuth through the Supabase client SDK from the browser, and SHALL complete the round trip by exchanging the resulting client-side Supabase session for the same httpOnly cookie session the password sign-in flow produces.
 
 #### Scenario: User initiates Google sign-in
-- **WHEN** a user clicks the Google sign-in option on the login page
+- **WHEN** a user clicks the Google sign-in option on the home page
 - **THEN** the web app calls Supabase's `signInWithOAuth` with provider `google` and a redirect back to the app's origin
 
 #### Scenario: User completes the Google OAuth redirect
@@ -56,7 +56,7 @@ The system SHALL transparently refresh an expired access token and retry the ori
 
 #### Scenario: Refresh fails
 - **WHEN** the refresh request itself fails or the refresh token is invalid
-- **THEN** the original request rejects without retrying; the app has no dedicated `/login` route, so it relies on `user` being cleared (e.g. by the initial `/auth/me` check on boot, which goes through this same refresh path) to fall back to rendering `LoginPage` rather than forcing a hard navigation
+- **THEN** the original request rejects without retrying; the app has no dedicated `/login` route, so it relies on `user` being cleared (e.g. by the initial `/auth/me` check on boot, which goes through this same refresh path) to fall back to rendering `LandingPage` rather than forcing a hard navigation
 
 #### Scenario: Concurrent 401s share a single refresh
 - **WHEN** multiple requests receive `401` while a refresh is already in flight

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, Clock, Loader2, Map as MapIcon, Network, GitBranch, Users, X } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FamilyChart } from './components/FamilyChart';
 import { MapView } from './components/MapView';
@@ -7,24 +7,16 @@ import { HierarchyView } from './components/HierarchyView';
 import { TopBar } from './components/TopBar';
 import { TimelineView } from './components/TimelineView';
 import { PeopleView } from './components/PeopleView';
-import { PersonCard } from './components/PersonCard';
+import { ViewSwitcher, type ViewMode } from './components/ViewSwitcher';
+import { PersonPanel } from './components/PersonPanel';
 import { usePersons } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import { useAuth } from './contexts/AuthContext';
 import { useTree } from './contexts/TreeContext';
-import { LoginPage } from './pages/LoginPage';
+import { hadSession, rememberSession } from './lib/sessionHint';
+import { LandingPage } from './pages/LandingPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
 import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
-
-type ViewMode = 'map' | 'chart' | 'hierarchy' | 'timeline' | 'people';
-
-const VIEWS = [
-  { mode: 'map', icon: MapIcon, labelKey: 'chart.mapView' },
-  { mode: 'chart', icon: Network, labelKey: 'chart.chartView' },
-  { mode: 'hierarchy', icon: GitBranch, labelKey: 'chart.hierarchyView' },
-  { mode: 'timeline', icon: Clock, labelKey: 'chart.timelineView' },
-  { mode: 'people', icon: Users, labelKey: 'chart.peopleView' },
-] as const satisfies readonly { mode: ViewMode; icon: typeof MapIcon; labelKey: string }[];
 
 export default function App() {
   const { user, isLoading: authLoading } = useAuth();
@@ -46,9 +38,17 @@ export default function App() {
     if (nextSelected !== selectedPerson) setSelectedPerson(nextSelected);
   }, [persons, selectedPerson]);
 
+  useEffect(() => {
+    if (!authLoading) rememberSession(user != null);
+  }, [authLoading, user]);
+
   if (window.location.pathname === '/auth/callback') {
     return <AuthCallbackPage />;
   }
+
+  // A cold API can take seconds to answer the session check, so visitors get the
+  // home page at once and only browsers that were signed in wait for the answer.
+  if (!user && !(authLoading && hadSession())) return <LandingPage />;
 
   if (authLoading) {
     return (
@@ -60,8 +60,6 @@ export default function App() {
       </div>
     );
   }
-
-  if (!user) return <LoginPage />;
 
   if (treesLoading) {
     return (
@@ -126,25 +124,7 @@ export default function App() {
       <TopBar persons={persons} onSelectPerson={setSelectedPerson} />
       {/* Views fill everything below the top bar; nothing else takes screen width. */}
       <main className="absolute inset-x-0 bottom-0 top-14">
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-(--z-dropdown) glass-card flex items-center gap-1 p-1">
-          {VIEWS.map(({ mode, icon: Icon, labelKey }) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setViewMode(mode)}
-              aria-label={t(labelKey)}
-              title={t(labelKey)}
-              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                viewMode === mode ? 'bg-(--gold) text-(--text-primary)' : 'text-(--text-muted) hover:text-(--text-primary)'
-              }`}
-              aria-pressed={viewMode === mode}
-            >
-              <Icon className="size-4.5" aria-hidden="true" />
-              {/* Five views do not fit a phone with labels, so phones show icons only. */}
-              <span className="hidden sm:inline">{t(labelKey)}</span>
-            </button>
-          ))}
-        </div>
+        <ViewSwitcher value={viewMode} onChange={setViewMode} />
 
         {viewMode === 'people' ? (
           <PeopleView persons={persons} selectedPerson={selectedPerson} onSelectPerson={setSelectedPerson} />
@@ -167,25 +147,7 @@ export default function App() {
             onSelectPerson={setSelectedPerson}
           />
         )}
-        {selectedPerson && (
-          <aside
-            data-testid="person-panel"
-            aria-label={selectedPerson.nickname ?? selectedPerson.name}
-            className="absolute inset-x-3 bottom-3 z-(--z-dropdown) max-h-[60dvh] overflow-y-auto md:inset-x-auto md:right-3 md:top-3 md:bottom-auto md:w-80 md:max-h-[calc(100dvh-4rem)]"
-          >
-            <div className="mb-2 flex justify-end">
-              <button
-                type="button"
-                className="glass-card flex size-10 items-center justify-center text-(--text-primary)"
-                onClick={() => setSelectedPerson(null)}
-                aria-label={t('sidebar.closeMenu')}
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <PersonCard person={selectedPerson} onSelect={setSelectedPerson} />
-          </aside>
-        )}
+        {selectedPerson && <PersonPanel person={selectedPerson} onSelect={setSelectedPerson} />}
       </main>
     </div>
   );

@@ -164,6 +164,8 @@ Every route above takes `treeId` as a query parameter (or in the body for POST).
 
 **Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
+**Home page.** Anyone not signed in gets `LandingPage` (`apps/web/src/pages/LandingPage.tsx`) instead of the app. Its search and views are the real components, run by `components/landing/SampleTreeProvider.tsx` on the invented people in `sampleTree.ts` with a pre-filled query cache (one tree id per language) and the `viewer` role, so they make no API calls. `PersonPanel` with `sample` shows the card without its editing actions. A view that starts using a new query needs that query's data added there. The page is public: never put a real person in `sampleTree.ts`. Its motion is `components/landing/usePlayback.ts` (self-playing search and views) plus one `prefers-reduced-motion: no-preference` block at the end of `app.css`, scoped to `.landing-*` so it never reaches the app.
+
 ### Relationship direction
 
 A `Relationship` row's `type` describes **`personId`'s role toward `relatedPersonId`** — e.g. `{personId: A, relatedPersonId: B, type: 'parent'}` means A is B's parent (see `familyTreeLayout.ts`'s `parent`/`child` handling, and `RelationshipForm`'s `currentPerson` → `personId` binding). There is no reciprocal row auto-created. When rendering a relationship on a person card, the `type` must be inverted (`parent`↔`child`; `sibling`/`spouse`/`partner` are symmetric) whenever the card's `person` is the row's `personId` side rather than its `relatedPersonId` side — otherwise the badge reads backwards (e.g. a parent's own card would label their child as "Parent"). Use `INVERSE_TYPE` from `@wongsorn-labs/atlas-lineage-shared` (`family.ts`); `PersonCard` and `buildHierarchy` both do.
@@ -206,7 +208,7 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 ## Spec-Driven Development (OpenSpec)
 
-This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
+This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline, landing-page). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
 
 `openspec/capabilities.yaml` is a status tracker layered on top of the specs (implementation status, linked GitHub issues) that OpenSpec itself doesn't capture — see "Capability status" below.
 
@@ -220,7 +222,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 ### Capability status
 
-`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 12 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
+`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 13 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
 
 The app is deployed on **Vercel** (`vercel.json`):
 
