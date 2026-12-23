@@ -14,8 +14,11 @@ import type { HierarchyEntry } from '@/api/client';
 // The home page is public, so everyone in here is made up. Never copy a real
 // person from a real tree into this file.
 
-/** No real tree has a negative id, so the sample can never collide with one. */
-export const SAMPLE_TREE_ID = -1;
+/**
+ * One tree per language, so switching language changes every query key and the
+ * views read the other language's data. No real tree has a negative id.
+ */
+const TREE_IDS = { en: -1, th: -2 } as const;
 
 /** Text in both languages the app supports. */
 type Bilingual = readonly [th: string, en: string];
@@ -46,7 +49,7 @@ type Place = keyof typeof PLACES;
 /** The first person is the one the hierarchy view opens on. */
 const PEOPLE: readonly SamplePerson[] = [
   { id: 1, nickname: ['ต้น', 'Ton'], name: ['ธนา ใจดี', 'Thana Jaidee'], gender: 'male', born: 1993, place: 'bangkok' },
-  { id: 2, nickname: ['เอก', 'Ek'], name: ['เอกชัย ใจดี', 'Ekachai Jaidee'], gender: 'male', born: 1965, place: 'lampang' },
+  { id: 2, nickname: ['ป้อม', 'Pom'], name: ['วีระ ใจดี', 'Wira Jaidee'], gender: 'male', born: 1965, place: 'lampang' },
   {
     id: 3, nickname: ['นิด', 'Nid'], name: ['นิดา ใจดี', 'Nida Jaidee'], gender: 'female', born: 1968, place: 'khonKaen',
     attributes: { favourite: ['แกงเห็ด', 'Mushroom curry'] },
@@ -130,7 +133,7 @@ export interface SampleTree {
 /** The sample tree in one language, in the shapes the API returns. */
 export function buildSampleTree(language: string): SampleTree {
   const text = ([th, en]: Bilingual) => (language === 'th' ? th : en);
-  const treeId = SAMPLE_TREE_ID;
+  const treeId = language === 'th' ? TREE_IDS.th : TREE_IDS.en;
 
   const persons = PEOPLE.map((p): Person => {
     const place = PLACES[p.place];

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Avatar } from '../ui/avatar';
 import { useSearchContext } from '@/hooks/usePeopleSearch';
 import { describeMatch, displayName, searchPeople } from '@/lib/personSearch';
-import { SAMPLE_TREE_ID, type SampleTree } from './sampleTree';
+import type { SampleTree } from './sampleTree';
 
 const CLUES = ['allergy', 'group', 'place', 'work'] as const;
 const MAX_RESULTS = 3;
@@ -15,7 +15,7 @@ const MAX_RESULTS = 3;
  */
 export function ClueSearch({ sample }: { sample: SampleTree }) {
   const { t } = useTranslation();
-  const context = useSearchContext(SAMPLE_TREE_ID);
+  const context = useSearchContext(sample.tree.id);
   // A clue is kept by key, so switching language switches its query too.
   const [clue, setClue] = useState<(typeof CLUES)[number] | null>(CLUES[0]);
   const [typed, setTyped] = useState('');

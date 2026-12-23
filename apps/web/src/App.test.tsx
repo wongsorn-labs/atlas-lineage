@@ -31,6 +31,7 @@ vi.mock('./components/TopBar', () => ({
     <div data-testid="top-bar" data-person-count={persons.length} />
   ),
 }));
+vi.mock('./components/HierarchyView', () => ({ HierarchyView: () => <div data-testid="hierarchy" /> }));
 vi.mock('./components/MapView', () => ({
   MapView: ({ relationships }: { relationships: Relationship[] }) => (
     <div data-testid="map" data-relationship-count={relationships.length} />

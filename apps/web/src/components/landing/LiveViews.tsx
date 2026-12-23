@@ -7,7 +7,7 @@ import { MapView } from '../MapView';
 import { PeopleView } from '../PeopleView';
 import { TimelineView } from '../TimelineView';
 import { ViewSwitcher, type ViewMode } from '../ViewSwitcher';
-import { SAMPLE_TREE_ID, type SampleTree } from './sampleTree';
+import type { SampleTree } from './sampleTree';
 
 /** The app's five views, the real components, working on the sample tree. */
 export function LiveViews({ sample }: { sample: SampleTree }) {
@@ -32,7 +32,7 @@ export function LiveViews({ sample }: { sample: SampleTree }) {
         ) : mode === 'timeline' ? (
           <TimelineView persons={sample.persons} onSelectPerson={setSelected} />
         ) : mode === 'hierarchy' ? (
-          <HierarchyView treeId={SAMPLE_TREE_ID} persons={sample.persons} onSelectPerson={setSelected} />
+          <HierarchyView treeId={sample.tree.id} persons={sample.persons} onSelectPerson={setSelected} />
         ) : mode === 'map' ? (
           <MapView {...shared} relationships={sample.relationships} embedCountry="THA" />
         ) : (
