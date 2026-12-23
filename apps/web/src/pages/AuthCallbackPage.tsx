@@ -26,7 +26,7 @@ export function AuthCallbackPage() {
           <AlertCircle className="h-8 w-8 text-(--color-error)" />
           <h1 className="font-display text-lg font-semibold text-(--text-primary)">Sign-in failed</h1>
           <p className="text-sm text-(--text-secondary)">{error}</p>
-          <a href="/" className="btn-primary">Back to login</a>
+          <a href="/login" className="btn-primary">Back to login</a>
         </div>
       </div>
     );

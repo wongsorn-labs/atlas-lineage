@@ -12,8 +12,10 @@ import { usePersons } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import { useAuth } from './contexts/AuthContext';
 import { useTree } from './contexts/TreeContext';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
+import { hadSession } from './lib/sessionHint';
 import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
 
 type ViewMode = 'map' | 'chart' | 'hierarchy' | 'timeline' | 'people';
@@ -46,9 +48,19 @@ export default function App() {
     if (nextSelected !== selectedPerson) setSelectedPerson(nextSelected);
   }, [persons, selectedPerson]);
 
+  // The login page has its own path; once signed in, the app lives at `/`.
+  useEffect(() => {
+    if (user && window.location.pathname === '/login') window.history.replaceState(null, '', '/');
+  }, [user]);
+
   if (window.location.pathname === '/auth/callback') {
     return <AuthCallbackPage />;
   }
+
+  const signedOutPage = window.location.pathname === '/login' ? <LoginPage /> : <LandingPage />;
+
+  // A visitor who never signed in here sees the page at once, not a spinner while the session is checked.
+  if (authLoading && !hadSession()) return signedOutPage;
 
   if (authLoading) {
     return (
@@ -61,7 +73,7 @@ export default function App() {
     );
   }
 
-  if (!user) return <LoginPage />;
+  if (!user) return signedOutPage;
 
   if (treesLoading) {
     return (

@@ -344,6 +344,14 @@
     padding-bottom: 0.5rem;
   }
 
+  /* Landing page fields. The same in both themes: a deep edamame green, soy yellow and paper. */
+  .landing {
+    --lp-field: oklch(0.32 0.075 146);
+    --lp-sun: oklch(0.86 0.145 92);
+    --lp-paper: oklch(0.985 0.012 95);
+    --lp-ink: oklch(0.22 0.03 130);
+  }
+
   .atlas-marker {
     background: transparent !important;
     border: none !important;

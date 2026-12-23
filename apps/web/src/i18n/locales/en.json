@@ -299,5 +299,181 @@
     "invitationsHeading": "Waiting to join",
     "waiting": "Invited as {{role}}, not signed in yet",
     "cancelInviteAria": "Cancel the invitation for {{email}}"
+  },
+  "login": {
+    "subtitle": "Sign in to see the people you know",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "failed": "Sign-in failed",
+    "google": "Continue with Google",
+    "none": "No sign-in method is enabled. Contact your administrator.",
+    "back": "About Atlas Lineage",
+    "or": "or"
+  },
+  "landing": {
+    "nav": {
+      "signIn": "Sign in",
+      "switchLanguage": "เปลี่ยนเป็นภาษาไทย",
+      "switchTo": "ไทย"
+    },
+    "hero": {
+      "title": "Remember everyone you know, in one place",
+      "body": "Keep relatives, friends and people you once met together. A nickname is enough to start. Add photos, notes and how everyone is connected later.",
+      "start": "Get started",
+      "more": "See what it does"
+    },
+    "views": {
+      "label": "Views",
+      "sample": "Sample people, not real",
+      "chart": "See who is whose parent, child or partner.",
+      "hierarchy": "Put anyone at the centre and see how each relative is related to them.",
+      "map": "See where each person was born.",
+      "timeline": "See which group you knew someone through, and when.",
+      "people": "Browse everyone, and filter by group."
+    },
+    "groups": {
+      "school": "Primary school",
+      "university": "University",
+      "work": "Work"
+    },
+    "search": {
+      "title": "Forgot the name, but remember where you met?",
+      "body": "Type whatever you remember. Search covers names, birthplaces, the details you wrote down and the groups you met through, and tells you what matched.",
+      "label": "Search the sample people",
+      "suggestionsLabel": "Try",
+      "suggestions": [
+        "bank",
+        "Chiang Mai",
+        "school"
+      ],
+      "workLabel": "Work"
+    },
+    "kin": {
+      "title": "Know what to call every relative in Thai",
+      "body": "Say who is whose parent, child or partner, and which side of the family they are on. With the app in Thai, each relative shows the right kinship term.",
+      "fatherFather": "Father's father",
+      "fatherMother": "Father's mother",
+      "motherFather": "Mother's father",
+      "motherMother": "Mother's mother",
+      "wifeFather": "Wife's father",
+      "husbandMother": "Husband's mother"
+    },
+    "card": {
+      "title": "Write down what you want to remember",
+      "body": "Each group sets up its own fields: text, numbers, dates or long notes.",
+      "known": "Known through",
+      "knownValue": "Work, since 2015",
+      "f1": {
+        "label": "Favourite food",
+        "value": "Khao soi, no pickles"
+      },
+      "f2": {
+        "label": "Allergy",
+        "value": "Prawns"
+      },
+      "f3": {
+        "label": "First met",
+        "value": "Office New Year party"
+      }
+    },
+    "share": {
+      "title": "Fill it in together, and choose who can do what",
+      "body": "Invite people by email and give each one a role.",
+      "owner": "Invites people, sets up fields and manages the group",
+      "editor": "Adds and edits people and relationships",
+      "viewer": "Can look, not change",
+      "privacyTitle": "Private things stay private",
+      "private": "Only members you invite can open your group.",
+      "encrypted": "Birthplaces, notes, photos and custom fields are encrypted with AES-256 before they are stored.",
+      "restricted": "You can set up fields that viewers never see."
+    },
+    "end": {
+      "title": "Start with the first person who comes to mind",
+      "body": "Use it in a browser on a computer or phone, or install it on your home screen. Available in Thai and English."
+    },
+    "people": {
+      "grandpa": {
+        "name": "Boon",
+        "full": "Boonmee Jaidee",
+        "role": "Grandfather",
+        "place": "Chiang Mai",
+        "work": "Longan orchard",
+        "group": "Family"
+      },
+      "grandma": {
+        "name": "Sri",
+        "full": "Somsri Jaidee",
+        "role": "Grandmother",
+        "place": "Nong Khai",
+        "work": "",
+        "group": "Family"
+      },
+      "dad": {
+        "name": "Chai",
+        "full": "Wichai Jaidee",
+        "role": "Father",
+        "place": "Phitsanulok",
+        "work": "Retired teacher",
+        "group": "Family"
+      },
+      "mum": {
+        "name": "Malee",
+        "full": "Malee Jaidee",
+        "role": "Mother",
+        "place": "Ubon Ratchathani",
+        "work": "Dessert shop",
+        "group": "Family"
+      },
+      "me": {
+        "name": "Ton",
+        "full": "Thana Jaidee",
+        "role": "Self",
+        "place": "Bangkok",
+        "work": "",
+        "group": "Family"
+      },
+      "sister": {
+        "name": "Fai",
+        "full": "Puifai Jaidee",
+        "role": "Sister",
+        "place": "Buriram",
+        "work": "Buriram Hospital",
+        "group": "Family"
+      },
+      "boy": {
+        "name": "Boy",
+        "full": "Kongpop Saengthong",
+        "role": "Friend",
+        "place": "Chanthaburi",
+        "work": "Car repair shop",
+        "group": "Primary school"
+      },
+      "may": {
+        "name": "May",
+        "full": "Methawee Sukjai",
+        "role": "Friend",
+        "place": "Surat Thani",
+        "work": "Bank, town branch",
+        "group": "Primary school"
+      },
+      "arm": {
+        "name": "Arm",
+        "full": "Akkaradech Thongdee",
+        "role": "Friend",
+        "place": "Songkhla",
+        "work": "Architect",
+        "group": "University"
+      },
+      "nid": {
+        "name": "Nid",
+        "full": "Nid Tran",
+        "role": "Friend",
+        "place": "Ho Chi Minh City",
+        "work": "Accounting",
+        "group": "Work"
+      }
+    }
   }
 }

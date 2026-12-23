@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { api, type AuthUser } from '../api/client';
+import { rememberSession } from '../lib/sessionHint';
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -25,6 +26,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!isLoading) rememberSession(user != null);
+  }, [user, isLoading]);
 
   const signIn = async (email: string, password: string) => {
     const result = await api.auth.login(email, password);
