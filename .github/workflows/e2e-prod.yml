@@ -35,6 +35,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build shared package
+        run: pnpm --filter @wongsorn-labs/atlas-lineage-shared build
+
       - name: Install Playwright browsers
         run: pnpm --filter @wongsorn-labs/atlas-lineage-e2e exec playwright install --with-deps chromium
 
