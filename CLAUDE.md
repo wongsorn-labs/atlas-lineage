@@ -52,7 +52,8 @@ pnpm test:all
 pnpm test:e2e
 
 # Prod smoke e2e: drives the deployed build at PROD_URL (default
-# https://atlas-lineage.vercel.app) over the real network. No account is
+# https://atlas-lineage.vercel.app) over the real network. GitHub Actions runs it
+# after every production deploy, daily, and on PRs that change the suite. No account is
 # needed: production only offers Google sign-in, so signed-in tests use a
 # mocked session and data (apps/e2e/tests/prod/mock-data-api.ts) and never
 # touch real family-tree data.
@@ -207,7 +208,7 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 - **API & DB**: Jest + ts-jest. Test files use the `.spec.ts` suffix. NestJS services are tested with `@nestjs/testing`; the db module is mocked with `jest.mock`.
 - **Web**: Vitest + React Testing Library + jsdom. MSW (`src/test/mocks/`) intercepts fetch calls. Setup file: `src/test/setup.ts`.
 - **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config starts a mock Supabase Auth server (`mock-supabase-server.js`), the API and the web dev server, and `global-setup.ts` runs migrations against `DATABASE_URL` (default: the docker-compose database). Each test logs in as the mock user, works in that user's first tree (creating one if there is none) and empties its people, relationships and groups first, so **point `DATABASE_URL` at a scratch database**. Run with `DATABASE_URL=… ENCRYPTION_KEY=… pnpm test:e2e` (set `PLAYWRIGHT_CHROMIUM_PATH` if Chromium is pre-installed). It is not run in CI, so it can drift: it covers sign-in, people, relationships, custom fields, photos and the timeline.
-- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). The health check, login page and anonymous-access tests hit the real API. Production only offers Google sign-in, which a test cannot complete, so signed-in tests use a mocked session, tree, persons and relationships from `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`), and every other `/api` call is refused. The suite therefore does not cover real sign-in or the database. `.github/workflows/e2e-prod.yml` runs it after every production deploy (Vercel's `deployment_status` event, checking that `/api/health` reports the new commit), daily, and on PRs that change the suite. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`. They drive the top-bar UI (nickname field, people found by search, sign-out in the user menu); the mock also answers the hierarchy endpoint.
+- **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). The health check, login page and anonymous-access tests hit the real API. Production only offers Google sign-in, which a test cannot complete, so signed-in tests use a mocked session, tree, persons and relationships from `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`), and every other `/api` call is refused. The suite therefore does not cover real sign-in or the database. `.github/workflows/e2e-prod.yml` runs it daily and on PRs that change the suite. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`. They drive the top-bar UI (nickname field, people found by search, sign-out in the user menu); the mock also answers the hierarchy endpoint.
 
 
 ## Spec-Driven Development (OpenSpec)
