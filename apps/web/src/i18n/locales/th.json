@@ -14,7 +14,6 @@
     "empty": "เพิ่มสมาชิกในครอบครัวคนแรกเพื่อเริ่มต้น",
     "addPersonAria": "เพิ่มบุคคล",
     "signOut": "ออกจากระบบ",
-    "closeMenu": "ปิดเมนู",
     "openMenu": "เปิดเมนู",
     "searchPlaceholder": "ค้นหาบุคคล…",
     "searchAria": "ค้นหาบุคคล",
@@ -27,10 +26,10 @@
     "filteredFrom": " (กรองจากทั้งหมด {{count}} คน)",
     "noResults": "ไม่พบบุคคล",
     "accountSection": "บัญชี",
-    "groupSection": "กลุ่ม",
     "menu": "เมนู",
     "version": "เวอร์ชัน {{version}}",
-    "versionWithCommit": "เวอร์ชัน {{version}} ({{commit}})"
+    "versionWithCommit": "เวอร์ชัน {{version}} ({{commit}})",
+    "allTreesSection": "ต้นไม้ทั้งหมด"
   },
   "chart": {
     "mapView": "แผนที่",
@@ -41,7 +40,7 @@
     "ariaLabel": "ผังตระกูล",
     "coupleLabel": "คู่สมรสหรือคู่ชีวิต",
     "generation": "รุ่น {{number}}",
-    "hierarchyView": "ลำดับชั้น",
+    "hierarchyView": "ญาติ",
     "legendCouple": "♥ = คู่สมรสหรือคู่ชีวิต",
     "legendLines": "เส้น = พ่อแม่ไปหาลูก",
     "legendTap": "แตะคนเพื่อดูรายละเอียด",
@@ -91,6 +90,11 @@
     "deleteAction": "ลบคนนี้",
     "nickname": "ชื่อที่เรียก",
     "nicknamePlaceholder": "เช่น ต้น",
+    "moreAria": "ตัวเลือกเพิ่มเติมของ{{name}}",
+    "closeCard": "ปิดการ์ด",
+    "removeRelationsAction": "ลบความสัมพันธ์",
+    "removeRelationsDone": "เสร็จแล้ว",
+    "addKnown": "เพิ่มกลุ่มและช่วงปีที่รู้จัก",
     "nicknameRequired": "กรุณาใส่ชื่อที่เรียก",
     "known": "รู้จักกันจากไหน",
     "knownNew": "กลุ่มใหม่",
@@ -172,7 +176,6 @@
     "deleteConfirmWarning": "ย้ายต้นไม้ครอบครัวนี้ไปที่ถังขยะ คุณสามารถกู้คืนได้ภายหลัง หรือลบถาวรจากถังขยะ",
     "deleteButton": "ลบต้นไม้ครอบครัว",
     "deleteError": "ไม่สามารถลบต้นไม้ครอบครัวได้",
-    "trashAria": "เปิดถังขยะ",
     "trashTitle": "ถังขยะ",
     "trashEmpty": "ไม่มีต้นไม้ครอบครัวที่ถูกลบ",
     "trashDeletedAt": "ลบเมื่อ {{date}}",
@@ -190,7 +193,6 @@
     "linkPersonButton": "ส่งคำขอ",
     "linkPersonSuccess": "ส่งคำขอแล้ว",
     "linkPersonError": "ไม่สามารถส่งคำขอได้",
-    "pendingRequestsAria": "คำขอเชื่อมที่รอดำเนินการ",
     "pendingRequestsTitle": "คำขอเชื่อมที่รอดำเนินการ",
     "pendingRequestsEmpty": "ไม่มีคำขอที่รอดำเนินการ",
     "approveButton": "อนุมัติ",
@@ -208,7 +210,6 @@
     "defaultCountry": "ประเทศเริ่มต้นบนแผนที่",
     "defaultCountryHelp": "แผนที่จะเปิดโดยเลื่อนไปจุดนี้ทุกครั้งที่คุณเข้าสู่ระบบ",
     "world": "ทุกคนที่อยู่บนแผนที่",
-    "settingsAria": "ตั้งค่า",
     "language": "ภาษา",
     "languageHelp": "เปลี่ยนเมนู ป้ายกำกับ และปุ่มต่างๆ ทั่วทั้งแอป",
     "languageEnglish": "English",
@@ -219,7 +220,8 @@
     "primaryTree": "ต้นไม้ครอบครัวหลัก",
     "primaryTreeHelp": "เปิดโดยอัตโนมัติทุกครั้งที่คุณเข้าสู่ระบบ",
     "primaryTreeCurrent": "นี่คือต้นไม้ครอบครัวหลักของคุณ",
-    "setPrimaryButton": "ตั้งเป็นต้นไม้หลัก"
+    "setPrimaryButton": "ตั้งเป็นต้นไม้หลัก",
+    "menuLabel": "ภาษา ธีม และแผนที่"
   },
   "saving": "กำลังบันทึก…",
   "timeline": {
@@ -251,7 +253,9 @@
     "save": "บันทึกช่วงเวลา",
     "stillKnows": "ยังรู้จักกันอยู่",
     "title": "ไทม์ไลน์ความรู้จัก",
-    "to": "ปีสิ้นสุด"
+    "to": "ปีสิ้นสุด",
+    "addTitleFor": "รู้จัก{{name}}จากไหน",
+    "requiredFor": "กรอกชื่อกลุ่มและปีที่เริ่มรู้จัก"
   },
   "fields": {
     "add": "เพิ่มฟิลด์",
@@ -260,7 +264,7 @@
     "empty": "ยังไม่มีฟิลด์",
     "label": "ชื่อฟิลด์",
     "labelRequired": "กรอกชื่อฟิลด์",
-    "manage": "ตั้งค่าฟิลด์ของกลุ่ม",
+    "manage": "ข้อมูลที่อยากจดของแต่ละคน",
     "restricted": "จำกัดการเห็น",
     "title": "ฟิลด์ของกลุ่ม",
     "type": "ประเภท",
@@ -269,7 +273,7 @@
     "visibleToMembers": "ทุกคนในกลุ่ม"
   },
   "hierarchy": {
-    "centre": "ศูนย์กลางของผัง",
+    "centre": "ดูความเป็นญาติจากมุมของ",
     "hint": "แตะที่คนใดก็ได้เพื่อดูผังจากคนนั้น",
     "empty": "ยังไม่มีคนในกลุ่ม เพิ่มคนแรกจากปุ่ม + ได้เลย",
     "genChildren": "ลูก",
@@ -330,7 +334,8 @@
     "removeButton": "นำออก",
     "invitationsHeading": "รอเข้าร่วม",
     "waiting": "เชิญเป็น{{role}} ยังไม่ได้เข้าสู่ระบบ",
-    "cancelInviteAria": "ยกเลิกคำเชิญของ {{email}}"
+    "cancelInviteAria": "ยกเลิกคำเชิญของ {{email}}",
+    "menuLabel": "สมาชิกและคำเชิญ"
   },
   "signIn": {
     "google": "เข้าสู่ระบบด้วย Google",
@@ -386,7 +391,7 @@
     },
     "kin": {
       "title": "เรียกญาติถูกคำ แบบที่คนไทยเรียก",
-      "body": "บอกแค่ว่าใครเป็นพ่อแม่ของใคร และเป็นญาติฝั่งไหน มุมมองลำดับชั้นจะแสดงคำเรียกญาติแต่ละคนให้ โดยนับจากคนที่คุณเลือก",
+      "body": "บอกแค่ว่าใครเป็นพ่อแม่ของใคร และเป็นญาติฝั่งไหน หน้าญาติจะแสดงคำเรียกญาติแต่ละคนให้ โดยนับจากคนที่คุณเลือก",
       "fathersFather": "พ่อของพ่อ",
       "fathersMother": "แม่ของพ่อ",
       "mothersFather": "พ่อของแม่",

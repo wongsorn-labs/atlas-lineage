@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share2 } from 'lucide-react';
+import { ChevronRight, MoreHorizontal, Plus, Share2, X } from 'lucide-react';
 import { INVERSE_TYPE, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KinRole, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
+import { AddPeriodDialog } from './AddPeriodDialog';
 import { PersonForm } from './PersonForm';
 import { RelationshipForm } from './RelationshipForm';
 import { Avatar } from './ui/avatar';
 import { Button } from './ui/button';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { useDeletePerson, useUpdatePerson, usePersons } from '../hooks/usePersons';
 import { useFieldDefinitions } from '../hooks/useFieldDefinitions';
 import { usePeriods } from '../hooks/usePeriods';
@@ -29,9 +31,12 @@ interface PersonCardProps {
   readOnly?: boolean;
 }
 
+const ICON_BUTTON =
+  'flex size-10 items-center justify-center rounded-lg text-(--text-muted) outline-none hover:bg-(--muted) hover:text-(--text-primary) focus-visible:ring-3 focus-visible:ring-ring/50';
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-1 border-t border-dashed border-(--border) px-4 py-3">
+    <section className="space-y-1 border-b border-dashed border-(--border) px-4 py-3 last:border-b-0">
       <h3 className="text-xs font-semibold text-(--text-muted)">{title}</h3>
       {children}
     </section>
@@ -55,6 +60,9 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [relToDelete, setRelToDelete] = useState<{ id: number; name: string } | null>(null);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [periodOpen, setPeriodOpen] = useState(false);
+  // The remove buttons stay hidden until asked for, so they are not beside every relative all the time.
+  const [removingRelations, setRemovingRelations] = useState(false);
   const { currentTreeId } = useTree();
   const deletePerson = useDeletePerson(currentTreeId);
   const updatePerson = useUpdatePerson(currentTreeId);
@@ -109,6 +117,8 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
     })
     .sort((a, b) => RELATION_ORDER.indexOf(a.role) - RELATION_ORDER.indexOf(b.role));
 
+  const removing = removingRelations && !readOnly;
+
   const hasBasics = Boolean(person.gender && person.gender !== 'unspecified') || born || died || person.birthPlace || person.notes;
 
   return (
@@ -118,18 +128,61 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
         aria-label={shownName}
         className="rounded-xl border border-(--border) bg-(--bg-card) shadow-md"
       >
-        <header className="flex items-center gap-4 p-4">
-          <Avatar name={shownName} photo={person.photo} className="size-16 text-xl" />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-semibold leading-tight text-(--text-primary)">{shownName}</h2>
-            {fullName && <p className="truncate text-sm text-(--text-muted)">{fullName}</p>}
-            {isLinked && (
-              <p className="mt-1 inline-flex items-center gap-1 text-xs text-(--text-muted)" data-testid="shared-person-badge">
-                <Share2 className="size-3.5" aria-hidden="true" />
-                {t('tree.sharedBadge')}
-              </p>
-            )}
+        {/* Sticky so the name and the actions stay visible when the card is taller than its panel. */}
+        <header className="sticky top-0 z-10 rounded-t-xl border-b border-dashed border-(--border) bg-(--bg-card) p-4">
+          <div className="flex items-center gap-4">
+            <Avatar name={shownName} photo={person.photo} className="size-16 text-xl" />
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-lg font-semibold leading-tight text-(--text-primary)">{shownName}</h2>
+              {fullName && <p className="truncate text-sm text-(--text-muted)">{fullName}</p>}
+              {isLinked && (
+                <p className="mt-1 inline-flex items-center gap-1 text-xs text-(--text-muted)" data-testid="shared-person-badge">
+                  <Share2 className="size-3.5" aria-hidden="true" />
+                  {t('tree.sharedBadge')}
+                </p>
+              )}
+            </div>
+            <div className="-mt-2 -mr-2 flex self-start">
+              {!readOnly && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger className={ICON_BUTTON} aria-label={t('person.moreAria', { name: shownName })} data-testid="person-more-button">
+                    <MoreHorizontal className="size-5" aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    {relationRows.length > 0 && (
+                      <DropdownMenuItem onClick={() => setRemovingRelations(true)} data-testid="remove-relationships-item">
+                        {t('person.removeRelationsAction')}
+                      </DropdownMenuItem>
+                    )}
+                    {isLinked ? (
+                      <DropdownMenuItem className="text-destructive" onClick={() => setUnlinkOpen(true)} disabled={!link} data-testid="unlink-person-button">
+                        {t('person.unlinkAction')}
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem className="text-destructive" onClick={() => setDeleteOpen(true)} data-testid="delete-person-button">
+                        {t('person.deleteAction')}
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <button type="button" className={ICON_BUTTON} onClick={() => onSelect(null)} aria-label={t('person.closeCard')}>
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
+          {!readOnly && (
+            <div className="mt-4 flex gap-2">
+              {!isLinked && (
+                <Button type="button" className="h-10 min-w-0 flex-1" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: shownName })}>
+                  {t('person.editAction')}
+                </Button>
+              )}
+              <Button type="button" variant="outline" className="h-10 min-w-0 flex-1" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: shownName })}>
+                {t('person.addRelationAction')}
+              </Button>
+            </div>
+          )}
         </header>
 
         {hasBasics && (
@@ -156,7 +209,51 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
           </Section>
         )}
 
-        {periods.length > 0 && (
+        {relationRows.length > 0 && (
+          <Section title={t('person.sectionRelations')}>
+            <ul>
+              {relationRows.map(({ rel, other, label }) => {
+                const badge = <span className="shrink-0 text-(--text-muted)" data-testid="relationship-badge">{label}</span>;
+                return (
+                  <li key={rel.id} className="flex items-center gap-2 text-sm">
+                    {other ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(other)}
+                        className="-mx-2 flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                      >
+                        <Avatar name={other.nickname ?? other.name} photo={other.photo} />
+                        <span className="min-w-0 flex-1 truncate font-semibold">{other.nickname ?? other.name}</span>
+                        {badge}
+                        {!removing && <ChevronRight className="size-4 shrink-0 text-(--text-muted)" aria-hidden="true" />}
+                      </button>
+                    ) : (
+                      <span className="flex min-h-12 flex-1 items-center justify-between gap-3 text-(--text-muted)">—{badge}</span>
+                    )}
+                    {removing && (
+                      <button
+                        type="button"
+                        onClick={() => setRelToDelete({ id: rel.id, name: other ? (other.nickname ?? other.name) : '' })}
+                        className="min-h-10 shrink-0 rounded-md px-2 text-xs text-destructive hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                        aria-label={other ? t('relationship.deleteAria', { name: other.nickname ?? other.name }) : t('relationship.deleteAriaUnknown')}
+                        data-testid="delete-relationship-button"
+                      >
+                        {t('person.removeRelation')}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {removing && (
+              <Button type="button" variant="outline" className="mt-1 h-10 w-full" onClick={() => setRemovingRelations(false)}>
+                {t('person.removeRelationsDone')}
+              </Button>
+            )}
+          </Section>
+        )}
+
+        {(periods.length > 0 || !readOnly) && (
           <Section title={t('person.sectionKnown')}>
             <ul>
               {periods.map((p) => (
@@ -168,79 +265,21 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
                 </li>
               ))}
             </ul>
-          </Section>
-        )}
-
-        {relationRows.length > 0 && (
-          <Section title={t('person.sectionRelations')}>
-            <ul>
-              {relationRows.map(({ rel, other, label }) => (
-                <li key={rel.id} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3 py-0.5 text-sm">
-                  <span className="text-(--text-muted)" data-testid="relationship-badge">{label}</span>
-                  {other ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelect(other)}
-                      className="min-h-10 min-w-0 truncate rounded-md text-left text-(--text-primary) underline decoration-dotted underline-offset-4 hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                    >
-                      {other.nickname ?? other.name}
-                    </button>
-                  ) : (
-                    <span className="text-(--text-muted)">—</span>
-                  )}
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => setRelToDelete({ id: rel.id, name: other?.name ?? '' })}
-                      className="min-h-10 rounded-md px-2 text-xs text-(--text-muted) hover:bg-(--muted) hover:text-red-500 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                      aria-label={other ? t('relationship.deleteAria', { name: other.name }) : t('relationship.deleteAriaUnknown')}
-                      data-testid="delete-relationship-button"
-                    >
-                      {t('person.removeRelation')}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        {/* Sticky so Edit and Delete stay visible when the card is taller than the screen. */}
-        {!readOnly && (
-          <footer className="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-b-xl border-t border-dashed border-(--border) bg-(--bg-card) p-3">
-            {!isLinked && (
-              <Button type="button" variant="outline" className="h-10" onClick={() => setEditOpen(true)} data-testid="edit-person-button" aria-label={t('person.editAria', { name: person.name })}>
-                {t('person.editAction')}
-              </Button>
+            {!readOnly && (
+              <AddPeriodDialog
+                open={periodOpen}
+                onOpenChange={setPeriodOpen}
+                persons={allPersons}
+                person={person}
+                trigger={
+                  <button type="button" className="flex min-h-10 items-center gap-2 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" data-testid="add-known-button">
+                    <Plus className="size-4" aria-hidden="true" />
+                    {t('person.addKnown')}
+                  </button>
+                }
+              />
             )}
-            <Button type="button" variant="outline" className="h-10" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: person.name })}>
-              {t('person.addRelationAction')}
-            </Button>
-            {isLinked ? (
-              <Button
-                type="button"
-                variant="ghost"
-                className="ml-auto h-10 text-red-500"
-                onClick={() => setUnlinkOpen(true)}
-                data-testid="unlink-person-button"
-                disabled={!link}
-                aria-label={t('tree.unlinkAria', { name: person.name })}
-              >
-                {t('person.unlinkAction')}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                className="ml-auto h-10 text-red-500"
-                onClick={() => setDeleteOpen(true)}
-                data-testid="delete-person-button"
-                aria-label={t('person.deleteAria', { name: person.name })}
-              >
-                {t('person.deleteAction')}
-              </Button>
-            )}
-          </footer>
+          </Section>
         )}
       </article>
 

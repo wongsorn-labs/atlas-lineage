@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { KnowledgeGroup, KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
-import { usePeriods, useCreatePeriod, useDeletePeriod } from '../hooks/usePeriods';
+import { usePeriods } from '../hooks/usePeriods';
 import { useGroups, useUpdateGroup, useDeleteGroup, useReorderGroups } from '../hooks/useGroups';
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors,
@@ -13,11 +13,10 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useTree } from '../contexts/TreeContext';
 import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
-import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
+import { toBuddhistYear } from '@/lib/formatPartialDate';
+import { AddPeriodDialog } from './AddPeriodDialog';
 import { Button } from './ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { Input } from './ui/input';
-import { Label } from './ui/label';
 
 const ROW_HEIGHT = 64;
 
@@ -86,7 +85,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
   };
 
   return (
-    <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-16 pb-24" data-testid="timeline-view">
+    <div className="h-full overflow-auto bg-(--bg-base) px-4 pt-4 pb-6 sm:pt-16 sm:pb-24" data-testid="timeline-view">
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -98,9 +97,6 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
               open={addOpen}
               onOpenChange={setAddOpen}
               persons={persons}
-              existingGroups={groups.map((g) => g.name)}
-              yearInput={(raw) => (buddhistEra ? toGregorianYear(raw) : raw)}
-              buddhistEra={buddhistEra}
             />
           )}
         </div>
@@ -175,139 +171,6 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
         )}
       </div>
     </div>
-  );
-}
-
-function AddPeriodDialog({
-  open,
-  onOpenChange,
-  persons,
-  existingGroups,
-  yearInput,
-  buddhistEra,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  persons: Person[];
-  existingGroups: string[];
-  yearInput: (raw: number) => number;
-  buddhistEra: boolean;
-}) {
-  const { t } = useTranslation();
-  const { currentTreeId } = useTree();
-  const { data: periods = [] } = usePeriods(currentTreeId);
-  const create = useCreatePeriod(currentTreeId);
-  const remove = useDeletePeriod(currentTreeId);
-  const [personId, setPersonId] = useState('');
-  const [groupName, setGroupName] = useState('');
-  const [fromYear, setFromYear] = useState('');
-  const [ongoing, setOngoing] = useState(true);
-  const [toYear, setToYear] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const nameOf = (id: number) => {
-    const p = persons.find((x) => x.id === id);
-    return p ? (p.nickname ?? p.name) : `#${id}`;
-  };
-
-  const submit = async () => {
-    setError(null);
-    if (!personId || !groupName.trim() || !fromYear) {
-      setError(t('timeline.required'));
-      return;
-    }
-    try {
-      await create.mutateAsync({
-        personId: Number(personId),
-        groupName: groupName.trim(),
-        fromYear: yearInput(Number(fromYear)),
-        toYear: ongoing || !toYear ? null : yearInput(Number(toYear)),
-      });
-      setFromYear('');
-      setToYear('');
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" size="sm">{t('timeline.add')}</Button>} />
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('timeline.addTitle')}</DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-3 text-sm">
-          <div>
-            <Label htmlFor="period-person">{t('timeline.person')}</Label>
-            <select
-              id="period-person"
-              data-testid="period-person"
-              className="h-10 w-full rounded-lg border border-(--border) bg-(--bg-card) px-3 text-sm"
-              value={personId}
-              onChange={(e) => setPersonId(e.target.value)}
-            >
-              <option value="">{t('timeline.choosePerson')}</option>
-              {persons.map((p) => (
-                <option key={p.id} value={p.id}>{p.nickname ?? p.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="period-group">{t('timeline.group')}</Label>
-            <Input
-              id="period-group"
-              data-testid="period-group"
-              list="period-groups"
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              placeholder={t('timeline.groupPlaceholder')}
-            />
-            <datalist id="period-groups">
-              {existingGroups.map((g) => <option key={g} value={g} />)}
-            </datalist>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <Label htmlFor="period-from">
-                {t('timeline.from')} {buddhistEra && '(พ.ศ.)'}
-              </Label>
-              <Input id="period-from" data-testid="period-from" type="number" value={fromYear} onChange={(e) => setFromYear(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="period-to">
-                {t('timeline.to')} {buddhistEra && '(พ.ศ.)'}
-              </Label>
-              <Input id="period-to" data-testid="period-to" type="number" value={toYear} disabled={ongoing} onChange={(e) => setToYear(e.target.value)} />
-            </div>
-          </div>
-          <label className="flex items-center gap-2 text-xs text-(--text-secondary)">
-            <input type="checkbox" checked={ongoing} onChange={(e) => setOngoing(e.target.checked)} />
-            {t('timeline.stillKnows')}
-          </label>
-          {error && <p className="text-xs text-red-500">{error}</p>}
-          <Button type="button" onClick={() => void submit()} disabled={create.isPending} className="w-full">
-            {t('timeline.save')}
-          </Button>
-
-          {periods.length > 0 && (
-            <div className="space-y-1 border-t border-(--border) pt-3">
-              <p className="text-xs font-semibold text-(--text-muted)">{t('timeline.existing')}</p>
-              <ul className="max-h-48 space-y-1 overflow-y-auto">
-                {periods.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2 rounded border border-(--border) px-2 py-1 text-xs">
-                    <span className="truncate">{nameOf(p.personId)} · {p.groupName}</span>
-                    <button type="button" className="text-red-500" onClick={() => remove.mutate(p.id)}>
-                      {t('timeline.delete')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
   );
 }
 

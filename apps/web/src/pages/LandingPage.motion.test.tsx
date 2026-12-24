@@ -8,7 +8,7 @@ const search = () => within(screen.getByTestId('clue-search'));
 const views = () => within(screen.getByTestId('live-views'));
 const viewsPart = () => within(screen.getByTestId('live-views').parentElement!);
 const query = () => (search().getByRole('searchbox') as HTMLInputElement).value;
-const openView = () => views().getAllByRole('button', { pressed: true })[0].getAttribute('aria-label');
+const openView = () => views().getAllByRole('button', { pressed: true })[0].textContent;
 /** Advances in small steps, because each timer is set by the render the last one caused. */
 const play = (ms: number) => {
   for (let t = 0; t < ms; t += 50) act(() => void vi.advanceTimersByTime(50));
@@ -70,7 +70,7 @@ describe('LandingPage motion', () => {
       play(4100);
       seen.push(openView());
     }
-    expect(seen).toEqual(['Hierarchy', 'Chart', 'Timeline', 'People', 'Hierarchy']);
+    expect(seen).toEqual(['Relatives', 'Chart', 'Timeline', 'People', 'Relatives']);
 
     fireEvent.click(viewsPart().getByRole('button', { name: 'Play again' }));
     play(4100);
@@ -87,7 +87,7 @@ describe('LandingPage motion', () => {
     fireEvent.click(views().getByRole('button', { name: 'People' }));
     fireEvent.click(viewsPart().getByRole('button', { name: 'Play again' }));
     play(4100);
-    expect(openView()).toBe('Hierarchy');
+    expect(openView()).toBe('Relatives');
     play(4100);
     expect(openView()).toBe('Chart');
     fireEvent.click(viewsPart().getByRole('button', { name: 'Pause' }));
@@ -100,7 +100,7 @@ describe('LandingPage motion', () => {
     const part = screen.getByTestId('live-views').parentElement!;
     fireEvent.pointerEnter(part, { pointerType: 'mouse' });
     play(10_000);
-    expect(openView()).toBe('Hierarchy');
+    expect(openView()).toBe('Relatives');
     fireEvent.pointerLeave(part);
     play(4100);
     expect(openView()).toBe('Chart');
@@ -116,7 +116,7 @@ describe('LandingPage motion', () => {
     renderWith({ reducedMotion: true });
     play(20_000);
     expect(query()).toBe('shrimp');
-    expect(openView()).toBe('Hierarchy');
+    expect(openView()).toBe('Relatives');
     expect(screen.queryByRole('button', { name: /pause|play again/i })).not.toBeInTheDocument();
   });
 });

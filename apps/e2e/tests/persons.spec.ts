@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearDatabase, createPerson, loginTestUser, personCard, selectPerson } from './helpers';
+import { clearDatabase, createPerson, loginTestUser, openCardMenu, personCard, selectPerson } from './helpers';
 
 let treeId: number;
 
@@ -32,7 +32,8 @@ test('delete person — no longer found by search', async ({ page, context }) =>
   await createPerson(context.request, treeId, 'Grace');
   await page.goto('/');
   await selectPerson(page, 'Grace');
-  await personCard(page, 'Grace').getByTestId('delete-person-button').click();
+  await openCardMenu(page, 'Grace');
+  await page.getByTestId('delete-person-button').click();
   // The confirmation is a dialog, not a native confirm().
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByTestId('person-panel')).not.toBeVisible();

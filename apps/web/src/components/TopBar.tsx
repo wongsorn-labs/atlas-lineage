@@ -1,15 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
-import { Search, UserPlus } from 'lucide-react';
+import { LogOut, Search, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
-import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { PersonForm, type KnownThrough, type PersonFormValues } from './PersonForm';
-import { TreeSwitcher } from './TreeSwitcher';
-import { FieldDefinitionsDialog } from './FieldDefinitionsDialog';
-import { PendingLinkRequestsDialog } from './PendingLinkRequestsDialog';
+import { MenuSection, TreeMenu } from './TreeMenu';
 import { SettingsDialog } from './SettingsDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
@@ -28,12 +25,13 @@ interface TopBarProps {
 /**
  * Single top bar for every screen size: group name, person search, and a
  * user menu. Group management, settings and sign-out live in the menu, so the
- * views get the full screen. Adding a person is a floating button.
+ * views get the full screen. Adding a person is a floating button, or a
+ * button in the bar on phones, where it would cover the list.
  */
 export function TopBar({ persons, onSelectPerson }: TopBarProps) {
   const { t } = useTranslation();
   const { signOut, user } = useAuth();
-  const { trees, currentTree, currentTreeId, setCurrentTreeId } = useTree();
+  const { trees, currentTreeId, setCurrentTreeId } = useTree();
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -159,6 +157,16 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
           </button>
           <button
             type="button"
+            onClick={() => setAddDialog(true)}
+            aria-label={t('sidebar.addPersonAria')}
+            data-testid="add-person-button-mobile"
+            className="flex h-10 items-center gap-1.5 rounded-full bg-primary px-3.5 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:hidden"
+          >
+            <UserPlus className="size-4" aria-hidden="true" />
+            {t('sidebar.add')}
+          </button>
+          <button
+            type="button"
             className="flex size-10 items-center justify-center rounded-full"
             onClick={() => setMenuOpen(true)}
             aria-label={t('sidebar.menu')}
@@ -180,7 +188,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
         onClick={() => setAddDialog(true)}
         aria-label={t('sidebar.addPersonAria')}
         data-testid="add-person-button"
-        className="absolute bottom-4 right-4 z-(--z-dropdown) flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-(--shadow-gold-glow) transition-transform hover:opacity-90 active:scale-95"
+        className="absolute bottom-4 right-4 z-(--z-dropdown) hidden size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-(--shadow-gold-glow) transition-transform hover:opacity-90 active:scale-95 sm:flex"
       >
         <UserPlus className="size-5" />
       </button>
@@ -201,30 +209,23 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
       </Dialog>
 
       <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{t('sidebar.menu')}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 text-sm">
-            <section className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
-                {t('sidebar.groupSection')}
-              </h3>
-              <p className="text-(--text-secondary)">{currentTree?.name}</p>
-              <TreeSwitcher />
-            </section>
-            <section className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
-                {t('sidebar.accountSection')}
-              </h3>
-              <FieldDefinitionsDialog treeId={currentTreeId} canEdit={currentTree?.role === 'owner'} />
-              <PendingLinkRequestsDialog />
+          <div className="space-y-5">
+            <TreeMenu />
+            <MenuSection title={user?.email ?? t('sidebar.accountSection')}>
               <SettingsDialog />
-              <p className="truncate pt-2 text-xs text-(--text-muted)">{user?.email}</p>
-              <Button type="button" variant="outline" onClick={() => void signOut()} className="w-full">
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <LogOut className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                 {t('sidebar.signOut')}
-              </Button>
-            </section>
+              </button>
+            </MenuSection>
             <p className="text-center text-xs text-(--text-muted)" data-testid="app-version">
               {__APP_COMMIT__
                 ? t('sidebar.versionWithCommit', { version: APP_VERSION, commit: __APP_COMMIT__ })

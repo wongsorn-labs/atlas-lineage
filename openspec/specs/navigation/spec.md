@@ -10,15 +10,15 @@ The system SHALL use one top bar on every screen size, with no sidebar, and SHAL
 
 #### Scenario: Top bar contents
 - **WHEN** a signed-in user opens the app
-- **THEN** the top bar shows the group switcher, a person search and a user menu, and a floating button adds a person
+- **THEN** the top bar shows the group switcher, a person search and a user menu, and one button adds a person: a labelled one in the bar on phones, a floating one otherwise
 
 #### Scenario: User menu
 - **WHEN** the user opens the menu
-- **THEN** it holds group management, the group's custom fields (owners only), link requests, settings and sign-out
+- **THEN** every action is a row with an icon and a name, in three sections: the open group (members, custom fields, linking a person and editing the group, each only for those allowed), all groups (create, link requests, trash) and the account (settings, sign-out)
 
 #### Scenario: View switcher on phones
 - **WHEN** the screen is narrower than the `sm` breakpoint
-- **THEN** the view switcher shows icons only, and each button keeps its view name as its accessible name
+- **THEN** the views are labelled tabs along the bottom edge, and no view or card is covered by them
 
 ### Requirement: Search Shows Matches Only While Typing
 The system SHALL find people by nickname, full name, birth place, the custom-field values the user can see, and the names of the groups a person is known through, and SHALL show matches only while the user types.
@@ -43,8 +43,16 @@ The system SHALL open a person's card in a side panel (a bottom sheet on phones)
 - **THEN** the card shows the photo or initials, the nickname with the full name beneath, and only the sections that have data: basics, custom-field values, the groups the person is known through with their years, and relationships with a link to each relative
 
 #### Scenario: Actions stay visible
-- **WHEN** the card is taller than the screen
-- **THEN** its Edit, Add relationship and Delete actions stay pinned at the bottom
+- **WHEN** the card is taller than the space it has and its details are scrolled
+- **THEN** the name, the close button, Edit and Add relationship stay pinned at the top
+
+#### Scenario: Deleting is out of the way
+- **WHEN** an editor wants to delete the person or remove a relationship
+- **THEN** both are in the card's "more" menu, and the remove buttons beside relationships show only after choosing to remove one
+
+#### Scenario: Adding a group from the card
+- **WHEN** an editor adds a group and years from the card
+- **THEN** the period is saved for that person without opening the timeline
 
 #### Scenario: Destructive actions are confirmed
 - **WHEN** the user deletes a person or removes a relationship

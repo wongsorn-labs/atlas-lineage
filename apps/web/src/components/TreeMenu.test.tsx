@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { TreeSwitcher } from './TreeSwitcher';
+import { TreeMenu } from './TreeMenu';
 import { useTree } from '../contexts/TreeContext';
 import type { FamilyTreeMembership } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -18,6 +18,8 @@ vi.mock('./MembersDialog', () => ({
     <div data-testid="members-dialog" data-tree-id={tree.id} />
   ),
 }));
+vi.mock('./FieldDefinitionsDialog', () => ({ FieldDefinitionsDialog: () => <div data-testid="fields-dialog" /> }));
+vi.mock('./PendingLinkRequestsDialog', () => ({ PendingLinkRequestsDialog: () => <div data-testid="pending-dialog" /> }));
 vi.mock('./TrashDialog', () => ({
   TrashDialog: () => <div data-testid="trash-dialog" />,
 }));
@@ -32,15 +34,15 @@ const trees: FamilyTreeMembership[] = [
   { id: 2, name: 'Tree B', description: null, ownerId: '1', createdAt: '', updatedAt: '', role: 'viewer' },
 ];
 
-describe('TreeSwitcher', () => {
-  it('renders the tree select and create/members affordances when a tree is selected', () => {
+describe('TreeMenu', () => {
+  it('titles the open tree rows with its name, and offers the rows for every tree', () => {
     vi.mocked(useTree).mockReturnValue({
       trees, currentTree: trees[0], currentTreeId: 1, isLoading: false, setCurrentTreeId: vi.fn(),
     });
 
-    render(<TreeSwitcher />);
+    render(<TreeMenu />);
 
-    expect(screen.getByTestId('tree-select')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tree A' })).toBeInTheDocument();
     expect(screen.getByTestId('create-tree-dialog')).toBeInTheDocument();
     expect(screen.getByTestId('edit-tree-dialog')).toHaveAttribute('data-tree-id', '1');
     expect(screen.getByTestId('members-dialog')).toHaveAttribute('data-tree-id', '1');
@@ -51,7 +53,7 @@ describe('TreeSwitcher', () => {
       trees: [], currentTree: null, currentTreeId: null, isLoading: false, setCurrentTreeId: vi.fn(),
     });
 
-    render(<TreeSwitcher />);
+    render(<TreeMenu />);
 
     expect(screen.queryByTestId('edit-tree-dialog')).not.toBeInTheDocument();
     expect(screen.queryByTestId('members-dialog')).not.toBeInTheDocument();

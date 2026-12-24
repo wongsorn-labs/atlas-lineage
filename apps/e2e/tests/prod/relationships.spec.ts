@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { personCard, selectPerson } from '../helpers';
+import { personCard, selectPerson, showRelationshipRemoval } from '../helpers';
 
 async function addPersonViaUi(page: import('@playwright/test').Page, nickname: string) {
   await page.getByTestId('add-person-button').click();
@@ -32,6 +32,7 @@ test('delete relationship — gone from the card', async ({ signedInPage: page }
   await addSpouse(page);
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
 
+  await showRelationshipRemoval(page, 'Ada');
   await personCard(page, 'Ada').getByTestId('delete-relationship-button').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).not.toBeVisible();

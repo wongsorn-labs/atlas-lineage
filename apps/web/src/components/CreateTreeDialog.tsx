@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { useCreateTree } from '@/hooks/useTrees';
 import { useTree } from '../contexts/TreeContext';
@@ -33,11 +34,7 @@ export function CreateTreeDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5" aria-label={t('tree.createTitle')} data-testid="create-tree-button" />}
-      >
-        <Plus className="size-4" />
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Plus} label={t('tree.createTitle')} data-testid="create-tree-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('tree.createTitle')}</DialogTitle>

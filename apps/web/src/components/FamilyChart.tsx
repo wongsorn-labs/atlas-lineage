@@ -180,7 +180,7 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
       <div className="relative min-h-0 flex-1">
       {hasChart ? (
       <>
-      <div className="absolute bottom-20 right-4 z-(--z-dropdown) flex flex-col gap-1">
+      <div className="absolute bottom-3 right-3 sm:bottom-20 sm:right-4 z-(--z-dropdown) flex flex-col gap-1">
         <button
           type="button"
           className="glass-card flex size-10 items-center justify-center disabled:opacity-40"
@@ -352,7 +352,7 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
       </div>
 
       {loose.length > 0 && (
-        <section aria-labelledby="chart-loose" className="shrink-0 border-t border-(--border) bg-card py-2 pl-4 pr-20" data-testid="chart-loose">
+        <section aria-labelledby="chart-loose" className="shrink-0 border-t border-(--border) bg-card py-2 px-4 sm:pr-20" data-testid="chart-loose">
           <h2 id="chart-loose" className="text-xs font-semibold text-(--text-secondary)">
             {t('chart.looseTitle', { count: loose.length })}
           </h2>
