@@ -61,6 +61,7 @@ pnpm test:e2e:prod
 # Database migrations
 pnpm db:generate   # generate SQL from schema changes
 pnpm db:migrate    # apply migrations
+pnpm db:check      # fail if DATABASE_URL lacks a table, column or enum value the code uses
 ```
 
 ## Environment Setup
@@ -230,7 +231,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 The app is deployed on **Vercel** (`vercel.json`):
 
-- **Web**: Built with `pnpm --filter @wongsorn-labs/atlas-lineage-web build`; output from `apps/web/dist`.
+- **Build**: `scripts/vercel-build.sh` builds shared, db, API and web (output from `apps/web/dist`). Migrations are not run on deploy: apply them to production by hand first. A production build runs `db:check` against the production database and fails when something the code uses is missing, so the previous deployment keeps serving. It does not see migrations that add no table, column or enum value (RLS, indexes, data fixes).
 - **API**: `api/index.ts` is the serverless function entry. It bootstraps NestJS once per cold start and caches the app instance for warm invocations. Memory: 1 024 MB, max duration: 10 s. Drizzle migration files (`packages/db/drizzle/**`) are bundled via `includeFiles`.
 - **Routing**: `/api/*` rewrites to `api/index`; all other paths rewrite to `index.html`.
 

@@ -3,9 +3,12 @@ import { resolve } from 'path';
 import { DATABASE_URL } from './e2e.config';
 
 export default async function globalSetup() {
-  execSync('pnpm db:migrate', {
-    cwd: resolve(__dirname, '../..'),
-    env: { ...process.env, DATABASE_URL },
-    stdio: 'inherit',
-  });
+  // db:check fails when schema.ts has something that no migration creates.
+  for (const command of ['pnpm db:migrate', 'pnpm db:check']) {
+    execSync(command, {
+      cwd: resolve(__dirname, '../..'),
+      env: { ...process.env, DATABASE_URL },
+      stdio: 'inherit',
+    });
+  }
 }

@@ -7,6 +7,7 @@
     "build": "pnpm --filter @wongsorn-labs/atlas-lineage-web build",
     "db:generate": "pnpm --filter @wongsorn-labs/atlas-lineage-db generate",
     "db:migrate": "pnpm --filter @wongsorn-labs/atlas-lineage-db migrate",
+    "db:check": "pnpm --filter @wongsorn-labs/atlas-lineage-db check-schema",
     "test": "pnpm --filter @wongsorn-labs/atlas-lineage-db test && pnpm --filter @wongsorn-labs/atlas-lineage-api test && pnpm --filter @wongsorn-labs/atlas-lineage-web test",
     "test:cov": "pnpm --filter @wongsorn-labs/atlas-lineage-db test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-api test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-web test:cov",
     "test:e2e": "pnpm --filter @wongsorn-labs/atlas-lineage-e2e test",
