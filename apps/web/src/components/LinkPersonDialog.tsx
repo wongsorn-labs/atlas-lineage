@@ -4,6 +4,7 @@ import { Link2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { MenuRow } from './ui/menu-row';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { useRequestPersonLink } from '@/hooks/usePersonLinks';
 import type { FamilyTreeMembership } from '@wongsorn-labs/atlas-lineage-shared';
@@ -37,11 +38,7 @@ export function LinkPersonDialog({ tree }: LinkPersonDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next) { setResult(null); setPersonId(''); } }}>
-      <DialogTrigger
-        render={<button type="button" className="btn-ghost p-1.5" aria-label={t('tree.linkPersonTitle')} data-testid="link-person-button" />}
-      >
-        <Link2 className="size-4" />
-      </DialogTrigger>
+      <DialogTrigger render={<MenuRow icon={Link2} label={t('tree.linkPersonTitle')} data-testid="link-person-button" />} />
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="font-display">{t('tree.linkPersonTitle')}</DialogTitle>

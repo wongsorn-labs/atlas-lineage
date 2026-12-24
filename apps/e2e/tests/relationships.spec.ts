@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { clearDatabase, createPerson, loginTestUser, personCard, selectPerson } from './helpers';
+import { clearDatabase, createPerson, loginTestUser, personCard, selectPerson, showRelationshipRemoval } from './helpers';
 import { API_URL } from '../e2e.config';
 
 let treeId: number;
@@ -38,6 +38,7 @@ test('delete relationship — gone from the card', async ({ page, context }) => 
   await selectPerson(page, 'Ada');
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).toBeVisible();
 
+  await showRelationshipRemoval(page, 'Ada');
   await personCard(page, 'Ada').getByTestId('delete-relationship-button').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /spouse/i })).not.toBeVisible();
