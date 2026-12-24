@@ -46,7 +46,16 @@
     "legendLines": "Lines = parent to child",
     "legendTap": "Tap a person for details",
     "timelineView": "Timeline",
-    "peopleView": "People"
+    "peopleView": "People",
+    "fit": "Show the whole chart",
+    "looseTitle_one": "{{count}} person not linked to anyone yet",
+    "looseTitle_other": "{{count}} people not linked to anyone yet",
+    "noLinks": "No one is linked yet. Open someone’s card and add a relationship to start the chart."
+  },
+  "map": {
+    "peopleHere_one": "{{count}} person here",
+    "peopleHere_other": "{{count}} people here",
+    "showEveryone": "Show everyone"
   },
   "person": {
     "addTitle": "Add person",
@@ -203,7 +212,7 @@
     "title": "Settings",
     "defaultCountry": "Default map country",
     "defaultCountryHelp": "Map opens centered here whenever you sign in.",
-    "world": "World",
+    "world": "Everyone on the map",
     "language": "Language",
     "languageHelp": "Changes menus, labels, and buttons across the app.",
     "languageEnglish": "English",

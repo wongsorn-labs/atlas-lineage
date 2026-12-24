@@ -1,15 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ZoomIn, ZoomOut } from 'lucide-react';
+import { Maximize, ZoomIn, ZoomOut } from 'lucide-react';
 import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
-import { computeFamilyTreeLayout, CARD_WIDTH, CARD_HEIGHT, MERGED_CARD_WIDTH, type PersonNode } from '@/lib/familyTreeLayout';
+import {
+  anchorsOf, computeFamilyTreeLayout, parentAnchorX, splitLinked, CARD_WIDTH, CARD_HEIGHT, MERGED_CARD_WIDTH, type PersonNode,
+} from '@/lib/familyTreeLayout';
 import { getAvatarColors, getInitials } from '@/lib/avatarStyle';
 import { toBuddhistYear } from '@/lib/formatPartialDate';
+import { Avatar } from './ui/avatar';
 
 const MARGIN = 48;
 const ZOOM_STEP = 0.15;
-const MIN_ZOOM = 0.4;
+const MIN_ZOOM = 0.3;
 const MAX_ZOOM = 1.5;
+/** Opening the chart fits it to the screen, but never so small that names cannot be read. */
+const MIN_OPENING_ZOOM = 0.75;
+const MAX_FIT_ZOOM = 1.2;
+/** Room for the floating view switcher. */
+const TOP_SPACE = 56;
 
 interface FamilyChartProps {
   persons: Person[];
@@ -121,8 +129,37 @@ function PersonMark({
 export function FamilyChart({ persons, relationships, selectedPerson, onSelectPerson }: FamilyChartProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
-  const [zoom, setZoom] = useState(1);
-  const layout = useMemo(() => computeFamilyTreeLayout(persons, relationships), [persons, relationships]);
+  // `fitted` counts the times the chart was fitted; each one also scrolls to the open person.
+  const [{ zoom, fitted }, setView] = useState({ zoom: 1, fitted: 0 });
+  const setZoom = (next: (zoom: number) => number) => setView((v) => ({ ...v, zoom: next(v.zoom) }));
+  const { linked, loose } = useMemo(() => splitLinked(persons, relationships), [persons, relationships]);
+  const layout = useMemo(() => computeFamilyTreeLayout(linked, relationships), [linked, relationships]);
+  const svgWidth = layout.width + MARGIN * 2;
+  const svgHeight = layout.height + MARGIN * 2;
+
+  const scroller = useRef<HTMLDivElement>(null);
+  const fit = useCallback((minZoom: number) => {
+    const el = scroller.current;
+    if (!el?.clientWidth) return;
+    const whole = Math.min(el.clientWidth / svgWidth, (el.clientHeight - TOP_SPACE) / svgHeight);
+    setView((v) => ({ zoom: Math.min(MAX_FIT_ZOOM, Math.max(minZoom, whole)), fitted: v.fitted + 1 }));
+  }, [svgWidth, svgHeight]);
+
+  const hasChart = linked.length > 0;
+  useLayoutEffect(() => {
+    if (hasChart) fit(MIN_OPENING_ZOOM);
+    // Only when a chart first appears: adding someone must not move it under the reader.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasChart]);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const node = layout.nodes.find((n) => n.person.id === selectedPerson?.id);
+    if (!el || !node) return;
+    // Bring the open person to the middle. With no one open, a chart too wide to fit starts at the generation labels.
+    el.scrollLeft = (MARGIN + anchorsOf(layout.mergedPairs).own(node)) * zoom - el.clientWidth / 2;
+    el.scrollTop = TOP_SPACE + (MARGIN + node.y + CARD_HEIGHT / 2) * zoom - el.clientHeight / 2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitted]);
 
   if (persons.length === 0) {
     return (
@@ -132,27 +169,18 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
     );
   }
 
-  const svgWidth = layout.width + MARGIN * 2;
-  const svgHeight = layout.height + MARGIN * 2;
-
-  // Merged partners share one x — a "center" lookup that widens to the
-  // fused card's true midpoint keeps parent/child drop-lines anchored
-  // correctly, and a plain id set keeps them out of the single-card pass.
   const mergedPersonIds = new Set(layout.mergedPairs.flatMap((pair) => [pair.a.person.id, pair.b.person.id]));
   const singleNodes = layout.nodes.filter((n) => !mergedPersonIds.has(n.person.id));
-  const mergedCenterXById = new Map<number, number>();
-  for (const pair of layout.mergedPairs) {
-    const cx = pair.a.x + MERGED_CARD_WIDTH / 2;
-    mergedCenterXById.set(pair.a.person.id, cx);
-    mergedCenterXById.set(pair.b.person.id, cx);
-  }
-  const centerX = (node: PersonNode) => mergedCenterXById.get(node.person.id) ?? node.x + CARD_WIDTH / 2;
+  const { own: ownX } = anchorsOf(layout.mergedPairs);
   const SEAM_OFFSET = MERGED_CARD_WIDTH - CARD_WIDTH;
   const generationRows = [...new Set(layout.nodes.map((n) => n.y))].sort((a, b) => a - b);
 
   return (
-    <div className="relative h-full w-full bg-(--bg-base)">
-      <div className="absolute bottom-20 right-4 z-(--z-dropdown) flex flex-col gap-1">
+    <div className="flex h-full w-full flex-col bg-(--bg-base)">
+      <div className="relative min-h-0 flex-1">
+      {hasChart ? (
+      <>
+      <div className="absolute bottom-3 right-3 sm:bottom-20 sm:right-4 z-(--z-dropdown) flex flex-col gap-1">
         <button
           type="button"
           className="glass-card flex size-10 items-center justify-center disabled:opacity-40"
@@ -171,6 +199,15 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
         >
           <ZoomOut className="size-4 text-(--text-primary)" />
         </button>
+        <button
+          type="button"
+          className="glass-card flex size-10 items-center justify-center"
+          onClick={() => fit(MIN_ZOOM)}
+          aria-label={t('chart.fit')}
+          title={t('chart.fit')}
+        >
+          <Maximize className="size-4 text-(--text-primary)" />
+        </button>
       </div>
 
       <div className="absolute bottom-3 left-3 z-(--z-dropdown) glass-card max-w-[60%] px-3 py-2 text-xs text-(--text-secondary)" data-testid="chart-legend">
@@ -179,9 +216,12 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
         <p>{t('chart.legendTap')}</p>
       </div>
 
-      <div className="absolute inset-0 overflow-auto">
-      <div style={{ width: svgWidth * zoom, height: svgHeight * zoom, padding: 24 }}>
+      <div ref={scroller} className="absolute inset-0 overflow-auto">
+      {/* On phones the bottom space lets the last row scroll clear of the legend and buttons. */}
+      <div className="flex min-h-full w-max min-w-full pb-24 sm:pb-0" style={{ paddingTop: TOP_SPACE }}>
         <svg
+          className="m-auto block"
+          data-testid="chart-svg"
           width={svgWidth * zoom}
           height={svgHeight * zoom}
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -209,25 +249,23 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
             ))}
 
             {layout.parentGroupLinks.map((link, i) => {
-              const parentXs = link.parents.map(centerX);
-              const parentAnchorX = parentXs.reduce((a, b) => a + b, 0) / parentXs.length;
+              const parentX = parentAnchorX(link.parents, layout.mergedPairs);
               const parentY = Math.max(...link.parents.map((p) => p.y)) + CARD_HEIGHT;
-              const childY = Math.min(...link.children.map((c) => c.y));
-              const busY = parentY + (childY - parentY) / 2;
-              const childXs = link.children.map(centerX);
-              const busMinX = Math.min(parentAnchorX, ...childXs);
-              const busMaxX = Math.max(parentAnchorX, ...childXs);
+              const { busY } = link;
+              const childXs = link.children.map(ownX);
+              const busMinX = Math.min(parentX, ...childXs);
+              const busMaxX = Math.max(parentX, ...childXs);
 
               return (
                 <g key={`parent-group-${i}`} className="stroke-(--border-gold)" fill="none" strokeWidth={1.5}>
-                  <line x1={parentAnchorX} y1={parentY} x2={parentAnchorX} y2={busY} />
+                  <line x1={parentX} y1={parentY} x2={parentX} y2={busY} />
                   <line x1={busMinX} y1={busY} x2={busMaxX} y2={busY} />
                   {link.children.map((child) => (
                     <line
                       key={child.person.id}
-                      x1={centerX(child)}
+                      x1={ownX(child)}
                       y1={busY}
-                      x2={centerX(child)}
+                      x2={ownX(child)}
                       y2={child.y}
                     />
                   ))}
@@ -305,6 +343,40 @@ export function FamilyChart({ persons, relationships, selectedPerson, onSelectPe
         </svg>
       </div>
       </div>
+      </>
+      ) : (
+        <div className="flex h-full items-center justify-center px-6 text-center">
+          <p className="max-w-sm text-sm text-(--text-muted)">{t('chart.noLinks')}</p>
+        </div>
+      )}
+      </div>
+
+      {loose.length > 0 && (
+        <section aria-labelledby="chart-loose" className="shrink-0 border-t border-(--border) bg-card py-2 px-4 sm:pr-20" data-testid="chart-loose">
+          <h2 id="chart-loose" className="text-xs font-semibold text-(--text-secondary)">
+            {t('chart.looseTitle', { count: loose.length })}
+          </h2>
+          <ul className="-ml-2 flex overflow-x-auto">
+            {loose.map((person) => {
+              const isSelected = selectedPerson?.id === person.id;
+              const name = person.nickname ?? person.name;
+              return (
+                <li key={person.id} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectPerson(isSelected ? null : person)}
+                    className={`flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset ${isSelected ? 'bg-accent' : 'hover:bg-muted'}`}
+                  >
+                    <Avatar name={name} photo={person.photo} />
+                    {name}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

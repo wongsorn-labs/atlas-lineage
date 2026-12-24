@@ -1,5 +1,5 @@
 import { StrictMode } from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MapView } from './MapView';
 import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -25,6 +25,13 @@ const persons = [makePerson(1, 13.75, 100.5), makePerson(2, 18.79, 98.98)];
 const relationships = [
   { id: 1, personId: 1, relatedPersonId: 2, type: 'parent', side: null, createdAt: '' },
 ] as Relationship[];
+
+// jsdom lays nothing out; fitting needs a map with a size.
+const giveMapSize = () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+};
+afterEach(() => vi.restoreAllMocks());
 
 const map = () => (
   <StrictMode>
@@ -67,6 +74,47 @@ describe('MapView under StrictMode', () => {
     first.unmount();
 
     const { container } = render(map());
+    expect(container.querySelectorAll('.atlas-marker')).toHaveLength(2);
+  });
+});
+
+describe('MapView pins', () => {
+  const show = (people: Person[], onSelectPerson = vi.fn()) => {
+    const view = render(<MapView persons={people} relationships={relationships} selectedPerson={null} onSelectPerson={onSelectPerson} />);
+    return { ...view, onSelectPerson };
+  };
+
+  it('labels a pin with the nickname and birthplace, as text', () => {
+    auth.defaultCountry = 'THA';
+    const { container, onSelectPerson } = show([{ ...persons[0], nickname: '<b>Ton</b>', birthPlace: 'Bangkok' }]);
+    const pin = container.querySelector('.atlas-pin')!;
+    expect(pin).toHaveTextContent('<b>Ton</b>Bangkok');
+    fireEvent.click(container.querySelector('.atlas-marker')!);
+    expect(onSelectPerson).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+  });
+
+  it('puts people born in the same place on one pin, and lets the reader choose one', async () => {
+    auth.defaultCountry = 'THA';
+    const { container, onSelectPerson } = show([persons[0], { ...persons[0], id: 3, nickname: 'P3' }]);
+    expect(container.querySelectorAll('.atlas-marker')).toHaveLength(1);
+    fireEvent.click(container.querySelector('.atlas-marker')!);
+    expect(onSelectPerson).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'P3' }));
+    expect(onSelectPerson).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+  });
+
+  it('opens on everyone when no country is set, and on the country when one is', () => {
+    giveMapSize();
+    auth.defaultCountry = null;
+    const first = show(persons);
+    expect(first.container.querySelectorAll('.atlas-marker')).toHaveLength(2);
+    first.unmount();
+
+    // Zoomed out to a large country, these two are a few pixels apart and share a pin.
+    auth.defaultCountry = 'CAN';
+    const { container } = show(persons);
+    expect(container.querySelectorAll('.atlas-marker')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
     expect(container.querySelectorAll('.atlas-marker')).toHaveLength(2);
   });
 });
