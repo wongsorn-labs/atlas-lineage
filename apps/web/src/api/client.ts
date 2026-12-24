@@ -93,10 +93,11 @@ export interface AuthUser {
 export const api = {
   auth: {
     login: (email: string, password: string) =>
+      // A 401 here means a wrong password, not an expired session: don't refresh, show it.
       request<{ user: AuthUser }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email, password }),
-      }),
+      }, false),
     logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
     me: () => request<AuthUser>('/auth/me'),
     oauthSession: (accessToken: string, refreshToken: string) =>

@@ -1,13 +1,16 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
 const mockSignInWithPassword = jest.fn();
 const mockGetUser = jest.fn();
+const mockRefreshSession = jest.fn();
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
     auth: {
       signInWithPassword: mockSignInWithPassword,
       getUser: mockGetUser,
+      refreshSession: mockRefreshSession,
       admin: { signOut: jest.fn() },
     },
   })),
@@ -52,6 +55,22 @@ describe('AuthService', () => {
 
     expect(db.createPersonalTreeIfNeeded).toHaveBeenCalledWith('user-1');
     expect(result.user.primaryTreeId).toBe(7);
+  });
+
+  it('answers 401 when Supabase refuses the password or the refresh token', async () => {
+    const refused = { data: { session: null, user: null }, error: { message: 'Invalid login credentials', status: 400 } };
+    mockSignInWithPassword.mockResolvedValue(refused);
+    mockRefreshSession.mockResolvedValue(refused);
+
+    await expect(service.signIn('a@example.com', 'wrong')).rejects.toThrow(UnauthorizedException);
+    await expect(service.refreshSession('stale')).rejects.toThrow(UnauthorizedException);
+    expect(db.upsertProfile).not.toHaveBeenCalled();
+  });
+
+  it.each([429, 503, undefined])('does not blame the credentials when Supabase fails with %s', async (status) => {
+    mockSignInWithPassword.mockResolvedValue({ data: { session: null, user: null }, error: { message: 'nope', status } });
+
+    await expect(service.signIn('a@example.com', 'pw')).rejects.not.toBeInstanceOf(UnauthorizedException);
   });
 
   it('exchangeOAuthSession calls createPersonalTreeIfNeeded and returns primaryTreeId', async () => {
