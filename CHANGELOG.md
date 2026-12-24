@@ -1,3 +1,10 @@
+# [0.5.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* **web:** make the family chart and map readable ([0158ea1](https://github.com/wongsorn-labs/atlas-lineage/commit/0158ea1b23b9f53a3d03bef7617e5506662fea2d))
+
 # [0.4.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.3.1...v0.4.0) (2026-12-24)
 
 
