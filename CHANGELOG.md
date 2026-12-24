@@ -1,3 +1,10 @@
+# [0.4.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.3.1...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* **web:** add phone tabs and a labelled menu ([c9c6861](https://github.com/wongsorn-labs/atlas-lineage/commit/c9c6861bf665be878f60a60664f60205f2b5525d))
+
 ## [0.3.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.3.0...v0.3.1) (2026-12-23)
 
 
