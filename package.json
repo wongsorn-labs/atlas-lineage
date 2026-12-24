@@ -11,7 +11,8 @@
     "test:cov": "pnpm --filter @wongsorn-labs/atlas-lineage-db test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-api test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-web test:cov",
     "test:e2e": "pnpm --filter @wongsorn-labs/atlas-lineage-e2e test",
     "test:e2e:prod": "pnpm --filter @wongsorn-labs/atlas-lineage-e2e test:prod",
-    "test:all": "pnpm test && pnpm test:e2e"
+    "test:all": "pnpm test && pnpm test:e2e",
+    "typecheck": "pnpm -r --parallel exec tsc --noEmit"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.2",
