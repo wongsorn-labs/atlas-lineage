@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Patch, Req, UseGuards,
+  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Patch, Post, Req, UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { GroupsService } from './groups.service';
@@ -16,6 +16,12 @@ export class GroupsController {
   @Get()
   findAll(@Req() req: AuthedRequest) {
     return this.service.findAll(req.user.id);
+  }
+
+  /** Creates a subgroup. A group of its own is created by adding a period to it. */
+  @Post()
+  createSubgroup(@Req() req: AuthedRequest, @Body() body: unknown) {
+    return this.service.createSubgroup(req.user.id, body);
   }
 
   // Declared before ':id' so "order" is not read as a group id.

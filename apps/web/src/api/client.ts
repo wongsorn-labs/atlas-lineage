@@ -25,6 +25,7 @@ import type {
   TimelinePerson,
   CreatePeriodInput,
   UpdatePeriodInput,
+  CreateSubgroupInput,
   KnowledgeGroup,
 } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -197,7 +198,9 @@ export const api = {
   },
   groups: {
     list: () => request<KnowledgeGroup[]>('/groups'),
-    update: (id: number, data: { name?: string; sortOrder?: number }) =>
+    createSubgroup: (data: CreateSubgroupInput) =>
+      request<KnowledgeGroup>('/groups', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: { name?: string; sortOrder?: number; parentId?: number | null }) =>
       request<{ merged: boolean; group: KnowledgeGroup }>(`/groups/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),

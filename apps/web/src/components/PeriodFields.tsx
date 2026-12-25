@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+import { groupLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KnowledgePeriod, UpdatePeriodInput } from '@wongsorn-labs/atlas-lineage-shared';
 import { useGroups } from '../hooks/useGroups';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
@@ -63,7 +64,9 @@ export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
           placeholder={t('timeline.groupPlaceholder')}
         />
         <datalist id={`${id}-groups`}>
-          {groups.map((g) => <option key={g.id} value={g.name} />)}
+          {groups.map((g) => (
+            <option key={g.id} value={g.name} label={g.parentId == null ? undefined : groupLabel(g.name, groups.find((p) => p.id === g.parentId)?.name)} />
+          ))}
         </datalist>
       </div>
       <div className="grid grid-cols-2 gap-2">

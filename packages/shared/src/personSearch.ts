@@ -2,6 +2,7 @@
 
 import { phoneMatches, type ContactChannelType } from './contactChannels';
 import type { FieldDefinition } from './family';
+import { groupLabel } from './groups';
 import type { KnowledgePeriod, Person } from './types';
 
 /** What a person matched on, so the UI can say why they are in the results. */
@@ -35,23 +36,30 @@ export function normalize(text: string): string {
   return text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/** The distinct group names each person is known through, in first-seen order. */
+/**
+ * The distinct groups each person is known through, in first-seen order. A subgroup carries its
+ * parent's name, so the parent alone is left out when the person is also in one of its subgroups.
+ */
 export function groupNamesByPerson(periods: KnowledgePeriod[]): Map<number, string[]> {
   const byPerson = new Map<number, string[]>();
+  const viaSubgroup = new Set(periods.filter((p) => p.parentGroupId != null).map((p) => `${p.personId}:${p.parentGroupId}`));
   for (const period of periods) {
+    if (viaSubgroup.has(`${period.personId}:${period.groupId}`)) continue;
     const names = byPerson.get(period.personId) ?? [];
-    if (!names.includes(period.groupName)) names.push(period.groupName);
+    const label = groupLabel(period.groupName, period.parentGroupName);
+    if (!names.includes(label)) names.push(label);
     byPerson.set(period.personId, names);
   }
   return byPerson;
 }
 
-/** The distinct group ids each person is known through. */
+/** The distinct group ids each person is known through. Someone in a subgroup is in its parent too. */
 export function groupIdsByPerson(periods: KnowledgePeriod[]): Map<number, Set<number>> {
   const byPerson = new Map<number, Set<number>>();
   for (const period of periods) {
     const ids = byPerson.get(period.personId) ?? new Set<number>();
     ids.add(period.groupId);
+    if (period.parentGroupId != null) ids.add(period.parentGroupId);
     byPerson.set(period.personId, ids);
   }
   return byPerson;

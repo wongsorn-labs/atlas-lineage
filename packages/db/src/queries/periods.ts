@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { db } from '../client';
 import { knowledgeGroups, knowledgePeriods } from '../schema';
 import { visiblePersonIds } from './timeline-people';
@@ -6,17 +7,21 @@ import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
 
 /** The user's periods whose person they can still see. The others stay stored and come back with the access. */
 export async function findPeriods(ownerId: string): Promise<KnowledgePeriod[]> {
+  const parents = alias(knowledgeGroups, 'parent_groups');
   const rows = await db
-    .select({ period: knowledgePeriods, groupName: knowledgeGroups.name })
+    .select({ period: knowledgePeriods, groupName: knowledgeGroups.name, parentGroupId: parents.id, parentGroupName: parents.name })
     .from(knowledgePeriods)
     .innerJoin(knowledgeGroups, eq(knowledgePeriods.groupId, knowledgeGroups.id))
+    .leftJoin(parents, eq(knowledgeGroups.parentId, parents.id))
     .where(and(eq(knowledgePeriods.ownerId, ownerId), inArray(knowledgePeriods.personId, visiblePersonIds(ownerId))))
     .orderBy(asc(knowledgePeriods.fromYear), asc(knowledgePeriods.id));
-  return rows.map(({ period, groupName }) => ({
+  return rows.map(({ period, groupName, parentGroupId, parentGroupName }) => ({
     id: period.id,
     personId: period.personId,
     groupId: period.groupId,
     groupName,
+    parentGroupId,
+    parentGroupName,
     fromYear: period.fromYear,
     toYear: period.toYear ?? null,
     createdAt: period.createdAt?.toISOString() ?? '',

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, UserPlus } from 'lucide-react';
+import { groupLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { useAuth } from '../contexts/AuthContext';
 import { useCreatePeriod, usePeriods } from '../hooks/usePeriods';
@@ -190,7 +191,7 @@ export function AddPeriodDialog({ open, onOpenChange, person, trigger }: AddPeri
                         className="flex min-h-10 w-full items-center gap-2 rounded-lg border border-(--border) px-2 py-1 text-left text-xs outline-none hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50"
                         onClick={() => setEditing(p)}
                       >
-                        <span className="min-w-0 flex-1 truncate">{nameOf(p.personId)} · {p.groupName}</span>
+                        <span className="min-w-0 flex-1 truncate">{nameOf(p.personId)} · {groupLabel(p.groupName, p.parentGroupName)}</span>
                         <span className="shrink-0 text-(--text-muted)">
                           {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing') : year(p.toYear)}
                         </span>

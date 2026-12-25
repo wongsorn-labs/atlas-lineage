@@ -160,13 +160,14 @@ capabilities:
 
   - name: timeline
     spec: specs/timeline/spec.md
-    requirements: 4
+    requirements: 5
     status: implemented
     notes: >-
       knowledge_groups and knowledge_periods. Groups are unique by
       normalised name and can be renamed, merged, reordered by drag and
       deleted when empty. Phone widths use a year-sorted list instead of
       the axis. Dragging with a finger on a real phone has not been tested.
+      Groups can hold subgroups, one level deep (migration 0017).
       Change timeline-across-families (built, not yet archived) makes groups
       and periods private to each user and lists people from every Family and
       from their contacts. Migration 0015 must be applied to production before

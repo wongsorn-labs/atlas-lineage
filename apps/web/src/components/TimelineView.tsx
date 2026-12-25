@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { KnowledgeGroup, KnowledgePeriod, Person, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
+import { MoreHorizontal } from 'lucide-react';
+import { groupTree } from '@wongsorn-labs/atlas-lineage-shared';
+import type { GroupNode, KnowledgeGroup, KnowledgePeriod, Person, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
 import { usePeriods } from '../hooks/usePeriods';
 import { useTimelinePeople } from '../hooks/usePersons';
 import { useGroups, useUpdateGroup, useDeleteGroup, useReorderGroups } from '../hooks/useGroups';
@@ -12,10 +14,12 @@ import {
   SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
+import { decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from '@/lib/timeline';
 import { toBuddhistYear } from '@/lib/formatPartialDate';
 import { AddPeriodDialog } from './AddPeriodDialog';
+import { MoveGroupDialog, SubgroupDialog } from './GroupDialogs';
 import { Button } from './ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Input } from './ui/input';
 
 const ROW_HEIGHT = 64;
@@ -65,38 +69,50 @@ export function TimelineView({ onSelectPerson, readOnly = false }: TimelineViewP
   const [addOpen, setAddOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const reorder = useReorderGroups();
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
 
   const { data: groups = [] } = useGroups();
   const personById = useMemo(() => new Map(persons.map((p) => [p.id, p])), [persons]);
   const range = useMemo(() => timelineRange(periods, new Date().getFullYear()), [periods]);
   const periodsByGroup = useMemo(() => groupLanes(periods), [periods]);
   // Lanes follow the saved order; ties keep the earliest start first. Empty groups still show.
-  const lanes = useMemo(() => {
+  const tree = useMemo(() => {
     const firstStart = (id: number) => periodsByGroup.get(id)?.[0]?.fromYear ?? Number.POSITIVE_INFINITY;
-    return [...groups]
-      .sort((a, b) => a.sortOrder - b.sortOrder || firstStart(a.id) - firstStart(b.id))
-      .map((group) => ({ group, periods: periodsByGroup.get(group.id) ?? [] }));
+    return groupTree([...groups].sort((a, b) => a.sortOrder - b.sortOrder || firstStart(a.id) - firstStart(b.id)));
   }, [groups, periodsByGroup]);
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
   const yearsLabel = (p: KnowledgePeriod) =>
     p.toYear == null ? `${year(p.fromYear)} – ${t('timeline.ongoing')}` : `${year(p.fromYear)} – ${year(p.toYear)}`;
 
 
-  const nameOfLane = (id: string | number) => lanes.find((l) => l.group.id === Number(id))?.group.name ?? '';
-
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-    const ids = lanes.map((l) => l.group.id);
-    const from = ids.indexOf(Number(active.id));
-    const to = ids.indexOf(Number(over.id));
-    if (from === -1 || to === -1) return;
-    reorder.mutate(arrayMove(ids, from, to), {
+  const saveOrder = (parentId: number | null, siblings: number[]) =>
+    reorder.mutate(orderAfterMove(tree, parentId, siblings), {
       onError: () => setNotice(t('timeline.reorderFailed')),
     });
+
+  const lane = (group: KnowledgeGroup, children: KnowledgeGroup[]) => {
+    const own = periodsByGroup.get(group.id) ?? [];
+    return (
+      <GroupLane
+        key={group.id}
+        group={group}
+        periods={own}
+        total={children.reduce((sum, child) => sum + (periodsByGroup.get(child.id)?.length ?? 0), own.length)}
+        placed={assignRows(own)}
+        range={range}
+        personById={personById}
+        onSelectPerson={onSelectPerson}
+        yearsLabel={yearsLabel}
+        canEdit={canEdit}
+        onNotice={setNotice}
+        tree={tree}
+      >
+        {children.length > 0 && (
+          <SortableLanes groups={children} onReorder={(ids) => saveOrder(group.id, ids)}>
+            {children.map((child) => lane(child, []))}
+          </SortableLanes>
+        )}
+      </GroupLane>
+    );
   };
 
   return (
@@ -144,41 +160,9 @@ export function TimelineView({ onSelectPerson, readOnly = false }: TimelineViewP
                 ))}
               </div>
 
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={handleDragEnd}
-                accessibility={{
-                  announcements: {
-                    onDragStart: ({ active }) => t('timeline.annStart', { name: nameOfLane(active.id) }),
-                    onDragOver: ({ active, over }) =>
-                      over ? t('timeline.annOver', { name: nameOfLane(active.id), over: nameOfLane(over.id) }) : undefined,
-                    onDragEnd: ({ active, over }) =>
-                      over ? t('timeline.annEnd', { name: nameOfLane(active.id) }) : undefined,
-                    onDragCancel: ({ active }) => t('timeline.annCancel', { name: nameOfLane(active.id) }),
-                  },
-                  screenReaderInstructions: {
-                    draggable: t('timeline.dragInstructions'),
-                  },
-                }}
-              >
-                <SortableContext items={lanes.map((l) => l.group.id)} strategy={verticalListSortingStrategy}>
-                  {lanes.map(({ group, periods: groupPeriods }) => (
-                    <GroupLane
-                      key={group.id}
-                      group={group}
-                      periods={groupPeriods}
-                      placed={assignRows(groupPeriods)}
-                      range={range}
-                      personById={personById}
-                      onSelectPerson={onSelectPerson}
-                      yearsLabel={yearsLabel}
-                      canEdit={canEdit}
-                      onNotice={setNotice}
-                    />
-                  ))}
-                </SortableContext>
-              </DndContext>
+              <SortableLanes groups={tree.map((node) => node.group)} onReorder={(ids) => saveOrder(null, ids)}>
+                {tree.map((node) => lane(node.group, node.children))}
+              </SortableLanes>
             </div>
           </div>
         )}
@@ -187,9 +171,59 @@ export function TimelineView({ onSelectPerson, readOnly = false }: TimelineViewP
   );
 }
 
+/**
+ * Groups that can be put in a different order among themselves. A group's subgroups are a list of
+ * their own inside its lane, so a drag never moves a lane into another group by accident.
+ */
+function SortableLanes({ groups, onReorder, children }: {
+  groups: KnowledgeGroup[];
+  onReorder: (ids: number[]) => void;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation();
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const ids = groups.map((g) => g.id);
+  const nameOf = (id: string | number) => groups.find((g) => g.id === Number(id))?.name ?? '';
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = ids.indexOf(Number(active.id));
+    const to = ids.indexOf(Number(over.id));
+    if (from === -1 || to === -1) return;
+    onReorder(arrayMove(ids, from, to));
+  };
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+      accessibility={{
+        announcements: {
+          onDragStart: ({ active }) => t('timeline.annStart', { name: nameOf(active.id) }),
+          onDragOver: ({ active, over }) =>
+            over ? t('timeline.annOver', { name: nameOf(active.id), over: nameOf(over.id) }) : undefined,
+          onDragEnd: ({ active, over }) =>
+            over ? t('timeline.annEnd', { name: nameOf(active.id) }) : undefined,
+          onDragCancel: ({ active }) => t('timeline.annCancel', { name: nameOf(active.id) }),
+        },
+        screenReaderInstructions: {
+          draggable: t('timeline.dragInstructions'),
+        },
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>{children}</SortableContext>
+    </DndContext>
+  );
+}
+
 function GroupLane({
   group,
   periods,
+  total,
   placed,
   range,
   personById,
@@ -197,9 +231,13 @@ function GroupLane({
   yearsLabel,
   canEdit,
   onNotice,
+  tree,
+  children,
 }: {
   group: KnowledgeGroup;
   periods: KnowledgePeriod[];
+  /** Periods of the group and its subgroups. */
+  total: number;
   placed: { period: KnowledgePeriod; row: number }[];
   range: { min: number; max: number };
   personById: Map<number, TimelinePerson>;
@@ -207,6 +245,9 @@ function GroupLane({
   yearsLabel: (p: KnowledgePeriod) => string;
   canEdit: boolean;
   onNotice: (message: string | null) => void;
+  tree: GroupNode<KnowledgeGroup>[];
+  /** The lanes of its subgroups. */
+  children?: React.ReactNode;
 }) {
   const { t } = useTranslation();
   const origin = (person: TimelinePerson) => person.familyName ?? t('contacts.label');
@@ -214,6 +255,10 @@ function GroupLane({
   const remove = useDeleteGroup();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(group.name);
+  const [dialog, setDialog] = useState<'subgroup' | 'move' | null>(null);
+  const isSubgroup = !tree.some((node) => node.group.id === group.id);
+  const hasSubgroups = tree.some((node) => node.group.id === group.id && node.children.length > 0);
+  const canMoveInto = tree.filter((node) => node.group.id !== group.id && node.group.id !== group.parentId).map((node) => node.group);
   const rows = placed.length ? Math.max(...placed.map((x) => x.row)) + 1 : 1;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: group.id,
@@ -238,14 +283,26 @@ function GroupLane({
     }
   };
 
+  const moveOut = async () => {
+    onNotice(null);
+    try {
+      await update.mutateAsync({ id: group.id, data: { parentId: null } });
+    } catch (e) {
+      onNotice((e as Error).message);
+    }
+  };
+
   return (
     <section
       ref={setNodeRef}
       aria-label={group.name}
       style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }}
-      className={`relative border-b border-(--border) bg-(--bg-card) py-2 ${isDragging ? 'rounded-xl shadow-md ring-1 ring-(--border)' : ''}`}
+      className={`relative bg-(--bg-card) py-2 ${
+        // The year axis is shared, so on wide screens only the heading of a subgroup is indented.
+        isSubgroup ? 'border-t border-dashed border-(--border) max-md:mt-2 max-md:ml-3 max-md:border-l-2 max-md:border-l-(--border) max-md:pl-3' : 'border-b border-(--border)'
+      } ${isDragging ? 'rounded-xl shadow-md ring-1 ring-(--border)' : ''}`}
     >
-      <div className="mb-1 flex items-center gap-1">
+      <div className={`mb-1 flex items-center gap-1 ${isSubgroup ? 'md:pl-6' : ''}`}>
         {canEdit && (
           <button
             type="button"
@@ -272,8 +329,8 @@ function GroupLane({
             className="h-10 min-w-0 flex-1 rounded-md border border-(--border) bg-(--bg-card) px-2 text-base md:text-sm"
           />
         ) : (
-          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-primary)">
-            {group.name} <span className="font-normal text-(--text-muted)">· {periods.length}</span>
+          <h3 className="min-w-0 flex-1 break-words text-sm font-semibold text-(--text-primary)">
+            {group.name} <span className="font-normal text-(--text-muted)">· {total}</span>
           </h3>
         )}
         {canEdit && !editing && (
@@ -297,11 +354,30 @@ function GroupLane({
                 {t('timeline.deleteGroup')}
               </button>
             )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={t('timeline.moreAria', { name: group.name })}
+                className="flex size-10 items-center justify-center rounded-lg text-(--text-secondary) hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+              >
+                <MoreHorizontal className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {!isSubgroup && (
+                  <DropdownMenuItem onClick={() => setDialog('subgroup')}>{t('timeline.addSubgroup')}</DropdownMenuItem>
+                )}
+                {!hasSubgroups && canMoveInto.length > 0 && (
+                  <DropdownMenuItem onClick={() => setDialog('move')}>{t('timeline.moveInto')}</DropdownMenuItem>
+                )}
+                {isSubgroup && (
+                  <DropdownMenuItem onClick={() => void moveOut()}>{t('timeline.moveOut')}</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
       </div>
       {periods.length === 0 ? (
-        <p className="text-[11px] text-(--text-muted)">{t('timeline.noPeriods')}</p>
+        !hasSubgroups && <p className={`text-[11px] text-(--text-muted) ${isSubgroup ? 'md:pl-6' : ''}`}>{t('timeline.noPeriods')}</p>
       ) : (
         <>
         <ul className="space-y-1 md:hidden" aria-label={group.name}>
@@ -365,6 +441,11 @@ function GroupLane({
         </div>
         </>
       )}
+      {children}
+      {dialog === 'subgroup' && (
+        <SubgroupDialog parent={group} periods={periods} personById={personById} yearsLabel={yearsLabel} onClose={() => setDialog(null)} />
+      )}
+      {dialog === 'move' && <MoveGroupDialog group={group} targets={canMoveInto} onClose={() => setDialog(null)} />}
     </section>
   );
 }

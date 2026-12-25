@@ -63,12 +63,20 @@ export const ReorderGroupsSchema = z.object({
     .refine((ids) => new Set(ids).size === ids.length, { message: 'Group ids must be unique' }),
 });
 
+export const CreateSubgroupSchema = z.object({
+  name: periodGroupName,
+  parentId: z.number().int().positive(),
+  periodIds: z.array(z.number().int().positive()).max(1000).default([]),
+});
+
 export const UpdateGroupSchema = z
   .object({
     name: z.string().trim().min(1, 'Group name is required').max(60).optional(),
     sortOrder: z.number().int().min(-10000).max(10000).optional(),
+    /** null takes a subgroup out of its group. */
+    parentId: z.number().int().positive().nullable().optional(),
   })
-  .refine((d) => d.name !== undefined || d.sortOrder !== undefined, { message: 'Nothing to update' });
+  .refine((d) => d.name !== undefined || d.sortOrder !== undefined || d.parentId !== undefined, { message: 'Nothing to update' });
 
 export const MoveToFamilySchema = z.union([
   z.object({ familyId: z.number().int().positive() }).strict(),

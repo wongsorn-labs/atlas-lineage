@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { groupTree } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KnowledgeGroup, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -44,7 +45,12 @@ export function PeopleView({ persons: familyPersons, selectedPerson, onSelectPer
   // instead of a filter that matches nothing it can name.
   const [picked, setGroupFilter] = useState(ALL);
 
-  const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sortOrder - b.sortOrder), [groups]);
+  // Each group is followed by its subgroups, which are also part of what the group itself finds.
+  const sortedGroups = useMemo(
+    () => groupTree([...groups].sort((a, b) => a.sortOrder - b.sortOrder))
+      .flatMap(({ group, children }) => [{ ...group, nested: false }, ...children.map((c) => ({ ...c, nested: true }))]),
+    [groups],
+  );
   const groupsReady = searchContext.periodsStatus === 'success';
   const groupFilter =
     groupsReady && (picked === NONE || sortedGroups.some((g) => String(g.id) === picked)) ? picked : ALL;
@@ -118,7 +124,7 @@ export function PeopleView({ persons: familyPersons, selectedPerson, onSelectPer
               <SelectContent>
                 <SelectItem value={ALL}>{t('people.allGroups')}</SelectItem>
                 {sortedGroups.map((group) => (
-                  <SelectItem key={group.id} value={String(group.id)}>
+                  <SelectItem key={group.id} value={String(group.id)} className={group.nested ? 'pl-11' : undefined}>
                     {group.name}
                   </SelectItem>
                 ))}

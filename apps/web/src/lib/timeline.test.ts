@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
-import { decadeTicks, groupLanes, periodPosition, timelineRange } from './timeline';
+import { groupTree, type KnowledgeGroup, type KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
+import { decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from './timeline';
 
 const p = (over: Partial<KnowledgePeriod>): KnowledgePeriod => ({
   id: 1, treeId: 1, personId: 1, groupId: 1, groupName: 'เพื่อน', fromYear: 2550, toYear: 2556, createdAt: '', ...over,
@@ -53,5 +53,22 @@ describe('groupLanes', () => {
 describe('decadeTicks', () => {
   it('lists each decade inside the range', () => {
     expect(decadeTicks({ min: 2543, max: 2565 })).toEqual([2550, 2560]);
+  });
+});
+
+describe('orderAfterMove', () => {
+  const g = (id: number, parentId: number | null): KnowledgeGroup => ({ id, name: String(id), sortOrder: 0, parentId });
+  const tree = groupTree([g(1, null), g(2, null), g(3, 1), g(4, 1)]);
+
+  it('carries subgroups along with their group', () => {
+    expect(orderAfterMove(tree, null, [2, 1])).toEqual([2, 1, 3, 4]);
+  });
+
+  it('reorders only the subgroups of one group', () => {
+    expect(orderAfterMove(tree, 1, [4, 3])).toEqual([1, 4, 3, 2]);
+  });
+
+  it('keeps a group in sight when its parent is missing or is a subgroup itself', () => {
+    expect(groupTree([g(1, 9), g(2, null), g(3, 2), g(4, 3)]).map((n) => n.group.id)).toEqual([1, 2, 4]);
   });
 });

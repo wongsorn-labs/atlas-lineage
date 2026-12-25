@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cake, ChevronRight, Flower2, MapPin, MoreHorizontal, Pencil, Plus, Share2, StickyNote, UserRound, X } from 'lucide-react';
-import { INVERSE_TYPE, contactHref, isProfileLinkType, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
+import { INVERSE_TYPE, contactHref, groupLabel, isProfileLinkType, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KinRole, KnowledgePeriod, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { AddPeriodDialog } from './AddPeriodDialog';
 import { ContactChannelIcon } from './ContactChannelIcon';
@@ -118,7 +118,7 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
   const periodText = (p: KnowledgePeriod) => (
     <>
-      <span className="min-w-0 truncate text-(--text-primary)">{p.groupName}</span>
+      <span className="min-w-0 truncate text-(--text-primary)">{groupLabel(p.groupName, p.parentGroupName)}</span>
       <span className="text-(--text-muted)">
         {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing') : year(p.toYear)}
       </span>

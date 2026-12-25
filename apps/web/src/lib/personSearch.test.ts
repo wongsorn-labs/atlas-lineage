@@ -38,6 +38,19 @@ describe('groupIdsByPerson', () => {
   });
 });
 
+describe('subgroups', () => {
+  const work = { ...period(1, 'Work'), groupId: 10 };
+  const echo = { ...period(1, 'Echo'), groupId: 11, parentGroupId: 10, parentGroupName: 'Work' };
+
+  it('names a subgroup with its group, and does not repeat the group', () => {
+    expect(groupNamesByPerson([work, echo]).get(1)).toEqual(['Work › Echo']);
+  });
+
+  it('counts someone in a subgroup as in the group too', () => {
+    expect([...groupIdsByPerson([echo]).get(1)!]).toEqual([11, 10]);
+  });
+});
+
 describe('matchPerson', () => {
   it('matches the nickname first', () => {
     expect(matchPerson(person(1, 'Nok', { name: 'Nok Siri' }), 'nok', ctx())).toEqual({ kind: 'nickname' });

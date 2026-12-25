@@ -92,3 +92,55 @@ test('reordering a group with the keyboard is saved', async ({ page, context }) 
     .poll(async () => (await getGroupNames(context.request)).filter((n) => n.startsWith('Order')))
     .toEqual(['Order Two', 'Order One']);
 });
+
+test('a subgroup takes people from its group, and both find them in the people view', async ({ page, context }) => {
+  const ada = await createPerson(context.request, treeId, 'Ada');
+  const charles = await createPerson(context.request, treeId, 'Charles');
+  await createPeriod(context.request, ada.id, 'Acme', 2020, null);
+  await createPeriod(context.request, charles.id, 'Acme', 2021, null);
+
+  await openTimeline(page);
+  await page.getByRole('button', { name: 'More options for group Acme' }).click();
+  await page.getByRole('menuitem', { name: 'Add subgroup' }).click();
+  await page.getByTestId('subgroup-name').fill('Echo');
+  await page.getByRole('checkbox', { name: /Ada/ }).check();
+  await page.getByRole('button', { name: 'Create subgroup' }).click();
+  const echo = page.locator('section[aria-label="Acme"] section[aria-label="Echo"]');
+  await expect(echo.getByRole('button', { name: /^Ada, / })).toBeVisible();
+  await expect(echo.getByRole('button', { name: /^Charles, / })).toHaveCount(0);
+
+  await page.getByRole('button', { name: /people/i }).first().click();
+  const list = page.getByTestId('people-list');
+  await expect(list.getByRole('button', { name: 'Ada' })).toContainText('Acme › Echo');
+  for (const [group, count] of [['Acme', 2], ['Echo', 1]] as const) {
+    await page.getByTestId('people-group-filter').click();
+    await page.getByRole('option', { name: group, exact: true }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(count);
+  }
+});
+
+test('merging a group into its own subgroup, or a subgroup, never nests two deep', async ({ context }) => {
+  const request = context.request;
+  const ada = await createPerson(request, treeId, 'Ada');
+  for (const name of ['Acme', 'Beta']) await createPeriod(request, ada.id, name, 2020, null);
+  const read = async () => (await (await request.get(`${API_URL}/groups`)).json()) as { id: number; name: string; parentId: number | null }[];
+  const idOf = async (name: string) => (await read()).find((g) => g.name === name)!.id;
+  const add = async (name: string, parent: string) =>
+    expect((await request.post(`${API_URL}/groups`, { data: { name, parentId: await idOf(parent) } })).status()).toBe(201);
+  const rename = async (name: string, to: string) =>
+    expect(await (await request.patch(`${API_URL}/groups/${await idOf(name)}`, { data: { name: to } })).json()).toMatchObject({ merged: true });
+  const parents = async () => {
+    const groups = await read();
+    return Object.fromEntries(groups.map((g) => [g.name, groups.find((p) => p.id === g.parentId)?.name ?? null]));
+  };
+  await add('Echo', 'Acme');
+  await add('Foxtrot', 'Acme');
+  await add('Golf', 'Beta');
+
+  await rename('Beta', 'Echo');
+  expect(await parents()).toEqual({ Acme: null, Echo: 'Acme', Foxtrot: 'Acme', Golf: 'Acme' });
+  await rename('Acme', 'Echo');
+  expect(await parents()).toEqual({ Echo: null, Foxtrot: 'Echo', Golf: 'Echo' });
+  const periods = (await (await request.get(`${API_URL}/periods`)).json()) as { groupName: string }[];
+  expect(periods.map((p) => p.groupName)).toEqual(['Echo', 'Echo']);
+});
