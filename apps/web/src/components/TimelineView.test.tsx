@@ -77,6 +77,19 @@ describe('TimelineView', () => {
     expect(create).toHaveBeenLastCalledWith({ personId: 40, groupName: 'Coworkers', fromYear: 2019, toYear: null });
   });
 
+  it('deletes a period from the list in the add dialog, which comes back with what was typed', async () => {
+    const remove = vi.spyOn(api.periods, 'delete').mockResolvedValue(undefined as never);
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Add period' }));
+    await userEvent.type(screen.getByTestId('period-group'), 'Club');
+    await userEvent.click(screen.getByRole('button', { name: /^Beam · Coworkers.*2012.*Edit$/ }));
+    await userEvent.click(within(screen.getByTestId('edit-period-dialog')).getByRole('button', { name: 'Delete period' }));
+    expect(remove).toHaveBeenCalledWith(2);
+    await waitFor(() => expect(screen.queryByTestId('edit-period-dialog')).not.toBeInTheDocument());
+    expect(await screen.findByRole('button', { name: 'Save period' })).toBeInTheDocument();
+    expect(screen.getByTestId('period-group')).toHaveValue('Club');
+  });
+
   it('offers no change when read-only', async () => {
     setup({ readOnly: true });
     await screen.findByRole('region', { name: 'Coworkers' });

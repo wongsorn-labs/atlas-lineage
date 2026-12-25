@@ -43,6 +43,34 @@ export async function createPeriod(input: {
   return row;
 }
 
+/** Whether the user can see this period: it is theirs, and so is a view of its person. */
+export async function isPeriodVisibleToOwner(id: number, ownerId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: knowledgePeriods.id })
+    .from(knowledgePeriods)
+    .where(
+      and(
+        eq(knowledgePeriods.id, id),
+        eq(knowledgePeriods.ownerId, ownerId),
+        inArray(knowledgePeriods.personId, visiblePersonIds(ownerId)),
+      ),
+    );
+  return !!row;
+}
+
+export async function updatePeriod(
+  id: number,
+  ownerId: string,
+  input: { groupId: number; fromYear: number; toYear: number | null },
+): Promise<boolean> {
+  const [row] = await db
+    .update(knowledgePeriods)
+    .set({ groupId: input.groupId, fromYear: input.fromYear, toYear: input.toYear })
+    .where(and(eq(knowledgePeriods.id, id), eq(knowledgePeriods.ownerId, ownerId)))
+    .returning({ id: knowledgePeriods.id });
+  return !!row;
+}
+
 export async function deletePeriod(id: number, ownerId: string): Promise<boolean> {
   const [row] = await db
     .delete(knowledgePeriods)

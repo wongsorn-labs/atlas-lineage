@@ -157,7 +157,7 @@ knowledge_periods – "this user knew this person in this group": owner_id, pers
 | GET    | `/api/relationships/hierarchy`        | Kinship list around `rootId` with Thai kinship labels (up to three hops) |
 | GET    | `/api/field-definitions`              | List the tree's custom fields (owner-only writes: POST, PATCH `/:id`, DELETE `/:id`) |
 | GET    | `/api/timeline/people`                | Everyone the user may put on their timeline: all their Families and contacts |
-| GET    | `/api/periods`                        | List the user's own "known through" periods (also POST, DELETE `/:id`) |
+| GET    | `/api/periods`                        | List the user's own "known through" periods (also POST, PATCH `/:id`, DELETE `/:id`) |
 | GET    | `/api/groups`                         | List the user's own timeline groups |
 | PATCH  | `/api/groups/order`                   | Save the whole group order (`{ groupIds }`, every group exactly once) |
 | PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups) or set `sortOrder` |

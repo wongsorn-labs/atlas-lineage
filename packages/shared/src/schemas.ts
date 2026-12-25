@@ -37,17 +37,24 @@ export function normalizeEmail(email: string): string {
 export const PERIOD_MIN_YEAR = 1800;
 export const PERIOD_MAX_YEAR = 2600;
 
+const periodYear = z.number().int().min(PERIOD_MIN_YEAR).max(PERIOD_MAX_YEAR);
+const periodGroupName = z.string().trim().min(1, 'Group name is required').max(60);
+const yearsInOrder = (d: { fromYear: number; toYear?: number | null }) => d.toYear == null || d.toYear >= d.fromYear;
+const YEARS_IN_ORDER = { message: 'toYear must be on or after fromYear', path: ['toYear'] };
+
 export const CreatePeriodSchema = z
   .object({
     personId: z.number().int().positive(),
-    groupName: z.string().trim().min(1, 'Group name is required').max(60),
-    fromYear: z.number().int().min(PERIOD_MIN_YEAR).max(PERIOD_MAX_YEAR),
-    toYear: z.number().int().min(PERIOD_MIN_YEAR).max(PERIOD_MAX_YEAR).nullable().optional(),
+    groupName: periodGroupName,
+    fromYear: periodYear,
+    toYear: periodYear.nullable().optional(),
   })
-  .refine((d) => d.toYear == null || d.toYear >= d.fromYear, {
-    message: 'toYear must be on or after fromYear',
-    path: ['toYear'],
-  });
+  .refine(yearsInOrder, YEARS_IN_ORDER);
+
+/** `toYear` is required, null for ongoing, so leaving it out can never reopen a period by accident. */
+export const UpdatePeriodSchema = z
+  .object({ groupName: periodGroupName, fromYear: periodYear, toYear: periodYear.nullable() })
+  .refine(yearsInOrder, YEARS_IN_ORDER);
 
 export const ReorderGroupsSchema = z.object({
   groupIds: z

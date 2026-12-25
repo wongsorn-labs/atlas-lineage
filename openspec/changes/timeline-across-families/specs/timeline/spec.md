@@ -57,6 +57,21 @@ The system SHALL let a signed-in user record on their own timeline that a person
 - **WHEN** a user whose role in a Family is only `viewer` adds a period for one of its people
 - **THEN** the period is stored on their own timeline and nothing in that Family changes
 
+### Requirement: Edit A Period
+The system SHALL let a user change the group and years of a period on their own timeline, and SHALL respond with `404 Not Found` for a period of another user.
+
+#### Scenario: Change the years
+- **WHEN** a user PATCHes `/api/periods/:id` with a `groupName`, a `fromYear` and a `toYear` that is a year or `null`
+- **THEN** the period is updated, `null` makes it ongoing, and the group is created if the user has none with that name
+
+#### Scenario: Same rules as adding
+- **WHEN** `toYear` is missing, a year is outside 1800 to 2600, `toYear` is earlier than `fromYear`, or the group name is blank
+- **THEN** the system responds with `400 Bad Request` and changes nothing
+
+#### Scenario: Where to edit
+- **WHEN** the user chooses a period on a person's card or in the add-period dialog's list
+- **THEN** a dialog opens with its current values, where it can be changed or deleted
+
 ### Requirement: One Timeline Across Families
 The system SHALL give each user one timeline that covers the people of every Family they are a member of and their contacts, and SHALL NOT add a person to a Family because they are on the timeline.
 

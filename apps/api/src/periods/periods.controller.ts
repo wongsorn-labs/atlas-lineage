@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Post, Req, UseGuards,
+  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Patch, Post, Req, UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { PeriodsService } from './periods.service';
@@ -22,6 +22,11 @@ export class PeriodsController {
   @Post()
   create(@Body() dto: CreatePeriodDto, @Req() req: AuthedRequest) {
     return this.service.create(dto, req.user.id);
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() req: AuthedRequest) {
+    return this.service.update(id, body, req.user.id);
   }
 
   @Delete(':id')

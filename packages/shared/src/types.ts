@@ -206,6 +206,13 @@ export interface CreatePeriodInput {
   toYear?: number | null;
 }
 
+/** Every field is sent: a missing `toYear` would be unclear between "keep" and "ongoing". */
+export interface UpdatePeriodInput {
+  groupName: string;
+  fromYear: number;
+  toYear: number | null;
+}
+
 /** Someone the user can put on their timeline: a person of any of their Families, or a contact. */
 export interface TimelinePerson extends Person {
   /** The tree the user sees them through: their own, or the one they are linked into. */
