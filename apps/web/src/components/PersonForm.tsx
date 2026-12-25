@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { PERIOD_MAX_YEAR, PERIOD_MIN_YEAR } from '@wongsorn-labs/atlas-lineage-shared';
 import type { FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
-import { THAI_PROVINCES, findThaiProvince } from '@/lib/thaiProvinces';
+import { THAI_PROVINCES, findThaiProvince, pinForBirthPlace } from '@wongsorn-labs/atlas-lineage-shared';
 import { cn } from '@/lib/utils';
 import { PhotoCropper } from './PhotoCropper';
 
@@ -145,17 +145,11 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
   const province = findThaiProvince(birthPlace ?? '');
   const pinnedAt = (p: typeof province) => p != null && Number(birthLat) === p.lat && Number(birthLng) === p.lng;
 
-  // Naming a province pins it. Naming somewhere else drops a pin that came from
-  // the old name, but never coordinates the user entered.
   const handlePlaceChange = (text: string) => {
-    const next = findThaiProvince(text);
-    if (next) {
-      setValue('birthLat', next.lat);
-      setValue('birthLng', next.lng);
-    } else if (pinnedAt(province)) {
-      setValue('birthLat', null);
-      setValue('birthLng', null);
-    }
+    const pin = pinForBirthPlace(text, birthPlace ?? '', { birthLat: Number(birthLat), birthLng: Number(birthLng) });
+    if (!pin) return;
+    setValue('birthLat', pin.birthLat);
+    setValue('birthLng', pin.birthLng);
   };
 
   const minYear = buddhistEra ? toBuddhistYear(PERIOD_MIN_YEAR) : PERIOD_MIN_YEAR;

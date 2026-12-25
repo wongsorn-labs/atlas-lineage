@@ -71,7 +71,7 @@ export class AuthService {
   }
 
   async exchangeOAuthSession(accessToken: string, refreshToken: string) {
-    // A connected app's tokens must not become a web session, which can write.
+    // A connected app's tokens must not become a web session, which can do more than the MCP server offers.
     if (readOAuthClientClaims(accessToken)) throw new UnauthorizedException('Invalid or expired session');
     const { data, error } = await this.supabase.auth.getUser(accessToken);
     if (error || !data.user) {

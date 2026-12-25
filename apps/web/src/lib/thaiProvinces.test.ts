@@ -1,4 +1,4 @@
-import { THAI_PROVINCES, findThaiProvince } from './thaiProvinces';
+import { THAI_PROVINCES, findThaiProvince } from '@wongsorn-labs/atlas-lineage-shared';
 
 describe('thaiProvinces', () => {
   it('has all 77 provinces, each inside Thailand', () => {

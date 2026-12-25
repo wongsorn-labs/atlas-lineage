@@ -196,11 +196,12 @@ capabilities:
 
   - name: mcp-connector
     spec: specs/mcp-connector/spec.md
-    requirements: 4
+    requirements: 5
     status: implemented
     notes: >-
       Remote MCP server at /api/mcp for Claude (change
-      2026-12-25-claude-mcp-connector), read-only, signed in through
+      2026-12-25-claude-mcp-connector) that reads, adds and edits people,
+      signed in through
       Supabase's OAuth 2.1 server and the app's own consent page. Works only
       once the OAuth server is enabled in the Supabase dashboard. The e2e
       suite runs the whole sign-in with a real MCP client against the mock

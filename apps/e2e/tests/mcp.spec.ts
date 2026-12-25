@@ -50,7 +50,7 @@ async function seed(request: APIRequestContext) {
   await createPeriod(request, win.id, 'KBank office', 2016, 2019);
 }
 
-test('an app signs in through the consent page and then finds people by a clue', async ({ page, context, playwright }) => {
+test('an app signs in through the consent page and then finds, adds and edits people', async ({ page, context, playwright }) => {
   const setup = await playwright.request.newContext();
   await seed(setup);
 
@@ -59,19 +59,25 @@ test('an app signs in through the consent page and then finds people by a clue',
   await page.getByLabel(/email/i).fill(E2E_TEST_EMAIL);
   await page.getByLabel(/password/i).fill(E2E_TEST_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Let Claude see/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Let Claude see and edit/ })).toBeVisible();
   await expect(page.getByText('localhost:5999')).toBeVisible();
   const back = await answerConsent(page, context, 'Allow');
   await transport.finishAuth(back);
 
   const client = new Client({ name: 'e2e', version: '1' });
   await client.connect(connectTo(provider));
-  const result = await client.callTool({ name: 'search_people', arguments: { query: 'kbank' } });
-  const { people } = JSON.parse((result.content as { text: string }[])[0].text);
+  const call = async (name: string, args: Record<string, unknown>) =>
+    JSON.parse(((await client.callTool({ name, arguments: args })).content as { text: string }[])[0].text);
+  const { people } = await call('search_people', { query: 'kbank' });
   expect(people).toMatchObject([{ nickname: 'Win', contact: true, matchedOn: 'known through: KBank office' }]);
+
+  const added = await call('add_person', { nickname: 'Fah', birthPlace: 'เชียงใหม่', notes: 'Met at a wedding' });
+  expect(added).toMatchObject({ nickname: 'Fah', contact: true });
+  const edited = await call('update_person', { personId: added.id, birthYear: 1990 });
+  expect(edited).toMatchObject({ born: { year: 1990 }, birthPlace: 'เชียงใหม่', notes: 'Met at a wedding' });
   await client.close();
 
-  // The app's token reads through the MCP server and opens nothing else.
+  // The app's token works through the MCP server and opens nothing else.
   const token = provider.saved!.access_token;
   const asWebSession = await setup.get(`${API_URL}/trees`, { headers: { Cookie: `access_token=${token}` } });
   expect(asWebSession.status()).toBe(401);

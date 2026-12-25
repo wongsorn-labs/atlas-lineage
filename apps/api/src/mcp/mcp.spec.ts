@@ -7,10 +7,12 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { McpAuthGuard } from './mcp-auth.guard';
 import { McpController } from './mcp.controller';
 import { McpDataService } from './mcp-data.service';
+import { PersonsService } from '../persons/persons.service';
 
 jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   findAllPersons: jest.fn(), findAllRelationships: jest.fn(), findFieldDefinitions: jest.fn(), findGroups: jest.fn(),
   findMemberRole: jest.fn(), findPeriods: jest.fn(), findTimelinePeople: jest.fn(), findTreesByUser: jest.fn(),
+  ensureContactsSpace: jest.fn(), createPerson: jest.fn(), updatePerson: jest.fn(), findPersonById: jest.fn(), deletePerson: jest.fn(),
 }));
 const db = jest.requireMock('@wongsorn-labs/atlas-lineage-db') as Record<string, jest.Mock>;
 
@@ -36,7 +38,7 @@ describe('MCP server', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [McpController],
-      providers: [McpDataService, McpAuthGuard, { provide: AuthService, useValue: { getOAuthClientUser } }],
+      providers: [McpDataService, PersonsService, McpAuthGuard, { provide: AuthService, useValue: { getOAuthClientUser } }],
     }).compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
@@ -109,12 +111,13 @@ describe('MCP server', () => {
     });
   });
 
-  it('offers only read-only tools', async () => {
+  it('marks which tools read and which write, and offers no delete', async () => {
     const res = await rpc('tools/list', {});
     const body = res.body.result ? res.body : JSON.parse(/^data: (.*)$/m.exec(res.text)![1]);
-    const tools = body.result.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-    expect(tools.map((t) => t.name)).toEqual(['list_families', 'search_people', 'get_person', 'get_relatives', 'get_timeline']);
-    expect(tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+    const tools = body.result.tools as { name: string; annotations: { readOnlyHint: boolean; destructiveHint?: boolean } }[];
+    const named = (readOnly: boolean) => tools.filter((t) => t.annotations.readOnlyHint === readOnly).map((t) => t.name);
+    expect(named(true)).toEqual(['list_families', 'search_people', 'get_person', 'get_relatives', 'get_timeline']);
+    expect(named(false)).toEqual(['add_person', 'update_person']);
   });
 
   it('reads as the user of the token', async () => {
@@ -198,5 +201,62 @@ describe('MCP server', () => {
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
     db.findTimelinePeople.mockRejectedValue(new Error('password=hunter2'));
     expect((await call('get_person', { personId: 1 })).error).toBe('Atlas Lineage could not answer. Try again later.');
+  });
+
+  describe('writing', () => {
+    const asEditor = () => db.findTreesByUser.mockResolvedValue([{ id: FAMILY, name: 'Srisuk', role: 'editor' }]);
+    beforeEach(() => {
+      db.ensureContactsSpace.mockResolvedValue(CONTACTS);
+      db.createPerson.mockResolvedValue({ id: 3 });
+      db.updatePerson.mockResolvedValue({});
+      db.findPersonById.mockImplementation(async (id: number, treeId: number) => ({ id, treeId }));
+    });
+
+    it('adds a contact unless a Family is named, and pins a province', async () => {
+      const added = await call('add_person', { nickname: ' Win ', birthPlace: 'เชียงใหม่', birthYear: 1990 });
+      expect(added).toMatchObject({ id: 3, contact: true });
+      expect(db.createPerson).toHaveBeenCalledWith(expect.objectContaining({
+        treeId: CONTACTS, nickname: 'Win', birthYear: 1990, birthPlace: 'เชียงใหม่', birthLat: 18.7883, birthLng: 98.9853,
+      }));
+      asEditor();
+      await call('add_person', { nickname: 'Fah', familyId: FAMILY, details: [{ label: 'work', value: 'SCB' }] });
+      expect(db.createPerson).toHaveBeenLastCalledWith(expect.objectContaining({ treeId: FAMILY, attributes: { work: 'SCB' } }));
+    });
+
+    it('writes nothing to a Family the user only views or is not in', async () => {
+      const viewing = 'You can only view Srisuk, not change it';
+      expect((await call('add_person', { nickname: 'X', familyId: FAMILY })).error).toBe(viewing);
+      expect((await call('update_person', { personId: 1, notes: 'x' })).error).toBe(viewing);
+      expect((await call('add_person', { nickname: 'X', familyId: OTHER_FAMILY })).error).toMatch(/not found/);
+      expect((await call('update_person', { personId: 2, notes: 'x' })).error).toMatch(/not found/);
+      expect((await call('update_person', { personId: 77, notes: 'x' })).error).toBe('Person #77 not found');
+      expect(db.createPerson).not.toHaveBeenCalled();
+      expect(db.updatePerson).not.toHaveBeenCalled();
+    });
+
+    it('changes only what is given, and keeps the other custom details', async () => {
+      asEditor();
+      db.findFieldDefinitions.mockResolvedValue([field(FAMILY, 'work', 'Work'), field(FAMILY, 'school', 'School')]);
+      await call('update_person', { personId: 1, birthDay: null, details: [{ label: 'SCHOOL', value: 2001 }] });
+      expect(db.updatePerson).toHaveBeenCalledWith(1, FAMILY, { birthDay: null, attributes: { work: 'Siam Bank', school: '2001' } });
+    });
+
+    it('drops a pin that came from the old birthplace, and renames a copied full name', async () => {
+      db.findTimelinePeople.mockResolvedValue([
+        person(3, 'Win', { ...contact, name: 'Win', birthPlace: 'Chiang Mai', birthLat: 18.7883, birthLng: 98.9853 }),
+      ]);
+      await call('update_person', { personId: 3, nickname: 'Wynn', birthPlace: 'Osaka' });
+      expect(db.updatePerson).toHaveBeenCalledWith(3, CONTACTS, {
+        nickname: 'Wynn', name: 'Wynn', birthPlace: 'Osaka', birthLat: null, birthLng: null,
+      });
+    });
+
+    it('refuses an unknown detail, an empty change and a Buddhist year', async () => {
+      asEditor();
+      expect((await call('update_person', { personId: 1, details: [{ label: 'Blood', value: 'O' }] })).error).toContain('Available: Work');
+      expect((await call('update_person', { personId: 1 })).error).toBe('Nothing to change');
+      expect((await call('update_person', { personId: 1, birthYear: 2530 })).error).toContain('subtracting 543');
+      expect(db.updatePerson).not.toHaveBeenCalled();
+    });
   });
 });

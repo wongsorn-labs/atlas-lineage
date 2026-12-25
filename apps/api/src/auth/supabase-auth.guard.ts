@@ -11,7 +11,7 @@ export class SupabaseAuthGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request & { user?: { id: string; email: string } }>();
     const token = readSessionToken(req);
     if (!token) throw new UnauthorizedException('Missing access token');
-    // A connected app may only read, through /api/mcp. Its token must not open the rest of the API.
+    // A connected app may use only what /api/mcp offers. Its token must not open the rest of the API.
     if (readOAuthClientClaims(token)) throw new UnauthorizedException('Invalid or expired token');
 
     const supabase = createClient(

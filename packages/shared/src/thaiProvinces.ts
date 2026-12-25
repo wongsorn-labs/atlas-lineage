@@ -107,3 +107,21 @@ export function findThaiProvince(text: string): ThaiProvince | null {
   const alias = Object.hasOwn(ALIASES, name) ? key(ALIASES[name]) : name;
   return BY_NAME.get(alias) ?? null;
 }
+
+export interface BirthPin {
+  birthLat: number | null;
+  birthLng: number | null;
+}
+
+/**
+ * How a new birthplace moves the map pin, or null to leave it. Naming a province pins it.
+ * Naming somewhere else drops a pin that came from the old name, but never coordinates
+ * someone entered.
+ */
+export function pinForBirthPlace(newPlace: string, oldPlace: string, oldPin: BirthPin): BirthPin | null {
+  const next = findThaiProvince(newPlace);
+  if (next) return { birthLat: next.lat, birthLng: next.lng };
+  const old = findThaiProvince(oldPlace);
+  const cameFromName = old && oldPin.birthLat === old.lat && oldPin.birthLng === old.lng;
+  return cameFromName ? { birthLat: null, birthLng: null } : null;
+}

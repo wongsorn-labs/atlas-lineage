@@ -1,14 +1,16 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  findAllPersons, findAllRelationships, findFieldDefinitions, findGroups, findMemberRole, findPeriods,
+  ensureContactsSpace, findAllPersons, findAllRelationships, findFieldDefinitions, findGroups, findMemberRole, findPeriods,
   findTimelinePeople, findTreesByUser,
 } from '@wongsorn-labs/atlas-lineage-db';
 import {
   buildHierarchy, comparePersonMatches, displayName, groupNamesByPerson, matchPerson, normalize,
+  pinForBirthPlace,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import type {
-  FieldDefinition, KnowledgePeriod, MatchReason, PersonMatch, TimelinePerson,
+  FieldDefinition, KnowledgePeriod, MatchReason, PersonAttributes, PersonMatch, TimelinePerson, UpdatePersonInput,
 } from '@wongsorn-labs/atlas-lineage-shared';
+import { PersonsService } from '../persons/persons.service';
 
 export interface SearchFilter {
   query?: string;
@@ -23,6 +25,15 @@ export interface TimelineFilter {
   group?: string;
   fromYear?: number;
   toYear?: number;
+}
+
+/** What a connected app may set. Photos and map coordinates are left to the app. */
+export interface PersonChanges extends Pick<
+  UpdatePersonInput,
+  'nickname' | 'name' | 'gender' | 'birthYear' | 'birthMonth' | 'birthDay' | 'deathYear' | 'deathMonth' | 'deathDay' | 'birthPlace' | 'notes'
+> {
+  /** Custom fields by the label the user knows them by; null empties one. */
+  details?: { label: string; value: string | number | null }[];
 }
 
 /** Drops empty values, so an answer holds only what is known. */
@@ -48,12 +59,14 @@ function describeReason(reason: MatchReason): string {
 const years = (period: KnowledgePeriod) => ({ fromYear: period.fromYear, toYear: period.toYear ?? 'ongoing' });
 
 /**
- * What a connected app may read, always as one user. Everyone comes from `findTimelinePeople`:
+ * What a connected app may read and change, always as one user. Everyone comes from `findTimelinePeople`:
  * the people of that user's Families and their contacts, with the custom fields their role
  * may not see already left out. Photos are never sent, only whether there is one.
  */
 @Injectable()
 export class McpDataService {
+  constructor(private readonly persons: PersonsService) {}
+
   async listFamilies(userId: string) {
     const [families, people, groups] = await Promise.all([
       findTreesByUser(userId), findTimelinePeople(userId), findGroups(userId),
@@ -165,6 +178,60 @@ export class McpDataService {
         }))
         .filter((g) => g.people.length > 0),
     };
+  }
+
+  /** Adds someone to the user's contacts, or to a Family they can edit. */
+  async addPerson(userId: string, { familyId, details, ...values }: PersonChanges & { nickname: string; familyId?: number }) {
+    if (familyId !== undefined) await this.assertCanEditFamily(userId, familyId);
+    const treeId = familyId ?? (await ensureContactsSpace(userId));
+    const created = await this.persons.create({
+      ...values,
+      treeId,
+      ...(values.birthPlace ? pinForBirthPlace(values.birthPlace, '', { birthLat: null, birthLng: null }) : {}),
+      ...(details ? { attributes: await this.withDetails({}, details, treeId) } : {}),
+    });
+    return this.getPerson(userId, created.id);
+  }
+
+  /** Changes only what is given; everything else about the person stays. */
+  async updatePerson(userId: string, personId: number, { details, ...values }: PersonChanges) {
+    const person = this.pick(await findTimelinePeople(userId), personId);
+    if (!person.isContact) await this.assertCanEditFamily(userId, person.treeId);
+    if (details === undefined && Object.values(values).every((value) => value === undefined)) {
+      throw new BadRequestException('Nothing to change');
+    }
+    await this.persons.update(personId, person.treeId, {
+      // The full name of someone added by nickname alone is a copy of it, so the two change together.
+      ...(values.nickname && person.name === person.nickname ? { name: values.nickname } : {}),
+      ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)),
+      ...(values.birthPlace !== undefined ? pinForBirthPlace(values.birthPlace ?? '', person.birthPlace ?? '', person) : {}),
+      ...(details ? { attributes: await this.withDetails(person.attributes, details, person.treeId) } : {}),
+    });
+    return this.getPerson(userId, personId);
+  }
+
+  /** PersonsService leaves the role to the route guard, which an MCP call does not go through. */
+  private async assertCanEditFamily(userId: string, familyId: number) {
+    const family = (await findTreesByUser(userId)).find((f) => f.id === familyId);
+    if (!family) throw new NotFoundException(`Family #${familyId} not found, or this person belongs to a Family you are not in`);
+    if (family.role === 'viewer') throw new ForbiddenException(`You can only view ${family.name}, not change it`);
+  }
+
+  /** The person's custom fields with `details` applied. A save replaces them all, so the others are carried over. */
+  private async withDetails(
+    current: PersonAttributes, details: NonNullable<PersonChanges['details']>, treeId: number,
+  ): Promise<PersonAttributes> {
+    const fields = await findFieldDefinitions(treeId);
+    const result = Object.fromEntries(fields.filter((f) => current[f.key] != null).map((f) => [f.key, current[f.key]]));
+    for (const { label, value } of details) {
+      const field = fields.find((f) => normalize(f.label) === normalize(label));
+      if (!field) {
+        const labels = fields.map((f) => f.label).join(', ');
+        throw new BadRequestException(`There is no custom detail called "${label}". ${labels ? `Available: ${labels}` : 'None are set up here'}. Use notes instead`);
+      }
+      result[field.key] = typeof value === 'number' && field.valueType !== 'number' ? String(value) : value;
+    }
+    return result;
   }
 
   private pick(people: TimelinePerson[], personId: number): TimelinePerson {

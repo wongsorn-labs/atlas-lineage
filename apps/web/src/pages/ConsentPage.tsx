@@ -83,7 +83,7 @@ export function ConsentPage() {
           {app.email && <p className="text-sm text-muted-foreground">{t('consent.account', { email: app.email })}</p>}
         </div>
         <ul className="space-y-2 text-sm">
-          {(['readPeople', 'readTimeline'] as const).map((key) => (
+          {(['readPeople', 'readTimeline', 'editPeople'] as const).map((key) => (
             <li key={key} className="flex gap-2">
               <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
               {t(`consent.${key}`)}
