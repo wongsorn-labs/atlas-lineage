@@ -33,6 +33,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
 
+      - name: Typecheck
+        run: pnpm typecheck
+
       - name: Test DB (with coverage)
         run: pnpm --filter @wongsorn-labs/atlas-lineage-db test:cov
 

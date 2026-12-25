@@ -48,6 +48,9 @@ pnpm test:cov
 # Run all unit + e2e tests
 pnpm test:all
 
+# Type-check every package (web's *.test files are excluded by its tsconfig)
+pnpm typecheck
+
 # End-to-end tests only (starts both servers automatically)
 pnpm test:e2e
 
@@ -298,7 +301,7 @@ docs(web): update i18n locale keys
 ci: update GitHub Actions workflow
 ```
 
-**Enforcement:** Commits not matching the pattern are rejected by the `commit-msg` lefthook. Use `git commit -m "type(scope): message"`.
+**Enforcement:** Commits not matching the pattern are rejected by the `commit-msg` lefthook. A `pre-push` hook runs `pnpm typecheck` and `pnpm test` (skip once with `git push --no-verify`). Use `git commit -m "type(scope): message"`.
 
 ## Agent Workflow Conventions
 
