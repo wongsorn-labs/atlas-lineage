@@ -115,7 +115,9 @@ tree_invitations  – email invites for people with no profile yet: tree_id (FK 
 persons           – id (serial PK), tree_id (FK→family_trees cascade), name, nickname, gender (enum:
                     male|female|unspecified, nullable), birth/death year-month-day-time (all nullable),
                     birth_lat, birth_lng, birth_place (encrypted), notes (encrypted),
-                    attributes (encrypted JSON of custom field values), photo (encrypted JPEG data URL),
+                    attributes (encrypted JSON of custom field values), job_title (encrypted),
+                    contact_channels (encrypted JSON list of {type, value, label}: phones, emails, social accounts),
+                    photo (encrypted JPEG data URL),
                     created_at, updated_at
 relationships     – id (serial PK), tree_id, person_id (FK→persons cascade), related_person_id (FK→persons
                     cascade), type, side (paternal|maternal, nullable), created_at
@@ -134,7 +136,7 @@ knowledge_periods – "this user knew this person in this group": owner_id, pers
 
 ### Field encryption
 
-`birthPlace`, `notes`, `photo` and the whole `attributes` JSON blob on every `Person` are encrypted at rest using AES-256-GCM (`packages/db/src/crypto.ts`). The encrypted format is `"iv:authTag:ciphertext"` (all hex). `encryptField` / `decryptField` are called inside every query function in `packages/db/src/queries/persons.ts`. Null and empty-string inputs are stored as SQL NULL without encryption. The `ENCRYPTION_KEY` env var must be present whenever the db package reads or writes data.
+`birthPlace`, `notes`, `photo`, `jobTitle` and the whole `attributes` and `contactChannels` JSON blobs on every `Person` are encrypted at rest using AES-256-GCM (`packages/db/src/crypto.ts`). The encrypted format is `"iv:authTag:ciphertext"` (all hex). `encryptField` / `decryptField` are called inside every query function in `packages/db/src/queries/persons.ts`. Null and empty-string inputs are stored as SQL NULL without encryption. The `ENCRYPTION_KEY` env var must be present whenever the db package reads or writes data.
 
 ### API endpoints
 
@@ -183,6 +185,8 @@ The API uses zod 4 for the tool schemas (the MCP SDK needs it); `packages/shared
 
 `App.tsx` switches between five views with `ViewSwitcher` (a floating pill; labelled tabs along the bottom below `sm`, so views and the panel end 64px above the edge there): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones); its delete actions are in the card's "more" menu. The chart and map read `persons`/`relationships` from `App.tsx`.
 
+**Contact channels.** `packages/shared/src/contactChannels.ts` holds the types, limits and phone matching, and `contactHref`, the only place a stored value becomes a link (never `javascript:`). `contactChannels` on a PATCH is the whole list. The card's age is `apps/web/src/lib/age.ts`.
+
 **Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling, line anchors and heights; `splitLinked` keeps people with no relationship out, and the chart lists them in a strip below) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
 **Home page.** Anyone not signed in gets `LandingPage` (`apps/web/src/pages/LandingPage.tsx`) instead of the app. Its search and views are the real components, run by `components/landing/SampleTreeProvider.tsx` on the invented people in `sampleTree.ts` with a pre-filled query cache (one tree id per language) and the `viewer` role, so they make no API calls. `PersonPanel` with `sample` shows the card without its editing actions. A view that starts using a new query needs that query's data added there. The page is public: never put a real person in `sampleTree.ts`. Its motion is `components/landing/usePlayback.ts` (self-playing search and views) plus one `prefers-reduced-motion: no-preference` block at the end of `app.css`, scoped to `.landing-*` so it never reaches the app.
@@ -209,7 +213,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, job title, contact channels, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 

@@ -1,5 +1,6 @@
 // Person search, shared by the web app and the MCP server so both find the same people.
 
+import { phoneMatches, type ContactChannelType } from './contactChannels';
 import type { FieldDefinition } from './family';
 import type { KnowledgePeriod, Person } from './types';
 
@@ -8,6 +9,8 @@ export type MatchReason =
   | { kind: 'nickname' }
   | { kind: 'name'; value: string }
   | { kind: 'birthPlace'; value: string }
+  | { kind: 'jobTitle'; value: string }
+  | { kind: 'contact'; type: ContactChannelType; value: string }
   | { kind: 'field'; label: string; value: string }
   | { kind: 'group'; value: string };
 
@@ -56,8 +59,8 @@ export function groupIdsByPerson(periods: KnowledgePeriod[]): Map<number, Set<nu
 
 /**
  * Why `person` matches `query`, or null when it does not. Checks the nickname
- * first, then full name, birth place, custom-field values and group names, and
- * reports the first that matches. An empty query matches everyone by nickname.
+ * first, then full name, birth place, job title, contact details, custom-field
+ * values and group names, and reports the first that matches. An empty query matches everyone by nickname.
  */
 export function matchPerson(person: Person, query: string, ctx: SearchContext): MatchReason | null {
   const q = normalize(query);
@@ -68,6 +71,11 @@ export function matchPerson(person: Person, query: string, ctx: SearchContext): 
   if (has(displayName(person))) return { kind: 'nickname' };
   if (has(person.name)) return { kind: 'name', value: person.name };
   if (has(person.birthPlace)) return { kind: 'birthPlace', value: person.birthPlace as string };
+  if (has(person.jobTitle)) return { kind: 'jobTitle', value: person.jobTitle as string };
+
+  const channel = (person.contactChannels ?? []).find(({ type, value, label }) =>
+    has(value) || has(label) || ((type === 'phone' || type === 'whatsapp') && phoneMatches(value, query)));
+  if (channel) return { kind: 'contact', type: channel.type, value: channel.value };
 
   const attributes = person.attributes ?? {};
   for (const { key, label } of ctx.fieldDefinitions) {
@@ -82,7 +90,9 @@ export function matchPerson(person: Person, query: string, ctx: SearchContext): 
   return null;
 }
 
-const RANK: Record<MatchReason['kind'], number> = { nickname: 0, name: 1, birthPlace: 2, field: 3, group: 4 };
+const RANK: Record<MatchReason['kind'], number> = {
+  nickname: 0, name: 1, birthPlace: 2, jobTitle: 3, contact: 4, field: 5, group: 6,
+};
 
 export function displayName(person: Person): string {
   return person.nickname ?? person.name;
@@ -96,7 +106,7 @@ export function compareByNickname(a: Person, b: Person): number {
 /**
  * The order of search results: nickname matches first (those that start with
  * the query before those that only contain it), then full name, birth place,
- * field values and groups; ties are sorted by nickname.
+ * job title, contact details, field values and groups; ties are sorted by nickname.
  */
 export function comparePersonMatches(query: string): (a: PersonMatch, b: PersonMatch) => number {
   const q = normalize(query);

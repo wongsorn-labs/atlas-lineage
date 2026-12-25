@@ -3,7 +3,7 @@ import { db } from '../client';
 import { persons } from '../schema';
 import { encryptField, decryptField } from '../crypto';
 import { findApprovedLinkedPersonIds } from './person-links';
-import type { Person, CreatePersonInput, UpdatePersonInput, PersonAttributes } from '@wongsorn-labs/atlas-lineage-shared';
+import type { Person, CreatePersonInput, UpdatePersonInput, PersonAttributes, ContactChannel } from '@wongsorn-labs/atlas-lineage-shared';
 
 /** Attributes are stored as one encrypted JSON blob so new field definitions never need a migration. */
 function decodeAttributes(raw: string | null, key: string): PersonAttributes {
@@ -20,6 +20,23 @@ function decodeAttributes(raw: string | null, key: string): PersonAttributes {
 function encodeAttributes(attrs: PersonAttributes | undefined, key: string): string | null {
   if (!attrs || Object.keys(attrs).length === 0) return null;
   return encryptField(JSON.stringify(attrs), key);
+}
+
+/** Phones, emails and social accounts are stored as one encrypted JSON list. */
+function decodeContactChannels(raw: string | null, key: string): ContactChannel[] {
+  const json = decryptField(raw, key);
+  if (!json) return [];
+  try {
+    const parsed = JSON.parse(json);
+    return Array.isArray(parsed) ? (parsed as ContactChannel[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function encodeContactChannels(channels: CreatePersonInput['contactChannels'], key: string): string | null {
+  if (!channels || channels.length === 0) return null;
+  return encryptField(JSON.stringify(channels.map(({ type, value, label }) => ({ type, value, label: label || null }))), key);
 }
 
 function getKey(): string {
@@ -44,6 +61,8 @@ export function mapPerson(row: typeof persons.$inferSelect): Person {
     name: row.name,
     nickname: row.nickname ?? null,
     attributes: decodeAttributes(row.attributes, key),
+    jobTitle: decryptField(row.jobTitle, key),
+    contactChannels: decodeContactChannels(row.contactChannels, key),
     photo: decryptField(row.photo, key),
     gender: row.gender ?? null,
     birthYear: row.birthYear ?? null,
@@ -94,6 +113,8 @@ export async function createPerson(input: CreatePersonInput): Promise<Person> {
       name: input.name?.trim() || input.nickname,
       nickname: input.nickname,
       attributes: encodeAttributes(input.attributes, key),
+      jobTitle: encryptField(input.jobTitle, key),
+      contactChannels: encodeContactChannels(input.contactChannels, key),
       photo: encryptField(input.photo ?? null, key),
       gender: input.gender ?? null,
       birthYear: input.birthYear ?? null,
@@ -119,6 +140,8 @@ export async function updatePerson(id: number, treeId: number, input: UpdatePers
   if (input.name !== undefined) updates.name = input.name ?? undefined;
   if (input.nickname !== undefined) updates.nickname = input.nickname;
   if (input.attributes !== undefined) updates.attributes = encodeAttributes(input.attributes, key);
+  if (input.jobTitle !== undefined) updates.jobTitle = encryptField(input.jobTitle, key);
+  if (input.contactChannels !== undefined) updates.contactChannels = encodeContactChannels(input.contactChannels, key);
   if ('photo' in input) updates.photo = encryptField(input.photo ?? null, key);
   if ('gender' in input) updates.gender = input.gender ?? null;
   if ('birthYear' in input) updates.birthYear = input.birthYear ?? null;

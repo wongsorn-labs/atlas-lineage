@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18n from 'i18next';
 import { PersonForm } from './PersonForm';
@@ -176,6 +176,53 @@ describe('PersonForm', () => {
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthYear: null, birthLat: null, birthLng: null }), null);
     });
+  });
+
+  it('takes several phones, emails and accounts, and leaves out empty rows', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<PersonForm onSubmit={onSubmit} onCancel={noop} />);
+    await user.type(screen.getByTestId('nickname-input'), 'Ada');
+    await user.click(screen.getByRole('button', { name: /work and contact/i }));
+    await user.type(screen.getByTestId('job-title-input'), 'Analyst');
+    for (const name of ['Phone', 'Phone', 'Email', 'Social media']) await user.click(screen.getByRole('button', { name }));
+    const [work, home, , social] = screen.getAllByTestId('contact-channel-row');
+    await user.type(within(work).getByLabelText('Phone'), ' 02 000 0000 ');
+    await user.type(within(work).getByLabelText('Label'), 'work');
+    await user.type(within(home).getByLabelText('Phone'), '081 234 5678');
+    await user.selectOptions(within(social).getByLabelText('Type'), 'instagram');
+    const account = within(social).getByLabelText('Instagram');
+    await user.type(account, 'ada.l');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    expect(await screen.findByText('Paste the link to the Instagram profile')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await user.clear(account);
+    await user.type(account, 'https://www.instagram.com/ada.l');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      jobTitle: 'Analyst',
+      contactChannels: [
+        { type: 'phone', value: '02 000 0000', label: 'work' },
+        { type: 'phone', value: '081 234 5678', label: null },
+        { type: 'instagram', value: 'https://www.instagram.com/ada.l', label: null },
+      ],
+    }), null));
+  });
+
+  it('removes one contact and keeps the others', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const initial = {
+      id: 1, name: 'Ada', nickname: 'Ada', attributes: {}, jobTitle: 'Analyst',
+      contactChannels: [{ type: 'phone', value: '1111', label: null }, { type: 'email', value: 'ada@example.com', label: 'work' }],
+    } as unknown as Person;
+    render(<PersonForm initial={initial} onSubmit={onSubmit} onCancel={noop} />);
+    await user.click(screen.getByRole('button', { name: 'Remove Phone' }));
+    await user.clear(screen.getByTestId('job-title-input'));
+    await user.click(screen.getByRole('button', { name: /update/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      jobTitle: '', contactChannels: [{ type: 'email', value: 'ada@example.com', label: 'work' }],
+    }), null));
   });
 
   it('opens the section that holds an invalid value', async () => {

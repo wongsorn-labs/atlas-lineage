@@ -28,13 +28,15 @@ capabilities:
 
   - name: person-management
     spec: specs/person-management/spec.md
-    requirements: 7
+    requirements: 9
     status: implemented
     notes: >-
       Nickname-first people with photo and custom-field values. The spec
       previously said persons were not scoped by tree and required a name
       and birth year; both were out of date and are corrected by change
       2026-11-29-family-memory-hierarchy.
+      Job title, contact channels and the age on the card came with change
+      2026-12-25-contact-channels-job-title-age.
 
   - name: relationship-management
     spec: specs/relationship-management/spec.md
@@ -47,7 +49,7 @@ capabilities:
 
   - name: field-encryption
     spec: specs/field-encryption/spec.md
-    requirements: 4
+    requirements: 5
     status: implemented
 
   - name: map-visualization
@@ -172,7 +174,7 @@ capabilities:
 
   - name: navigation
     spec: specs/navigation/spec.md
-    requirements: 6
+    requirements: 7
     status: implemented
     notes: >-
       Replaces the sidebar with one top bar, five views and a side-panel
@@ -196,7 +198,7 @@ capabilities:
 
   - name: mcp-connector
     spec: specs/mcp-connector/spec.md
-    requirements: 5
+    requirements: 6
     status: implemented
     notes: >-
       Remote MCP server at /api/mcp for Claude (change

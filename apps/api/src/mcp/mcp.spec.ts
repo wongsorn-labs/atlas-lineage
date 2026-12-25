@@ -21,7 +21,7 @@ const OTHER_FAMILY = 2;
 const CONTACTS = 9;
 
 const person = (id: number, nickname: string, extra: Partial<TimelinePerson> = {}): TimelinePerson => ({
-  id, nickname, name: '', treeId: FAMILY, viaTreeId: FAMILY, familyName: 'Srisuk', isContact: false, attributes: {}, photo: null,
+  id, nickname, name: '', treeId: FAMILY, viaTreeId: FAMILY, familyName: 'Srisuk', isContact: false, attributes: {}, jobTitle: null, contactChannels: [], photo: null,
   gender: null, birthYear: null, birthMonth: null, birthDay: null, birthTime: null, deathYear: null, deathMonth: null,
   deathDay: null, deathTime: null, birthLat: null, birthLng: null, birthPlace: null, notes: null, createdAt: '', updatedAt: '', ...extra,
 });
@@ -188,6 +188,17 @@ describe('MCP server', () => {
     });
   });
 
+  it('reads and searches the job title and contacts', async () => {
+    db.findTimelinePeople.mockResolvedValue([person(3, 'Win', {
+      ...contact, jobTitle: 'Accountant', contactChannels: [{ type: 'phone', value: '081-234-5678', label: null }],
+    })]);
+    expect(await call('get_person', { personId: 3 })).toMatchObject({
+      jobTitle: 'Accountant', contacts: [{ type: 'phone', value: '081-234-5678' }],
+    });
+    expect((await call('search_people', { query: 'accountant' })).people[0].matchedOn).toBe('job title: Accountant');
+    expect((await call('search_people', { query: '0812345678' })).people[0].matchedOn).toBe('phone: 081-234-5678');
+  });
+
   it('lists who was known in given years, counting ongoing periods', async () => {
     const in2018 = await call('get_timeline', { fromYear: 2018, toYear: 2018 });
     expect(in2018.groups).toEqual([
@@ -239,6 +250,17 @@ describe('MCP server', () => {
       db.findFieldDefinitions.mockResolvedValue([field(FAMILY, 'work', 'Work'), field(FAMILY, 'school', 'School')]);
       await call('update_person', { personId: 1, birthDay: null, details: [{ label: 'SCHOOL', value: 2001 }] });
       expect(db.updatePerson).toHaveBeenCalledWith(1, FAMILY, { birthDay: null, attributes: { work: 'Siam Bank', school: '2001' } });
+    });
+
+    it('replaces the contacts and job title only when they are given', async () => {
+      const contacts = [{ type: 'phone', value: '081 234 5678', label: 'work' }, { type: 'phone', value: '02 000 0000' }];
+      await call('update_person', { personId: 3, jobTitle: 'Accountant', contacts });
+      expect(db.updatePerson).toHaveBeenCalledWith(3, CONTACTS, { jobTitle: 'Accountant', contactChannels: contacts });
+      expect((await call('update_person', { personId: 3, contacts: [{ type: 'facebook', value: 'Win' }] })).error).toContain('link to the profile');
+      await call('update_person', { personId: 3, contacts: [] });
+      expect(db.updatePerson).toHaveBeenLastCalledWith(3, CONTACTS, { contactChannels: [] });
+      await call('add_person', { nickname: 'Fah', contacts });
+      expect(db.createPerson).toHaveBeenCalledWith(expect.objectContaining({ nickname: 'Fah', contactChannels: contacts }));
     });
 
     it('drops a pin that came from the old birthplace, and renames a copied full name', async () => {

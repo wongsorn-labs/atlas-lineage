@@ -1,3 +1,4 @@
+import type { ContactChannel } from './contactChannels';
 import type { PersonAttributes, LineSide } from './family';
 
 export type RelationshipType = 'parent' | 'child' | 'sibling' | 'spouse' | 'partner';
@@ -9,6 +10,8 @@ export interface Person {
   name: string;
   nickname: string | null;
   attributes: PersonAttributes;
+  jobTitle: string | null;
+  contactChannels: ContactChannel[];
   photo: string | null;
   gender: Gender | null;
   birthYear: number | null;
@@ -37,11 +40,16 @@ export interface Relationship {
   createdAt: string;
 }
 
+export type ContactChannelInput = Omit<ContactChannel, 'label'> & { label?: string | null };
+
 export interface CreatePersonInput {
   treeId: number;
   name?: string | null;
   nickname: string;
   attributes?: PersonAttributes;
+  jobTitle?: string | null;
+  /** The whole list: a save replaces it. Null empties it. */
+  contactChannels?: ContactChannelInput[] | null;
   photo?: string | null;
   gender?: Gender | null;
   birthYear?: number | null;

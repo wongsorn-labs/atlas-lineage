@@ -57,6 +57,26 @@ describe('PersonsController (integration)', () => {
   it('POST /api/persons {treeId:1, nickname:"Ada"} without birthYear → 201 (nickname-first)', () =>
     request(app.getHttpServer()).post('/api/persons').send({ treeId: 1, nickname: 'Ada' }).expect(201));
 
+  it('POST /api/persons trims contact channels and keeps several of one type', () =>
+    request(app.getHttpServer())
+      .post('/api/persons')
+      .send({
+        treeId: 1, nickname: 'Ada', jobTitle: 'Analyst',
+        contactChannels: [{ type: 'phone', value: ' 081 234 5678 ', label: 'work' }, { type: 'phone', value: '02 000 0000' }],
+      })
+      .expect(201));
+
+  it.each([
+    ['an unknown type', [{ type: 'fax', value: '1' }]],
+    ['an empty value', [{ type: 'phone', value: '  ' }]],
+    ['a social account that is not a link', [{ type: 'facebook', value: 'Ada Lovelace' }]],
+    ['no value', [{ type: 'email' }]],
+    ['a value that is too long', [{ type: 'other', value: 'x'.repeat(201) }]],
+    ['something that is not a list', { type: 'phone', value: '1' }],
+    ['too many entries', Array.from({ length: 31 }, () => ({ type: 'phone', value: '1' }))],
+  ])('POST /api/persons with contact channels holding %s → 400', (_, contactChannels) =>
+    request(app.getHttpServer()).post('/api/persons').send({ treeId: 1, nickname: 'Ada', contactChannels }).expect(400));
+
   it('POST /api/persons with a jpeg data URL photo → 201', () =>
     request(app.getHttpServer())
       .post('/api/persons')

@@ -147,6 +147,8 @@ export function buildSampleTree(language: string): SampleTree {
       name: text(p.name),
       nickname: text(p.nickname),
       attributes: Object.fromEntries(Object.entries(attributes).map(([key, value]) => [key, text(value)])),
+      jobTitle: null,
+      contactChannels: [],
       photo: null,
       gender: p.gender,
       birthYear: p.born,

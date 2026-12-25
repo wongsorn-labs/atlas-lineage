@@ -105,6 +105,8 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
         name: body.name?.trim() || body.nickname,
         nickname: body.nickname,
         attributes: body.attributes ?? {},
+        jobTitle: body.jobTitle ?? null,
+        contactChannels: (body.contactChannels ?? []).map((c) => ({ ...c, label: c.label ?? null })),
         photo: body.photo ?? null,
         gender: body.gender ?? null,
         birthMonth: body.birthMonth ?? null,

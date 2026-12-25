@@ -113,6 +113,13 @@
       "when": 1798156800000,
       "tag": "0015_timeline_across_families",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798243200000,
+      "tag": "0016_job_title_and_contact_channels",
+      "breakpoints": true
     }
   ]
 }
