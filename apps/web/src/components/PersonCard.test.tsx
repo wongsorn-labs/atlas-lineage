@@ -78,6 +78,35 @@ describe('PersonCard', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('changes the years of a saved period, and closes an ongoing one', async () => {
+    vi.spyOn(api.periods, 'list').mockResolvedValue([
+      { id: 3, personId: 1, groupId: 5, groupName: 'Running club', fromYear: 2018, toYear: null, createdAt: '' },
+    ]);
+    const update = vi.spyOn(api.periods, 'update').mockResolvedValue({ id: 3 });
+    setup();
+    await userEvent.click(await screen.findByTestId('edit-period-button'));
+    const from = screen.getByTestId('period-from');
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(screen.getByTestId('period-group')).toHaveValue('Running club');
+    expect(from).toHaveValue(2018);
+    await userEvent.clear(from);
+    await userEvent.type(from, '2016');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Still in touch' }));
+
+    await userEvent.click(save);
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a to year');
+    await userEvent.type(screen.getByTestId('period-to'), '2015');
+    await userEvent.click(save);
+    expect(screen.getByRole('alert')).toHaveTextContent('cannot be before');
+    expect(update).not.toHaveBeenCalled();
+
+    await userEvent.clear(screen.getByTestId('period-to'));
+    await userEvent.type(screen.getByTestId('period-to'), '2020');
+    await userEvent.click(save);
+    await waitFor(() => expect(update).toHaveBeenCalledWith(3, { groupName: 'Running club', fromYear: 2016, toYear: 2020 }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   describe('for someone who is not in the open family', () => {
     const win = { ...person(9, 'Win'), name: 'Winai Srisuk', treeId: 70 };
     const show = (extra: object) => {

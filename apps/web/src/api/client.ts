@@ -23,6 +23,7 @@ import type {
   MoveToFamilyInput,
   TimelinePerson,
   CreatePeriodInput,
+  UpdatePeriodInput,
   KnowledgeGroup,
 } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -207,6 +208,8 @@ export const api = {
     list: () => request<KnowledgePeriod[]>('/periods'),
     create: (data: CreatePeriodInput) =>
       request<{ id: number }>('/periods', { method: 'POST', body: JSON.stringify(data) }),
+    update: (id: number, data: UpdatePeriodInput) =>
+      request<{ id: number }>(`/periods/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     delete: (id: number) =>
       request<void>(`/periods/${id}`, { method: 'DELETE' }),
   },

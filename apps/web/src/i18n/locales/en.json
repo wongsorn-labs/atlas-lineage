@@ -236,7 +236,6 @@
     "annOver": "{{name}} is over group {{over}}",
     "annStart": "Picked up group {{name}}",
     "choosePerson": "Choose a person",
-    "delete": "Delete",
     "deleteGroup": "Delete group",
     "dragHandle": "Drag to move group {{name}}",
     "dragInstructions": "Press Space to pick up the group, use the up and down arrows to move it, press Space again to drop it, or Esc to cancel",
@@ -261,7 +260,13 @@
     "requiredFor": "Enter a group name and a start year",
     "searchPerson": "Search, or type a new name",
     "changePerson": "Change",
-    "typeToNarrow": "Type a name to find more people"
+    "typeToNarrow": "Type a name to find more people",
+    "edit": "Edit",
+    "editTitle": "Edit when you knew {{name}}",
+    "saveChanges": "Save changes",
+    "deletePeriod": "Delete period",
+    "toYearRequired": "Enter a to year, or tick \"Still in touch\"",
+    "yearOrder": "The to year cannot be before the from year"
   },
   "fields": {
     "add": "Add field",

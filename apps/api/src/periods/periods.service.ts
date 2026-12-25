@@ -3,10 +3,12 @@ import {
   findPeriods,
   createPeriod,
   deletePeriod,
+  updatePeriod,
+  isPeriodVisibleToOwner,
   isPersonVisibleToUser,
   findOrCreateGroup,
 } from '@wongsorn-labs/atlas-lineage-db';
-import { CreatePeriodSchema } from '@wongsorn-labs/atlas-lineage-shared';
+import { CreatePeriodSchema, UpdatePeriodSchema } from '@wongsorn-labs/atlas-lineage-shared';
 import type { CreatePeriodDto } from './dto/create-period.dto';
 
 /** Shared schema check: group name, year range, and to-year not before from-year. */
@@ -33,6 +35,19 @@ export class PeriodsService {
       fromYear: input.fromYear,
       toYear: input.toYear ?? null,
     });
+  }
+
+  async update(id: number, body: unknown, ownerId: string) {
+    const result = UpdatePeriodSchema.safeParse(body);
+    if (!result.success) throw new BadRequestException(result.error.issues[0]?.message ?? 'Invalid period');
+    const { groupName, fromYear, toYear } = result.data;
+    // Checked first, so that a wrong id does not leave a new empty group behind.
+    if (!(await isPeriodVisibleToOwner(id, ownerId))) throw new NotFoundException(`Period #${id} not found`);
+    const group = await findOrCreateGroup(ownerId, groupName);
+    if (!(await updatePeriod(id, ownerId, { groupId: group.id, fromYear, toYear }))) {
+      throw new NotFoundException(`Period #${id} not found`);
+    }
+    return { id };
   }
 
   async remove(id: number, ownerId: string) {

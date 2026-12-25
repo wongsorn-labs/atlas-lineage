@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, MoreHorizontal, Plus, Share2, X } from 'lucide-react';
+import { ChevronRight, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
 import { INVERSE_TYPE, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
-import type { KinRole, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KinRole, KnowledgePeriod, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { AddPeriodDialog } from './AddPeriodDialog';
+import { EditPeriodDialog } from './EditPeriodDialog';
 import { MovePersonDialog } from './MovePersonDialog';
 import { PersonForm } from './PersonForm';
 import { RelationshipForm } from './RelationshipForm';
@@ -62,6 +63,7 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
   const [relToDelete, setRelToDelete] = useState<{ id: number; name: string } | null>(null);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
+  const [editingPeriod, setEditingPeriod] = useState<KnowledgePeriod | null>(null);
   // The remove buttons stay hidden until asked for, so they are not beside every relative all the time.
   const [removingRelations, setRemovingRelations] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -98,6 +100,14 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
   const shownName = person.nickname ?? person.name;
   const fullName = person.name !== shownName ? person.name : null;
   const year = (y: number) => (buddhistEra ? toBuddhistYear(y) : y);
+  const periodText = (p: KnowledgePeriod) => (
+    <>
+      <span className="min-w-0 truncate text-(--text-primary)">{p.groupName}</span>
+      <span className="text-(--text-muted)">
+        {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing') : year(p.toYear)}
+      </span>
+    </>
+  );
 
   const born = person.birthYear
     ? formatPartialDate({ year: person.birthYear, month: person.birthMonth, day: person.birthDay, time: person.birthTime, buddhistEra })
@@ -289,11 +299,20 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
           <Section title={t('person.sectionKnown')}>
             <ul>
               {periods.map((p) => (
-                <li key={p.id} className="grid grid-cols-[1fr_auto] gap-3 py-1 text-sm">
-                  <span className="min-w-0 truncate text-(--text-primary)">{p.groupName}</span>
-                  <span className="text-(--text-muted)">
-                    {year(p.fromYear)} – {p.toYear == null ? t('timeline.ongoing') : year(p.toYear)}
-                  </span>
+                <li key={p.id} className="text-sm">
+                  {sample ? (
+                    <span className="grid grid-cols-[1fr_auto] gap-3 py-1">{periodText(p)}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="-mx-2 grid min-h-10 w-[calc(100%+1rem)] grid-cols-[1fr_auto_auto] items-center gap-3 rounded-lg px-2 text-left outline-none hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={() => setEditingPeriod(p)}
+                      data-testid="edit-period-button"
+                    >
+                      {periodText(p)}
+                      <Pencil className="size-3.5 text-(--text-muted)" aria-label={t('timeline.edit')} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -314,6 +333,10 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
           </Section>
         )}
       </article>
+
+      {editingPeriod && (
+        <EditPeriodDialog period={editingPeriod} personName={shownName} onClose={() => setEditingPeriod(null)} />
+      )}
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent>
