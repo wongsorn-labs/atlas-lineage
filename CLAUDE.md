@@ -55,7 +55,8 @@ pnpm typecheck
 pnpm test:e2e
 
 # Prod smoke e2e: drives the deployed build at PROD_URL (default
-# https://atlas-lineage.vercel.app) over the real network. No account is
+# https://atlas-lineage.vercel.app) over the real network. GitHub Actions runs it
+# after every production deploy, daily, and on PRs that change the suite. No account is
 # needed: production only offers Google sign-in, so signed-in tests use a
 # mocked session and data (apps/e2e/tests/prod/mock-data-api.ts) and never
 # touch real family-tree data.
