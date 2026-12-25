@@ -31,6 +31,11 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // The plugin sets these two itself only when it also injects the registration script.
+        // Without them a new version waits until every open tab is closed, however often the
+        // page is refreshed.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },
     }),

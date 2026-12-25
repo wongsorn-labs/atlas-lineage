@@ -19,7 +19,11 @@ The system SHALL register a service worker on load and automatically activate up
 
 #### Scenario: New version deployed
 - **WHEN** a new build is deployed and the service worker detects an update
-- **THEN** the app is configured with `registerType: 'autoUpdate'`, so the new service worker activates automatically rather than waiting for a manual reload prompt
+- **THEN** the new service worker activates at once and the page reloads itself onto the new build, without a prompt and without the user closing any tab
+
+#### Scenario: Refreshing one of several open tabs
+- **WHEN** a new build is deployed and the user refreshes one tab while others stay open
+- **THEN** every open tab moves to the new build
 
 ### Requirement: Static Asset Precaching
 The system SHALL precache the app's static assets so the app shell is available offline after first load.
