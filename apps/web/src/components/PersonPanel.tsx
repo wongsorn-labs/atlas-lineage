@@ -14,7 +14,7 @@ export function PersonPanel({ person, onSelect, sample = false }: PersonPanelPro
     <aside
       data-testid="person-panel"
       aria-label={person.nickname ?? person.name}
-      className={`absolute inset-x-3 bottom-3 z-(--z-dropdown) overflow-y-auto md:inset-x-auto md:right-3 md:top-3 md:bottom-auto md:w-80 ${
+      className={`absolute inset-x-3 bottom-3 z-(--z-dropdown) overflow-y-auto overscroll-contain md:inset-x-auto md:right-3 md:top-3 md:bottom-auto md:w-80 ${
         sample ? 'max-h-[60%] md:max-h-[calc(100%-1.5rem)]' : 'max-h-[60dvh] md:max-h-[calc(100dvh-4rem)]'
       }`}
     >

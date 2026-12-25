@@ -42,7 +42,7 @@ const SelectContent = React.forwardRef<
       <Combobox.Popup
         ref={ref}
         className={cn(
-          'max-h-(--available-height) w-(--anchor-width) min-w-[8rem] overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none',
+          'max-h-(--available-height) w-(--anchor-width) min-w-[8rem] overflow-y-auto overscroll-contain rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none',
           className
         )}
         {...props}

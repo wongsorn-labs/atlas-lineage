@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-react';
+import { lockPageDrag } from '@/lib/scrollLock';
 import { cn } from '@/lib/utils';
 
 // Base UI, not Radix: a Select/Combobox nested inside a Radix Dialog closes
@@ -25,16 +26,23 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = 'DialogOverlay';
 
+/** Mounted only while its dialog is open. */
+function PageDragLock() {
+  React.useEffect(lockPageDrag, []);
+  return null;
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof BaseDialog.Popup>,
   React.ComponentPropsWithoutRef<typeof BaseDialog.Popup>
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
+    <PageDragLock />
     <DialogOverlay />
     <BaseDialog.Popup
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-(--z-dialog) grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-popover text-popover-foreground p-4 ring-1 ring-foreground/10 outline-none',
+        'fixed left-[50%] top-[50%] z-(--z-dialog) grid max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-y-auto overscroll-contain translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-popover text-popover-foreground p-4 ring-1 ring-foreground/10 outline-none',
         className
       )}
       {...props}

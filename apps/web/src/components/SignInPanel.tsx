@@ -77,7 +77,7 @@ export function SignInPanel() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="input-glass h-10 w-full"
+              className="input-glass h-10 w-full text-base md:text-sm"
               placeholder="you@example.com"
               autoComplete="email"
             />
@@ -90,7 +90,7 @@ export function SignInPanel() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="input-glass h-10 w-full"
+              className="input-glass h-10 w-full text-base md:text-sm"
               placeholder="••••••••"
               autoComplete="current-password"
             />

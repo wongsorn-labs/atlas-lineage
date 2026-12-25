@@ -269,7 +269,7 @@ function GroupLane({
             }}
             onBlur={() => void save()}
             aria-label={t('timeline.renameAria')}
-            className="h-10 min-w-0 flex-1 rounded-md border border-(--border) bg-(--bg-card) px-2 text-sm"
+            className="h-10 min-w-0 flex-1 rounded-md border border-(--border) bg-(--bg-card) px-2 text-base md:text-sm"
           />
         ) : (
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-(--text-primary)">

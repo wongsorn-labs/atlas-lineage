@@ -89,7 +89,7 @@ export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopB
         placeholder={t('sidebar.searchPlaceholder')}
         aria-label={t('sidebar.searchAria')}
         data-testid="person-search"
-        className="input-glass h-10 w-full pl-8 text-sm md:h-8 md:text-xs"
+        className="input-glass h-10 w-full pl-8 text-base md:h-8 md:text-xs"
       />
       {search.trim() && (
         <ul

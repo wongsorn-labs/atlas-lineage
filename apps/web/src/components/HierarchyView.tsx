@@ -47,7 +47,7 @@ export function HierarchyView({ treeId, persons, onSelectPerson }: HierarchyView
           <select
             id="hierarchy-root"
             data-testid="hierarchy-root-select"
-            className="h-10 w-full rounded-lg border border-(--border) bg-(--bg-card) px-3 text-sm text-(--text-primary) focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+            className="h-10 w-full rounded-lg border border-(--border) bg-(--bg-card) px-3 text-base text-(--text-primary) md:text-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
             value={rootId ?? ''}
             onChange={(e) => setChosen(Number(e.target.value))}
           >
