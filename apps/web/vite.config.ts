@@ -37,6 +37,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Districts load one province at a time, when someone picks it.
+        globIgnores: ['**/th-places-*'],
       },
     }),
   ],

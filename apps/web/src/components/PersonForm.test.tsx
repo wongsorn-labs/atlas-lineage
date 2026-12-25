@@ -17,7 +17,7 @@ describe('PersonForm', () => {
     expect(screen.queryByTestId('death-year-input')).not.toBeInTheDocument();
     expect(screen.getByTestId('birth-lat-input')).toBeInTheDocument();
     expect(screen.getByTestId('birth-lng-input')).toBeInTheDocument();
-    expect(screen.getByTestId('birth-place-input')).toBeInTheDocument();
+    expect(screen.getByTestId('birth-province-select')).toBeInTheDocument();
     expect(screen.getByTestId('notes-input')).toBeInTheDocument();
   });
 
@@ -143,23 +143,81 @@ describe('PersonForm', () => {
     expect(await screen.findByText('กรุณาใส่ชื่อที่เรียก')).toBeInTheDocument();
   });
 
-  it('pins a Thai province, and unpins it when the place changes', async () => {
+  const optionsOf = (testId: string) =>
+    within(screen.getByTestId(testId)).getAllByRole('option').map((o) => o.textContent);
+
+  it('narrows the birthplace from province to district to subdistrict, moving the pin each time', async () => {
     const user = userEvent.setup();
-    render(<PersonForm onSubmit={noop} onCancel={noop} />);
-    const place = screen.getByTestId('birth-place-input');
-    await user.type(place, 'Lampang');
-    expect(screen.getByTestId('birth-lat-input')).toHaveValue(18.2888);
-    expect(screen.getByTestId('place-status')).toHaveTextContent('Lampang is pinned');
-    await user.type(place, ' hospital');
+    const onSubmit = vi.fn();
+    render(<PersonForm onSubmit={onSubmit} onCancel={noop} />);
+    await user.type(screen.getByTestId('nickname-input'), 'Ada');
+    await user.click(screen.getByRole('button', { name: /birth and death/i }));
+    const district = screen.getByTestId('birth-district-select');
+    const subdistrict = screen.getByTestId('birth-subdistrict-select');
+    expect(district).toBeDisabled();
+
+    await user.selectOptions(screen.getByTestId('birth-province-select'), 'Chiang Rai');
+    expect(screen.getByTestId('place-status')).toHaveTextContent('Chiang Rai is pinned');
+    expect(screen.getByTestId('birth-lat-input')).toHaveValue(19.9105);
+    await waitFor(() => expect(district).toBeEnabled());
+    expect(optionsOf('birth-district-select')).toHaveLength(19);
+    expect(subdistrict).toBeDisabled();
+
+    await user.selectOptions(district, 'Wiang Kaen');
+    expect(screen.getByTestId('place-status')).toHaveTextContent('Wiang Kaen is pinned');
+    expect(optionsOf('birth-subdistrict-select')).toEqual(['Subdistrict', 'Lai Ngao', 'Muang Yai', 'Po', 'Tha Kham']);
+
+    await user.selectOptions(subdistrict, 'Muang Yai');
+    expect(screen.getByTestId('place-status')).toHaveTextContent('Muang Yai is pinned');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      birthPlace: 'Muang Yai, Wiang Kaen, Chiang Rai', birthLat: 20.1132, birthLng: 100.5407,
+    }), null));
+
+    await user.selectOptions(screen.getByTestId('birth-province-select'), 'Lampang');
+    expect(subdistrict).toHaveValue('');
+    await user.selectOptions(screen.getByTestId('birth-province-select'), 'Province');
     expect(screen.getByTestId('birth-lat-input')).toHaveValue(null);
   });
 
-  it('keeps coordinates the user entered when the place is free text', async () => {
+  it('opens a saved place in the lists and pins it when it had no pin', async () => {
+    await i18n.changeLanguage('th');
+    const initial = {
+      id: 1, name: 'Ada', nickname: 'Ada', birthLat: null, birthLng: null, birthPlace: 'ม่วงยาย, เวียงแก่น, เชียงราย',
+    } as Person;
+    render(<PersonForm initial={initial} onSubmit={noop} onCancel={noop} />);
+    await waitFor(() => expect(screen.getByTestId('birth-subdistrict-select')).toHaveValue('ม่วงยาย'));
+    expect(screen.getByTestId('birth-district-select')).toHaveValue('เวียงแก่น');
+    expect(screen.getByTestId('birth-lat-input')).toHaveValue(20.1132);
+  });
+
+  it('keeps saved text the lists cannot hold, and its coordinates', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const initial = {
+      id: 1, name: 'Ada', nickname: 'Ada', birthLat: 18.28, birthLng: 99.5, birthPlace: 'City Hospital, Lampang',
+    } as Person;
+    render(<PersonForm initial={initial} onSubmit={onSubmit} onCancel={noop} />);
+    expect(await screen.findByTestId('birth-place-input')).toHaveValue('City Hospital, Lampang');
+    await user.click(screen.getByRole('button', { name: /update/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      birthPlace: 'City Hospital, Lampang', birthLat: 18.28, birthLng: 99.5,
+    }), null));
+  });
+
+  it('takes any place as text, and keeps coordinates the user entered for it', async () => {
     const user = userEvent.setup();
     render(<PersonForm onSubmit={noop} onCancel={noop} />);
+    await user.selectOptions(screen.getByTestId('birth-province-select'), 'other');
+    const place = screen.getByTestId('birth-place-input');
+    await user.type(place, 'Lampang');
+    await waitFor(() => expect(screen.getByTestId('birth-lat-input')).toHaveValue(18.2888));
+    await user.type(place, ' hospital');
+    await waitFor(() => expect(screen.getByTestId('birth-lat-input')).toHaveValue(null));
     await user.type(screen.getByTestId('birth-lat-input'), '48.85');
     await user.type(screen.getByTestId('birth-lng-input'), '2.35');
-    await user.type(screen.getByTestId('birth-place-input'), 'Paris');
+    await user.clear(place);
+    await user.type(place, 'Paris');
     expect(screen.getByTestId('birth-lat-input')).toHaveValue(48.85);
   });
 
@@ -171,7 +229,7 @@ describe('PersonForm', () => {
     } as Person;
     render(<PersonForm initial={initial} onSubmit={onSubmit} onCancel={noop} />);
     await user.clear(screen.getByTestId('birth-year-input'));
-    await user.clear(screen.getByTestId('birth-place-input'));
+    await user.selectOptions(screen.getByTestId('birth-province-select'), 'Province');
     await user.click(screen.getByRole('button', { name: /update/i }));
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ birthYear: null, birthLat: null, birthLng: null }), null);

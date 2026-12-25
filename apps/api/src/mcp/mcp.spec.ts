@@ -237,12 +237,14 @@ describe('MCP server', () => {
       db.findPersonById.mockImplementation(async (id: number, treeId: number) => ({ id, treeId }));
     });
 
-    it('adds a contact unless a Family is named, and pins a province', async () => {
+    it('adds a contact unless a Family is named, and pins a Thai place', async () => {
       const added = await call('add_person', { nickname: ' Win ', birthPlace: 'เชียงใหม่', birthYear: 1990 });
       expect(added).toMatchObject({ id: 3, contact: true });
       expect(db.createPerson).toHaveBeenCalledWith(expect.objectContaining({
         treeId: CONTACTS, nickname: 'Win', birthYear: 1990, birthPlace: 'เชียงใหม่', birthLat: 18.7883, birthLng: 98.9853,
       }));
+      await call('add_person', { nickname: 'Oh', birthPlace: 'ม่วงยาย, เวียงแก่น, เชียงราย' });
+      expect(db.createPerson).toHaveBeenLastCalledWith(expect.objectContaining({ birthLat: 20.1132, birthLng: 100.5407 }));
       asEditor();
       await call('add_person', { nickname: 'Fah', familyId: FAMILY, details: [{ label: 'work', value: 'SCB' }] });
       expect(db.createPerson).toHaveBeenLastCalledWith(expect.objectContaining({ treeId: FAMILY, attributes: { work: 'SCB' } }));

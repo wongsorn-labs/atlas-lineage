@@ -4,5 +4,6 @@ export * from './family';
 export * from './contactChannels';
 export * from './groups';
 export * from './personSearch';
+export * from './thaiPlaces';
 export * from './thaiProvinces';
 export * from './version';

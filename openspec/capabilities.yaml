@@ -36,7 +36,8 @@ capabilities:
       and birth year; both were out of date and are corrected by change
       2026-11-29-family-memory-hierarchy.
       Job title, contact channels and the age on the card came with change
-      2026-12-25-contact-channels-job-title-age.
+      2026-12-25-contact-channels-job-title-age, and the province, district
+      and subdistrict birthplace picker with 2026-12-25-thai-birthplace-picker.
 
   - name: relationship-management
     spec: specs/relationship-management/spec.md

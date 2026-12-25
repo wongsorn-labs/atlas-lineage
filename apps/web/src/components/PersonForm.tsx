@@ -2,7 +2,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Camera, ChevronDown, MapPin } from 'lucide-react';
+import { Camera, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,8 +17,8 @@ import {
 } from '@wongsorn-labs/atlas-lineage-shared';
 import type { ContactChannel, FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
-import { THAI_PROVINCES, findThaiProvince, pinForBirthPlace } from '@wongsorn-labs/atlas-lineage-shared';
 import { cn } from '@/lib/utils';
+import { BirthPlaceFields } from './BirthPlaceFields';
 import { ContactChannelFields } from './ContactChannelFields';
 import { PhotoCropper } from './PhotoCropper';
 
@@ -27,6 +27,8 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 // An emptied field is null, so an update clears it; undefined would leave the old value.
 const toNum = (v: unknown) => (v === '' || v === null ? null : v === undefined ? undefined : Number(v));
+// A coordinate being typed is text until the form is submitted.
+const toCoordinate = (v: unknown) => (v == null || v === '' ? null : Number(v));
 const toNullIfEmpty = (v: unknown) => (v === '' ? null : v);
 
 // Messages are looked up by field when shown, so they follow the app's language.
@@ -154,15 +156,6 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
   });
 
   const [birthPlace, birthLat, birthLng] = watch(['birthPlace', 'birthLat', 'birthLng']);
-  const province = findThaiProvince(birthPlace ?? '');
-  const pinnedAt = (p: typeof province) => p != null && Number(birthLat) === p.lat && Number(birthLng) === p.lng;
-
-  const handlePlaceChange = (text: string) => {
-    const pin = pinForBirthPlace(text, birthPlace ?? '', { birthLat: Number(birthLat), birthLng: Number(birthLng) });
-    if (!pin) return;
-    setValue('birthLat', pin.birthLat);
-    setValue('birthLng', pin.birthLng);
-  };
 
   const minYear = buddhistEra ? toBuddhistYear(PERIOD_MIN_YEAR) : PERIOD_MIN_YEAR;
   const maxYear = buddhistEra ? toBuddhistYear(PERIOD_MAX_YEAR) : PERIOD_MAX_YEAR;
@@ -363,23 +356,17 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
       >
         {dateFields('birth')}
         <div>
-          <Label htmlFor="birthPlace">{t('person.birthPlace')}</Label>
-          <Input
-            id="birthPlace"
-            data-testid="birth-place-input"
-            className={FIELD}
-            list="thai-provinces"
-            autoComplete="off"
-            placeholder={t('person.birthPlacePlaceholder')}
-            {...register('birthPlace', { onChange: (e) => handlePlaceChange(e.target.value) })}
+          <BirthPlaceFields
+            value={birthPlace ?? ''}
+            onChange={(text) => setValue('birthPlace', text)}
+            pin={{ birthLat: toCoordinate(birthLat), birthLng: toCoordinate(birthLng) }}
+            onPinChange={(pin) => {
+              setValue('birthLat', pin.birthLat);
+              setValue('birthLng', pin.birthLng);
+            }}
+            fieldClass={FIELD}
+            selectClass={NATIVE_SELECT}
           />
-          <datalist id="thai-provinces">
-            {THAI_PROVINCES.map((p) => <option key={p.en} value={buddhistEra ? p.th : p.en} />)}
-          </datalist>
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="place-status">
-            {pinnedAt(province) && <MapPin className="size-3.5 shrink-0 text-primary" aria-hidden="true" />}
-            {pinnedAt(province) ? t('person.placePinned', { place: buddhistEra ? province!.th : province!.en }) : t('person.placeHint')}
-          </p>
           <details open={coordinatesError || undefined} className="mt-1">
             <summary className="flex min-h-10 cursor-pointer items-center text-xs text-muted-foreground underline underline-offset-4">{t('person.coordinates')}</summary>
             <div className="grid grid-cols-2 gap-3">

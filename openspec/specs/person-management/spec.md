@@ -135,16 +135,36 @@ The person form SHALL ask only for the nickname up front, SHALL keep every other
 - **WHEN** the user empties a field of an existing person and saves
 - **THEN** the stored value is removed
 
-### Requirement: Birthplace Pins Thai Provinces
-The person form SHALL offer the 77 Thai provinces as birthplaces and SHALL fill in the province's coordinates when one is named, without calling any outside service.
+### Requirement: Thai Birthplace Picker
+The person form SHALL let the user choose a Thai birthplace step by step, a province, then a district in it, then a subdistrict in that district, stopping at any step, and SHALL pin the finest chosen part on the map without calling any outside geocoding service.
 
-#### Scenario: Naming a province
-- **WHEN** the birthplace is a province name in Thai or English
-- **THEN** the coordinates are set to that province's capital and the form says it is pinned on the map
+#### Scenario: Narrowing down
+- **WHEN** the user chooses a province
+- **THEN** the district list holds only that province's districts, the subdistrict list only those of the chosen district, and only that province's names are downloaded
 
-#### Scenario: Naming somewhere else
-- **WHEN** the birthplace is changed to text that is not a province
-- **THEN** coordinates that came from a province are cleared, and coordinates the user entered are kept
+#### Scenario: Saving the choice
+- **WHEN** the user chooses เชียงราย, เวียงแก่น and ม่วงยาย
+- **THEN** the birthplace is saved as "ม่วงยาย, เวียงแก่น, เชียงราย", in the language the app is shown in, with the subdistrict's coordinates
+
+#### Scenario: Stopping early
+- **WHEN** the user chooses only a province, or a province and a district
+- **THEN** the pin is the province's capital or a point inside the district
+
+#### Scenario: Opening a saved place
+- **WHEN** the form opens for someone whose saved birthplace names a Thai place in Thai or English
+- **THEN** the lists show it, and a missing pin, or one that came only from its province or district, moves to the finest part
+
+#### Scenario: Subdistrict without published coordinates
+- **WHEN** the chosen subdistrict has no coordinates in the data
+- **THEN** the pin is its district's and the form names the district
+
+#### Scenario: Somewhere else
+- **WHEN** the user chooses to type the place, or the saved text holds more than the lists can, such as a hospital
+- **THEN** the place is free text, coordinates that came from a chosen place are cleared once the text no longer names it, and coordinates the user entered are kept
+
+#### Scenario: Names cannot be loaded
+- **WHEN** the districts fail to load
+- **THEN** the form says so, offers to try again, and still saves the birthplace as it is
 
 ### Requirement: Job Title And Contact Channels
 The system SHALL store an optional job title and up to 30 contact channels per person, each with a type (phone, email, a social network, website or other), a value and an optional label, and SHALL allow several of one type.
