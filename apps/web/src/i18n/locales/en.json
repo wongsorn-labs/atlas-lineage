@@ -361,6 +361,24 @@
     "failed": "Sign-in failed",
     "noMethod": "No sign-in method is enabled. Contact your administrator."
   },
+  "consent": {
+    "title": "Let {{app}} see the people you know?",
+    "account": "Signed in as {{email}}",
+    "readPeople": "Read the people in your Families and contacts, with their notes and details",
+    "readTimeline": "Read your timeline: who you knew, through which group and when",
+    "noChanges": "It cannot add, change or delete anything, and photos are not shared",
+    "returnsTo": "It will take you back to",
+    "onlyIfYou": "Allow this only if you just started connecting it yourself.",
+    "approve": "Allow",
+    "deny": "Don't allow",
+    "loading": "Checking the request…",
+    "signInTitle": "Sign in to connect an app",
+    "signInBody": "Next, you will see which app is asking and what it can read.",
+    "errorTitle": "Could not connect the app",
+    "expired": "This request has expired or was already answered. Start again from the app you are connecting.",
+    "failed": "Something went wrong. Start again from the app you are connecting.",
+    "openApp": "Open Atlas Lineage"
+  },
   "landing": {
     "sampleNote": "Everyone in this example is made up.",
     "nav": {

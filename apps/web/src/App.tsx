@@ -16,6 +16,8 @@ import { useTree } from './contexts/TreeContext';
 import { hadSession, rememberSession } from './lib/sessionHint';
 import { LandingPage } from './pages/LandingPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
+import { ConsentPage } from './pages/ConsentPage';
+import { CONSENT_PATH } from './lib/signInReturn';
 import type { Person, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
 
 const NO_PERSONS: Person[] = [];
@@ -59,6 +61,7 @@ export default function App() {
   if (window.location.pathname === '/auth/callback') {
     return <AuthCallbackPage />;
   }
+  if (window.location.pathname === CONSENT_PATH) return <ConsentPage />;
 
   // A cold API can take seconds to answer the session check, so visitors get the
   // home page at once and only browsers that were signed in wait for the answer.
