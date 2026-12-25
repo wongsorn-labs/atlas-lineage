@@ -1,8 +1,8 @@
+import { useMemo } from 'react';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { PersonMarker } from './PersonMarker';
-import { RelationshipLines } from './RelationshipLines';
+import { PersonPins } from './PersonPins';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getCountryMapDefault } from '../lib/countries';
@@ -29,7 +29,7 @@ interface MapViewProps {
 }
 
 export function MapView({ persons, relationships, selectedPerson, onSelectPerson, embedCountry }: MapViewProps) {
-  const mappable = persons.filter((p) => p.birthLat != null && p.birthLng != null);
+  const mappable = useMemo(() => persons.filter((p) => p.birthLat != null && p.birthLng != null), [persons]);
   const { theme } = useTheme();
   const { user } = useAuth();
   const mapDefault = getCountryMapDefault(embedCountry ?? user?.defaultCountry);
@@ -39,6 +39,8 @@ export function MapView({ persons, relationships, selectedPerson, onSelectPerson
       key={mapDefault.code}
       center={mapDefault.center}
       zoom={mapDefault.zoom}
+      // Half steps, so framing everyone does not have to round out to twice the area.
+      zoomSnap={0.5}
       scrollWheelZoom={!embedCountry}
       dragging={!(embedCountry && L.Browser.mobile)}
       className={`isolate h-full w-full${theme === 'dark' ? ' map-dark' : ''}`}
@@ -51,15 +53,13 @@ export function MapView({ persons, relationships, selectedPerson, onSelectPerson
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         maxZoom={19}
       />
-      <RelationshipLines persons={mappable} relationships={relationships} />
-      {mappable.map((person) => (
-        <PersonMarker
-          key={person.id}
-          person={person}
-          isSelected={selectedPerson?.id === person.id}
-          onSelect={onSelectPerson}
-        />
-      ))}
+      <PersonPins
+        persons={mappable}
+        relationships={relationships}
+        selectedPerson={selectedPerson}
+        onSelectPerson={onSelectPerson}
+        fitOnOpen={!embedCountry && !user?.defaultCountry}
+      />
     </MapContainer>
   );
 }

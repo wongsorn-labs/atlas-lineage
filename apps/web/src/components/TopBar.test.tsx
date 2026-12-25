@@ -25,7 +25,8 @@ const searchContext = vi.hoisted(() => ({
   periodsStatus: 'success',
 }));
 vi.mock('@/hooks/usePeopleSearch', () => ({ useSearchContext: () => searchContext }));
-vi.mock('./TreeSwitcher', () => ({ TreeSwitcher: () => <div data-testid="tree-switcher" /> }));
+vi.mock('./MembersDialog', () => ({ MembersDialog: () => <div data-testid="members-dialog" /> }));
+vi.mock('./EditTreeDialog', () => ({ EditTreeDialog: () => <div /> }));
 
 const makePerson = (id: number, name: string, nickname: string | null = null): Person =>
   ({ id, name, nickname, treeId: 1, photo: null, attributes: {}, gender: null, birthYear: null, birthMonth: null, birthDay: null, birthTime: null, deathYear: null, deathMonth: null, deathDay: null, deathTime: null, birthLat: null, birthLng: null, birthPlace: null, notes: null, createdAt: '', updatedAt: '' }) as Person;
@@ -70,8 +71,12 @@ describe('TopBar', () => {
     render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
     await userEvent.click(screen.getByTestId('user-menu-button'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByTestId('tree-switcher')).toBeInTheDocument();
-    expect(screen.getByText('test@test.com')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ครอบครัว' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'test@test.com' })).toBeInTheDocument();
+    // Every row says what it does instead of relying on its icon.
+    for (const name of [/what to write down/i, /link person/i, /create tree/i, /incoming link requests/i, /trash/i, /language, theme/i, /sign out/i]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
   it('the add-person button opens the form dialog', async () => {

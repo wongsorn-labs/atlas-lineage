@@ -52,18 +52,20 @@ export function LiveViews({ sample }: { sample: SampleTree }) {
         className="landing-stage relative isolate mt-4 h-[32rem] overflow-hidden rounded-xl bg-background shadow-(--ring-surface) sm:h-[38rem]"
       >
         <ViewSwitcher value={mode} onChange={setMode} />
-        {mode === 'people' ? (
-          <PeopleView {...shared} />
-        ) : mode === 'timeline' ? (
-          <TimelineView persons={sample.persons} onSelectPerson={setSelected} />
-        ) : mode === 'hierarchy' ? (
-          <HierarchyView treeId={sample.tree.id} persons={sample.persons} onSelectPerson={setSelected} />
-        ) : mode === 'map' ? (
-          <MapView {...shared} relationships={sample.relationships} embedCountry="THA" />
-        ) : (
-          <FamilyChart {...shared} persons={sample.family} relationships={sample.relationships} />
-        )}
-        {selected && <PersonPanel person={selected} onSelect={setSelected} sample />}
+        <div className="absolute inset-x-0 top-0 bottom-16 sm:bottom-0">
+          {mode === 'people' ? (
+            <PeopleView {...shared} />
+          ) : mode === 'timeline' ? (
+            <TimelineView persons={sample.persons} onSelectPerson={setSelected} />
+          ) : mode === 'hierarchy' ? (
+            <HierarchyView treeId={sample.tree.id} persons={sample.persons} onSelectPerson={setSelected} />
+          ) : mode === 'map' ? (
+            <MapView {...shared} relationships={sample.relationships} embedCountry="THA" />
+          ) : (
+            <FamilyChart {...shared} persons={sample.family} relationships={sample.relationships} />
+          )}
+          {selected && <PersonPanel person={selected} onSelect={setSelected} sample />}
+        </div>
       </div>
       <div className="mt-2 flex min-h-10 items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">{t('landing.sampleNote')}</p>

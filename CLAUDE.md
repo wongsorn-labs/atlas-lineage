@@ -48,11 +48,15 @@ pnpm test:cov
 # Run all unit + e2e tests
 pnpm test:all
 
+# Type-check every package (web's *.test files are excluded by its tsconfig)
+pnpm typecheck
+
 # End-to-end tests only (starts both servers automatically)
 pnpm test:e2e
 
 # Prod smoke e2e: drives the deployed build at PROD_URL (default
-# https://atlas-lineage.vercel.app) over the real network. No account is
+# https://atlas-lineage.vercel.app) over the real network. GitHub Actions runs it
+# after every production deploy, daily, and on PRs that change the suite. No account is
 # needed: production only offers Google sign-in, so signed-in tests use a
 # mocked session and data (apps/e2e/tests/prod/mock-data-api.ts) and never
 # touch real family-tree data.
@@ -61,6 +65,7 @@ pnpm test:e2e:prod
 # Database migrations
 pnpm db:generate   # generate SQL from schema changes
 pnpm db:migrate    # apply migrations
+pnpm db:check      # fail if DATABASE_URL lacks a table, column or enum value the code uses
 ```
 
 ## Environment Setup
@@ -122,7 +127,7 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
                     from_year, to_year (null = ongoing)
 ```
 
-`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view when unset) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
+`profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view; when unset, the map frames everyone who has a pin instead) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
 
 ### Field encryption
 
@@ -156,13 +161,13 @@ Every route above takes `treeId` as a query parameter (or in the body for POST).
 
 ### Map rendering
 
-`MapView` uses `react-leaflet`. Only persons with non-null `birthLat`/`birthLng` are rendered as markers. `RelationshipLines` draws Leaflet `Polyline` elements between paired persons that both have coordinates. The Leaflet default icon path fix (deleting `_getIconUrl` and calling `L.Icon.Default.mergeOptions`) is required because Vite breaks the bundled image paths — this is intentional, not a bug.
+`MapView` uses `react-leaflet`. Only persons with non-null `birthLat`/`birthLng` are shown. `PersonPins` groups people whose labelled pins would overlap at the current zoom (`lib/mapPins.ts`, pure and unit-tested) and regroups on zoom; `PersonPin` draws one pin (its DOM is built with `textContent`, never an HTML string, because names are user input). `RelationshipLines` draws Leaflet `Polyline` elements between pins, not raw coordinates. The Leaflet default icon path fix (deleting `_getIconUrl` and calling `L.Icon.Default.mergeOptions`) is required because Vite breaks the bundled image paths — this is intentional, not a bug.
 
 ### Views
 
-`App.tsx` switches between five views with a pill switcher (icons only below `sm`): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones). The chart and map read `persons`/`relationships` from `App.tsx`.
+`App.tsx` switches between five views with `ViewSwitcher` (a floating pill; labelled tabs along the bottom below `sm`, so views and the panel end 64px above the edge there): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones); its delete actions are in the card's "more" menu. The chart and map read `persons`/`relationships` from `App.tsx`.
 
-**Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
+**Family chart.** `FamilyChart` is a hand-rolled SVG renderer (no charting library) with pan/zoom controls — `apps/web/src/lib/familyTreeLayout.ts` computes the layout (generation via longest parent chain, barycenter ordering, partner-adjacency pulling, line anchors and heights; `splitLinked` keeps people with no relationship out, and the chart lists them in a strip below) independent of rendering, and is unit-tested (`familyTreeLayout.test.ts`). Avatar initials/colors are shared between the DOM `Avatar` component and the SVG nodes via `apps/web/src/lib/avatarStyle.ts` (`getInitials`, `getAvatarColors`) so both views render the same person consistently.
 
 **Home page.** Anyone not signed in gets `LandingPage` (`apps/web/src/pages/LandingPage.tsx`) instead of the app. Its search and views are the real components, run by `components/landing/SampleTreeProvider.tsx` on the invented people in `sampleTree.ts` with a pre-filled query cache (one tree id per language) and the `viewer` role, so they make no API calls. `PersonPanel` with `sample` shows the card without its editing actions. A view that starts using a new query needs that query's data added there. The page is public: never put a real person in `sampleTree.ts`. Its motion is `components/landing/usePlayback.ts` (self-playing search and views) plus one `prefers-reduced-motion: no-preference` block at the end of `app.css`, scoped to `.landing-*` so it never reaches the app.
 
@@ -188,7 +193,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu; adding a person is a floating button. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 
@@ -230,7 +235,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 The app is deployed on **Vercel** (`vercel.json`):
 
-- **Web**: Built with `pnpm --filter @wongsorn-labs/atlas-lineage-web build`; output from `apps/web/dist`.
+- **Build**: `scripts/vercel-build.sh` builds shared, db, API and web (output from `apps/web/dist`). Migrations are not run on deploy: apply them to production by hand first. A production build runs `db:check` against the production database and fails when something the code uses is missing, so the previous deployment keeps serving. It does not see migrations that add no table, column or enum value (RLS, indexes, data fixes).
 - **API**: `api/index.ts` is the serverless function entry. It bootstraps NestJS once per cold start and caches the app instance for warm invocations. Memory: 1 024 MB, max duration: 10 s. Drizzle migration files (`packages/db/drizzle/**`) are bundled via `includeFiles`.
 - **Routing**: `/api/*` rewrites to `api/index`; all other paths rewrite to `index.html`.
 
@@ -297,7 +302,7 @@ docs(web): update i18n locale keys
 ci: update GitHub Actions workflow
 ```
 
-**Enforcement:** Commits not matching the pattern are rejected by the `commit-msg` lefthook. Use `git commit -m "type(scope): message"`.
+**Enforcement:** Commits not matching the pattern are rejected by the `commit-msg` lefthook. A `pre-push` hook runs `pnpm typecheck` and `pnpm test` (skip once with `git push --no-verify`). Use `git commit -m "type(scope): message"`.
 
 ## Agent Workflow Conventions
 

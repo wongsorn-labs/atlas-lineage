@@ -52,7 +52,7 @@ capabilities:
 
   - name: map-visualization
     spec: specs/map-visualization/spec.md
-    requirements: 4
+    requirements: 5
     status: implemented
 
   - name: authentication
@@ -90,7 +90,7 @@ capabilities:
 
   - name: family-tree-management
     spec: specs/family-tree-management/spec.md
-    requirements: 22
+    requirements: 23
     status: implemented
     notes: >-
       TreeMemberGuard + @RequireRoles(...) are applied to PersonsController,

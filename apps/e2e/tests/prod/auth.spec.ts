@@ -1,12 +1,21 @@
 import { test, expect } from './fixtures';
 
-// The first three tests talk to the real prod API with no mocks. Production
+// The first four tests talk to the real prod API with no mocks. Production
 // only offers Google sign-in, so the sign-out test uses the mocked session.
 
 test('the API is up', async ({ request }) => {
   const res = await request.get('/api/health');
   expect(res.status()).toBe(200);
   expect(await res.json()).toMatchObject({ status: 'ok' });
+});
+
+test('production serves the commit that was just deployed', async ({ request }) => {
+  const expected = process.env.EXPECTED_COMMIT;
+  test.skip(!expected, 'only runs after a deployment');
+  test.setTimeout(90_000);
+  await expect
+    .poll(async () => (await (await request.get('/api/health')).json()).commit, { timeout: 60_000 })
+    .toBe(expected!.slice(0, 7));
 });
 
 test('unauthenticated visitor sees the login page', async ({ page }) => {

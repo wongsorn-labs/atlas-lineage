@@ -31,6 +31,8 @@ export interface MergedPair {
 export interface ParentGroupLink {
   parents: PersonNode[];
   children: PersonNode[];
+  /** Height of the horizontal line between them. Families whose lines would run into each other get different heights. */
+  busY: number;
 }
 
 export interface FamilyTreeLayout {
@@ -44,6 +46,42 @@ export interface FamilyTreeLayout {
 
 function pairKey(a: number, b: number): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;
+}
+
+/** Separates the people the chart can place from those with no relationship to anyone in it. */
+export function splitLinked(persons: Person[], relationships: Relationship[]): { linked: Person[]; loose: Person[] } {
+  const ids = new Set(persons.map((p) => p.id));
+  const linkedIds = new Set(
+    relationships.filter((r) => ids.has(r.personId) && ids.has(r.relatedPersonId)).flatMap((r) => [r.personId, r.relatedPersonId]),
+  );
+  return { linked: persons.filter((p) => linkedIds.has(p.id)), loose: persons.filter((p) => !linkedIds.has(p.id)) };
+}
+
+/** Where lines reach a person: `own` is the middle of their half of a couple's card, `couple` the middle of the whole card. */
+export function anchorsOf(mergedPairs: MergedPair[]) {
+  const couple = new Map<number, number>();
+  const own = new Map<number, number>();
+  for (const { a, b } of mergedPairs) {
+    for (const n of [a, b]) couple.set(n.person.id, n.x + MERGED_CARD_WIDTH / 2);
+    own.set(b.person.id, b.x + MERGED_CARD_WIDTH - CARD_WIDTH / 2);
+  }
+  const middle = (n: PersonNode) => n.x + CARD_WIDTH / 2;
+  return {
+    own: (n: PersonNode) => own.get(n.person.id) ?? middle(n),
+    couple: (n: PersonNode) => couple.get(n.person.id) ?? middle(n),
+  };
+}
+
+/**
+ * Where a family's line leaves its parents: the middle of a couple's card, or
+ * the point halfway between two parents who do not share one.
+ */
+export function parentAnchorX(parents: PersonNode[], mergedPairs: MergedPair[]): number {
+  const { own, couple } = anchorsOf(mergedPairs);
+  const ids = new Set(parents.map((p) => p.person.id));
+  const together = mergedPairs.some(({ a, b }) => ids.has(a.person.id) && ids.has(b.person.id));
+  const xs = parents.map(together || parents.length === 1 ? couple : own);
+  return xs.reduce((sum, x) => sum + x, 0) / xs.length;
 }
 
 export function computeFamilyTreeLayout(persons: Person[], relationships: Relationship[]): FamilyTreeLayout {
@@ -319,14 +357,15 @@ export function computeFamilyTreeLayout(persons: Person[], relationships: Relati
     })
     .filter((l): l is PartnerLink => l !== null);
 
-  const parentGroupLinks: ParentGroupLink[] = [...groupKeyToChildren.values()]
+  const families = [...groupKeyToChildren.values()]
     .map(({ parentIds, children }) => {
       const parents = parentIds.map((id) => nodeById.get(id)).filter((n): n is PersonNode => n != null);
       const childNodes = children.map((id) => nodeById.get(id)).filter((n): n is PersonNode => n != null);
       if (parents.length === 0 || childNodes.length === 0) return null;
       return { parents, children: childNodes.sort((a, b) => a.x - b.x) };
     })
-    .filter((l): l is ParentGroupLink => l !== null);
+    .filter((l) => l !== null);
+  const parentGroupLinks = spreadBuses(families, mergedPairs);
 
   const mergedAnchorIds = new Set(mergedPairIds.map(([a]) => a));
   const rightEdge = (n: PersonNode) => n.x + (mergedAnchorIds.has(n.person.id) ? MERGED_CARD_WIDTH : CARD_WIDTH);
@@ -341,6 +380,36 @@ export function computeFamilyTreeLayout(persons: Person[], relationships: Relati
     mergedPairs,
     parentGroupLinks,
   };
+}
+
+/** Gives families in the same gap between rows their own line height wherever their lines would overlap. */
+function spreadBuses(families: Omit<ParentGroupLink, 'busY'>[], mergedPairs: MergedPair[]): ParentGroupLink[] {
+  const { own } = anchorsOf(mergedPairs);
+  const spans = families.map(({ parents, children }) => {
+    const xs = [parentAnchorX(parents, mergedPairs), ...children.map(own)];
+    return {
+      left: Math.min(...xs),
+      right: Math.max(...xs),
+      top: Math.max(...parents.map((p) => p.y)) + CARD_HEIGHT,
+      bottom: Math.min(...children.map((c) => c.y)),
+      lane: 0,
+    };
+  });
+  const lanesInGap = new Map<string, number>();
+  const gapOf = (s: { top: number; bottom: number }) => `${s.top}:${s.bottom}`;
+  const done: typeof spans = [];
+  for (const span of [...spans].sort((a, b) => a.left - b.left)) {
+    const taken = new Set(
+      done.filter((s) => gapOf(s) === gapOf(span) && s.right + COL_GAP > span.left && s.left - COL_GAP < span.right).map((s) => s.lane),
+    );
+    while (taken.has(span.lane)) span.lane++;
+    lanesInGap.set(gapOf(span), Math.max(lanesInGap.get(gapOf(span)) ?? 0, span.lane + 1));
+    done.push(span);
+  }
+  return families.map((family, i) => {
+    const { top, bottom, lane } = spans[i];
+    return { ...family, busY: top + ((bottom - top) * (lane + 1)) / (lanesInGap.get(gapOf(spans[i]))! + 1) };
+  });
 }
 
 function addParent(map: Map<number, Set<number>>, childId: number, parentId: number) {

@@ -3,3 +3,12 @@ commit-msg:
     - name: commitlint
       run: ./node_modules/.bin/commitlint --edit
       stage: commit
+
+# Skip once with `git push --no-verify`.
+pre-push:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: pnpm typecheck
+    - name: unit tests
+      run: pnpm test

@@ -1,17 +1,19 @@
 {
   "name": "atlas-lineage",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.5.0",
   "scripts": {
     "dev": "concurrently \"pnpm --filter @wongsorn-labs/atlas-lineage-api dev\" \"pnpm --filter @wongsorn-labs/atlas-lineage-web dev\"",
     "build": "pnpm --filter @wongsorn-labs/atlas-lineage-web build",
     "db:generate": "pnpm --filter @wongsorn-labs/atlas-lineage-db generate",
     "db:migrate": "pnpm --filter @wongsorn-labs/atlas-lineage-db migrate",
+    "db:check": "pnpm --filter @wongsorn-labs/atlas-lineage-db check-schema",
     "test": "pnpm --filter @wongsorn-labs/atlas-lineage-db test && pnpm --filter @wongsorn-labs/atlas-lineage-api test && pnpm --filter @wongsorn-labs/atlas-lineage-web test",
     "test:cov": "pnpm --filter @wongsorn-labs/atlas-lineage-db test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-api test:cov && pnpm --filter @wongsorn-labs/atlas-lineage-web test:cov",
     "test:e2e": "pnpm --filter @wongsorn-labs/atlas-lineage-e2e test",
     "test:e2e:prod": "pnpm --filter @wongsorn-labs/atlas-lineage-e2e test:prod",
-    "test:all": "pnpm test && pnpm test:e2e"
+    "test:all": "pnpm test && pnpm test:e2e",
+    "typecheck": "pnpm -r --parallel exec tsc --noEmit"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.2",

@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { personCard, selectPerson } from '../helpers';
+import { openCardMenu, personCard, selectPerson } from '../helpers';
 
 // GET /persons is mocked and starts empty for every test (fresh mockDataStore
 // per test, see fixtures.ts), regardless of what real people exist in prod.
@@ -27,7 +27,8 @@ test('edit person — new nickname shown on the card', async ({ signedInPage: pa
 
 test('delete person — no longer found by search', async ({ signedInPage: page }) => {
   await addPersonViaUi(page, 'Grace');
-  await personCard(page, 'Grace').getByTestId('delete-person-button').click();
+  await openCardMenu(page, 'Grace');
+  await page.getByTestId('delete-person-button').click();
   // The confirmation is a dialog, not a native confirm().
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByTestId('person-panel')).not.toBeVisible();

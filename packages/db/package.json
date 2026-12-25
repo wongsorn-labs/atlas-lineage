@@ -1,6 +1,6 @@
 {
   "name": "@wongsorn-labs/atlas-lineage-db",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "main": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {
@@ -13,6 +13,7 @@
     "build": "tsc",
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
+    "check-schema": "tsc && node dist/check-schema.js",
     "test": "jest",
     "test:cov": "jest --coverage"
   },

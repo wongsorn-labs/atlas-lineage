@@ -57,6 +57,6 @@ test('relationship rows on the card open the other person', async ({ page, conte
   await page.goto('/');
   await selectPerson(page, 'Ada');
   await expect(page.getByTestId('relationship-badge').filter({ hasText: /parent/i })).toBeVisible();
-  await personCard(page, 'Ada').getByRole('button', { name: 'Charles', exact: true }).click();
+  await personCard(page, 'Ada').getByRole('button', { name: /^Charles/ }).click();
   await expect(personCard(page, 'Charles')).toBeVisible();
 });

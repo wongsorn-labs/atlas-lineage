@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "0 6 * * *" # 06:00 UTC daily
   workflow_dispatch:
+  # Vercel reports each deployment to GitHub; the job below only runs for a live production one.
+  deployment_status:
   # Changes to the suite itself are checked against production before they merge.
   pull_request:
     branches: [main]
@@ -18,6 +20,9 @@ on:
 jobs:
   e2e-prod:
     name: Prod Smoke (mocked session and data)
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
 
     steps:
@@ -43,6 +48,9 @@ jobs:
 
       - name: Run prod smoke e2e
         run: pnpm test:e2e:prod
+        env:
+          # After a deploy, the health test waits until production serves this commit.
+          EXPECTED_COMMIT: ${{ github.event.deployment.sha }}
 
       - name: Upload Playwright report
         if: always()
