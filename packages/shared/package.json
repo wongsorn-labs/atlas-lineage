@@ -1,6 +1,6 @@
 {
   "name": "@wongsorn-labs/atlas-lineage-shared",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "main": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {

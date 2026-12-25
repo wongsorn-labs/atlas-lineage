@@ -1,3 +1,11 @@
+# [0.8.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.7.0...v0.8.0) (2026-12-25)
+
+
+### Features
+
+* **web:** add contacts, job title and age ([4f64239](https://github.com/wongsorn-labs/atlas-lineage/commit/4f64239c537d2f8d8b9d6732b2d95a0a856e00d2))
+* **web:** take social links and show icons ([5b8f1c5](https://github.com/wongsorn-labs/atlas-lineage/commit/5b8f1c5b2bf00f1503503e6c518679992a582fe6))
+
 # [0.7.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.6.1...v0.7.0) (2026-12-25)
 
 
