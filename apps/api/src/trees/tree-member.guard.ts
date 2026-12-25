@@ -1,5 +1,5 @@
 import {
-  CanActivate, ExecutionContext, Injectable, BadRequestException, ForbiddenException, NotFoundException,
+  CanActivate, ExecutionContext, Injectable, BadRequestException, ForbiddenException, NotFoundException, SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { TreesService } from './trees.service';
@@ -8,8 +8,8 @@ import type { TreeRole } from '@wongsorn-labs/atlas-lineage-shared';
 
 export const REQUIRED_ROLES_KEY = 'requiredRoles';
 
-export const RequireRoles = (...roles: TreeRole[]) =>
-  Reflect.metadata(REQUIRED_ROLES_KEY, roles);
+/** SetMetadata, not Reflect.metadata: the guard reads the roles from the handler itself, as Nest's Reflector does. */
+export const RequireRoles = (...roles: TreeRole[]) => SetMetadata(REQUIRED_ROLES_KEY, roles);
 
 @Injectable()
 export class TreeMemberGuard implements CanActivate {
