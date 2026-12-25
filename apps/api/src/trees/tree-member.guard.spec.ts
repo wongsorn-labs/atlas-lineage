@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { ExecutionContext, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { TreeMemberGuard } from './tree-member.guard';
+import { RequireRoles, TreeMemberGuard } from './tree-member.guard';
 import { TreesService } from './trees.service';
 import type { TreeRole } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -31,6 +31,19 @@ describe('TreeMemberGuard', () => {
   it('throws BadRequestException when no treeId can be resolved', async () => {
     const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: {}, body: {} });
     await expect(guard.canActivate(ctx)).rejects.toThrow(BadRequestException);
+  });
+
+  it('refuses a request that names one tree in the body and another in the query', async () => {
+    treesService.getMemberRole.mockResolvedValue('owner');
+    const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: { treeId: '9' }, body: { treeId: 1 } });
+    await expect(guard.canActivate(ctx)).rejects.toThrow(BadRequestException);
+    expect(treesService.getMemberRole).not.toHaveBeenCalled();
+  });
+
+  it('accepts the same tree in the body and the query', async () => {
+    treesService.getMemberRole.mockResolvedValue('owner');
+    const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: { treeId: '9' }, body: { treeId: 9 } });
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
   });
 
   it('throws NotFoundException when the user has no membership on the tree', async () => {
@@ -66,5 +79,28 @@ describe('TreeMemberGuard', () => {
     const ctx = makeContext({ user: { id: 'user-1' }, params: { treeId: '7' }, query: { treeId: '999' }, body: {} });
     await guard.canActivate(ctx);
     expect(treesService.getMemberRole).toHaveBeenCalledWith(7, 'user-1');
+  });
+});
+
+describe('RequireRoles with the real Reflector', () => {
+  class Handlers {
+    @RequireRoles('editor')
+    edit() {}
+    @RequireRoles('viewer')
+    read() {}
+  }
+  const contextFor = (handler: () => void) =>
+    ({
+      switchToHttp: () => ({ getRequest: () => ({ user: { id: 'user-1' }, params: {}, query: { treeId: '5' }, body: {} }) }),
+      getHandler: () => handler,
+    }) as unknown as ExecutionContext;
+  const guardFor = (role: TreeRole) =>
+    new TreeMemberGuard({ getMemberRole: async () => role } as unknown as TreesService, new Reflector());
+
+  it('keeps a viewer out of an editor route, and lets an editor in', async () => {
+    const { edit, read } = Handlers.prototype;
+    await expect(guardFor('viewer').canActivate(contextFor(edit))).rejects.toThrow(ForbiddenException);
+    await expect(guardFor('viewer').canActivate(contextFor(read))).resolves.toBe(true);
+    await expect(guardFor('editor').canActivate(contextFor(edit))).resolves.toBe(true);
   });
 });
