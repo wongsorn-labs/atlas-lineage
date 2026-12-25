@@ -1,3 +1,10 @@
+## [0.5.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.0...v0.5.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **api:** answer 401 to a wrong password ([accf593](https://github.com/wongsorn-labs/atlas-lineage/commit/accf593809f8cad8bdd4579bb3bb50219f640346))
+
 # [0.5.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 

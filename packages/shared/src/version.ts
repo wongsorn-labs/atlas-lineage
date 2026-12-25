@@ -3,4 +3,4 @@
  * together with every package.json when it cuts a release, so the web app and
  * the API report the same number.
  */
-export const APP_VERSION = '0.5.0';
+export const APP_VERSION = '0.5.1';
