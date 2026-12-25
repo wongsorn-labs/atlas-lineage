@@ -8,6 +8,7 @@
     "test:prod": "playwright test --config=playwright.prod.config.ts"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@wongsorn-labs/atlas-lineage-shared": "workspace:*",
     "dotenv": "^16.4.5",

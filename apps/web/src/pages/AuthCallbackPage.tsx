@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { takeSignInReturn } from '../lib/signInReturn';
 
 export function AuthCallbackPage() {
   const { completeOAuthCallback } = useAuth();
@@ -9,7 +10,7 @@ export function AuthCallbackPage() {
   useEffect(() => {
     completeOAuthCallback()
       .then(() => {
-        window.location.replace('/');
+        window.location.replace(takeSignInReturn());
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Sign-in failed');

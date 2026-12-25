@@ -7,5 +7,6 @@ import { TreesModule } from '../trees/trees.module';
   imports: [TreesModule],
   controllers: [PersonsController],
   providers: [PersonsService],
+  exports: [PersonsService],
 })
 export class PersonsModule {}

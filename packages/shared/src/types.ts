@@ -224,3 +224,8 @@ export interface TimelinePerson extends Person {
 
 /** Where a contact moves to: a Family the user can edit, or a new one with this name. */
 export type MoveToFamilyInput = { familyId: number } | { newFamilyName: string };
+
+/** An app such as Claude asking to read the user's data: what to show them, or where to go when they already allowed it. */
+export type OAuthConsentRequest =
+  | { clientName: string; redirectHost: string; email: string | null }
+  | { redirectUrl: string };

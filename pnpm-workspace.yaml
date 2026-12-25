@@ -3,6 +3,12 @@ packages:
   - 'packages/*'
 overrides:
   express: 4.19.2
+# It imports zod without declaring it, so it would get whichever version pnpm hoists
+# (the API's v4) instead of the web app's v3.
+packageExtensions:
+  '@hookform/resolvers':
+    peerDependencies:
+      zod: '*'
 allowBuilds:
   '@nestjs/core': true
   better-sqlite3: false

@@ -141,4 +141,27 @@ describe('AuthService', () => {
 
     expect(db.claimTreeInvitations).not.toHaveBeenCalled();
   });
+
+  describe('tokens issued to a connected app', () => {
+    const appToken = `h.${Buffer.from(JSON.stringify({ sub: 'user-1', client_id: 'claude', exp: 99 })).toString('base64url')}.s`;
+
+    it('identifies the user the app acts for', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'a@example.com' } }, error: null });
+      await expect(service.getOAuthClientUser(appToken)).resolves.toEqual({ userId: 'user-1', clientId: 'claude', expiresAt: 99 });
+    });
+
+    it('refuses a web session token and a revoked one, and does not call an outage a bad token', async () => {
+      await expect(service.getOAuthClientUser('web-session')).rejects.toThrow(UnauthorizedException);
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'session not found', status: 403 } });
+      await expect(service.getOAuthClientUser(appToken)).rejects.toThrow(UnauthorizedException);
+      mockGetUser.mockResolvedValue({ data: { user: null }, error: { message: 'down', status: 503 } });
+      await expect(service.getOAuthClientUser(appToken)).rejects.not.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('never become a web session', async () => {
+      mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'a@example.com' } }, error: null });
+      await expect(service.getUser(appToken)).resolves.toBeNull();
+      await expect(service.exchangeOAuthSession(appToken, 'rt')).rejects.toThrow(UnauthorizedException);
+    });
+  });
 });

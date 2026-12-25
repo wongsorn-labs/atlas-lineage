@@ -19,6 +19,7 @@ import type {
   UpdateProfileSettingsInput,
   FieldDefinition,
   HierarchyNode,
+  OAuthConsentRequest,
   KnowledgePeriod,
   MoveToFamilyInput,
   TimelinePerson,
@@ -114,6 +115,14 @@ export const api = {
       request<AuthUser>('/auth/profile', {
         method: 'PATCH',
         body: JSON.stringify(data),
+      }),
+  },
+  oauth: {
+    request: (id: string) => request<OAuthConsentRequest>(`/oauth/authorizations/${encodeURIComponent(id)}`),
+    decide: (id: string, action: 'approve' | 'deny') =>
+      request<{ redirectUrl: string }>(`/oauth/authorizations/${encodeURIComponent(id)}/consent`, {
+        method: 'POST',
+        body: JSON.stringify({ action }),
       }),
   },
   trees: {

@@ -8,9 +8,11 @@ import { FieldDefinitionsModule } from './field-definitions/field-definitions.mo
 import { PeriodsModule } from './periods/periods.module';
 import { GroupsModule } from './groups/groups.module';
 import { TimelineModule } from './timeline/timeline.module';
+import { OAuthModule } from './oauth/oauth.module';
+import { McpModule } from './mcp/mcp.module';
 
 @Module({
-  imports: [AuthModule, TreesModule, PersonsModule, RelationshipsModule, FieldDefinitionsModule, PeriodsModule, GroupsModule, TimelineModule],
+  imports: [AuthModule, TreesModule, PersonsModule, RelationshipsModule, FieldDefinitionsModule, PeriodsModule, GroupsModule, TimelineModule, OAuthModule, McpModule],
   controllers: [HealthController],
 })
 export class AppModule {}
