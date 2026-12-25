@@ -19,7 +19,7 @@ export function MenuSection({ title, children }: { title: string; children: Reac
 }
 
 /** The user menu's rows for the open tree, then the ones for every tree. The top bar switches trees. */
-export function TreeMenu() {
+export function TreeMenu({ contactsTreeId = null }: { contactsTreeId?: number | null }) {
   const { t } = useTranslation();
   const { currentTree } = useTree();
 
@@ -31,6 +31,11 @@ export function TreeMenu() {
           <FieldDefinitionsDialog treeId={currentTree.id} canEdit={currentTree.role === 'owner'} />
           <LinkPersonDialog tree={currentTree} />
           <EditTreeDialog tree={currentTree} />
+        </MenuSection>
+      )}
+      {contactsTreeId != null && (
+        <MenuSection title={t('contacts.label')}>
+          <FieldDefinitionsDialog treeId={contactsTreeId} canEdit />
         </MenuSection>
       )}
       <MenuSection title={t('sidebar.allTreesSection')}>

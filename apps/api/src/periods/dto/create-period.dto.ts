@@ -6,11 +6,6 @@ export class CreatePeriodDto {
   @IsInt()
   @IsPositive()
   @Type(() => Number)
-  treeId: number;
-
-  @IsInt()
-  @IsPositive()
-  @Type(() => Number)
   personId: number;
 
   @IsString()

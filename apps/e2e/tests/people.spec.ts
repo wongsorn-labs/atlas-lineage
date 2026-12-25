@@ -11,7 +11,7 @@ test.beforeEach(async ({ context }) => {
 test('search finds a person by the group they are known through', async ({ page, context }) => {
   const ada = await createPerson(context.request, treeId, 'Ada');
   await createPerson(context.request, treeId, 'Charles');
-  await createPeriod(context.request, treeId, ada.id, 'Analytical club', 2010, 2012);
+  await createPeriod(context.request, ada.id, 'Analytical club', 2010, 2012);
 
   await page.goto('/');
   await page.locator('[data-testid="person-search"]:visible').fill('analytical');
@@ -24,7 +24,7 @@ test('search finds a person by the group they are known through', async ({ page,
 test('the people view lists everyone and filters by group', async ({ page, context }) => {
   const ada = await createPerson(context.request, treeId, 'Ada');
   await createPerson(context.request, treeId, 'Charles');
-  await createPeriod(context.request, treeId, ada.id, 'Analytical club', 2010, 2012);
+  await createPeriod(context.request, ada.id, 'Analytical club', 2010, 2012);
 
   await page.goto('/');
   await page.getByRole('button', { name: 'People', exact: true }).click();

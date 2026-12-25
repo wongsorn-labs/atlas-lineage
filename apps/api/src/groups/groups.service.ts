@@ -14,61 +14,61 @@ import { BadRequestException } from '@nestjs/common';
 
 @Injectable()
 export class GroupsService {
-  findAll(treeId: number) {
-    return findGroups(treeId);
+  findAll(ownerId: string) {
+    return findGroups(ownerId);
   }
 
   /**
    * Renaming to a name another group already uses merges the two: the periods
    * move to the existing group and this one is removed. Nothing is lost.
    */
-  async update(id: number, treeId: number, body: unknown) {
+  async update(id: number, ownerId: string, body: unknown) {
     const parsed = UpdateGroupSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]?.message ?? 'Invalid group update');
     const { name, sortOrder } = parsed.data;
 
-    const current = await findGroupById(id, treeId);
+    const current = await findGroupById(id, ownerId);
     if (!current) throw new NotFoundException(`Group #${id} not found`);
 
     if (name !== undefined) {
-      const sameName = (await findGroups(treeId)).find((g) => g.id !== id && groupKey(g.name) === groupKey(name));
+      const sameName = (await findGroups(ownerId)).find((g) => g.id !== id && groupKey(g.name) === groupKey(name));
       if (sameName) {
-        await mergeGroups(id, sameName.id, treeId);
+        await mergeGroups(id, sameName.id, ownerId);
         return { merged: true, group: sameName };
       }
-      const renamed = await renameGroup(id, treeId, name);
+      const renamed = await renameGroup(id, ownerId, name);
       if (!renamed) throw new NotFoundException(`Group #${id} not found`);
       if (sortOrder === undefined) return { merged: false, group: renamed };
     }
     if (sortOrder !== undefined) {
-      const moved = await setGroupSortOrder(id, treeId, sortOrder);
+      const moved = await setGroupSortOrder(id, ownerId, sortOrder);
       if (!moved) throw new NotFoundException(`Group #${id} not found`);
       return { merged: false, group: moved };
     }
     return { merged: false, group: current };
   }
 
-  /** Saves the whole lane order in one call. The ids must be exactly this tree's groups. */
-  async reorder(treeId: number, body: unknown) {
+  /** Saves the whole lane order in one call. The ids must be exactly this user's groups. */
+  async reorder(ownerId: string, body: unknown) {
     const parsed = ReorderGroupsSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]?.message ?? 'Invalid order');
     const ids = parsed.data.groupIds;
-    const existing = await findGroups(treeId);
+    const existing = await findGroups(ownerId);
     const existingIds = new Set(existing.map((g) => g.id));
     if (ids.length !== existingIds.size || ids.some((id) => !existingIds.has(id))) {
-      throw new BadRequestException('The order must list every group of this tree exactly once');
+      throw new BadRequestException('The order must list every group of your timeline exactly once');
     }
-    await reorderGroups(treeId, ids);
-    return findGroups(treeId);
+    await reorderGroups(ownerId, ids);
+    return findGroups(ownerId);
   }
 
-  async remove(id: number, treeId: number) {
-    const group = await findGroupById(id, treeId);
+  async remove(id: number, ownerId: string) {
+    const group = await findGroupById(id, ownerId);
     if (!group) throw new NotFoundException(`Group #${id} not found`);
-    if ((await countPeriodsInGroup(id, treeId)) > 0) {
+    if ((await countPeriodsInGroup(id, ownerId)) > 0) {
       throw new ConflictException('This group still has periods. Rename it to another group to merge, or remove its periods first.');
     }
-    await deleteGroup(id, treeId);
+    await deleteGroup(id, ownerId);
     return { deleted: true };
   }
 }

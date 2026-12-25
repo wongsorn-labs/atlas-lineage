@@ -172,12 +172,12 @@ export function buildSampleTree(language: string): SampleTree {
   }));
   const related = new Set(relationships.flatMap((r) => [r.personId, r.relatedPersonId]));
 
-  const groups = GROUPS.map((g, index): KnowledgeGroup => ({ id: g.id, treeId, name: text(g.name), sortOrder: index }));
+  const groups = GROUPS.map((g, index): KnowledgeGroup => ({ id: g.id, name: text(g.name), sortOrder: index }));
 
   return {
     // A viewer, so the views leave out everything that would change data.
     tree: {
-      id: treeId, name: '', description: null, ownerId: null, deletedAt: null, createdAt: STAMP, updatedAt: STAMP, role: 'viewer',
+      id: treeId, name: text(['ตระกูลใจดี', 'Jaidee family']), description: null, ownerId: null, deletedAt: null, createdAt: STAMP, updatedAt: STAMP, role: 'viewer',
     },
     persons,
     family: persons.filter((p) => related.has(p.id)),
@@ -188,7 +188,7 @@ export function buildSampleTree(language: string): SampleTree {
     })),
     groups,
     periods: PERIODS.map(([personId, groupId, fromYear, toYear], index): KnowledgePeriod => ({
-      id: index + 1, treeId, personId, groupId, groupName: groups.find((g) => g.id === groupId)!.name,
+      id: index + 1, personId, groupId, groupName: groups.find((g) => g.id === groupId)!.name,
       fromYear, toYear, createdAt: STAMP,
     })),
   };

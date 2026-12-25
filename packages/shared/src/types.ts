@@ -80,6 +80,9 @@ export interface UserProfile {
   createdAt: string;
 }
 
+/** `contacts` is a user's private space for people who belong to no Family. */
+export type TreeKind = 'family' | 'contacts';
+
 export interface UpdateProfileSettingsInput {
   defaultCountry?: string | null;
   primaryTreeId?: number | null;
@@ -178,16 +181,15 @@ export interface RequestPersonLinkInput {
   treeId: number;
 }
 
+/** A group on the signed-in user's own timeline, such as "coworkers". */
 export interface KnowledgeGroup {
   id: number;
-  treeId: number;
   name: string;
   sortOrder: number;
 }
 
 export interface KnowledgePeriod {
   id: number;
-  treeId: number;
   personId: number;
   groupId: number;
   groupName: string;
@@ -198,9 +200,20 @@ export interface KnowledgePeriod {
 }
 
 export interface CreatePeriodInput {
-  treeId: number;
   personId: number;
   groupName: string;
   fromYear: number;
   toYear?: number | null;
 }
+
+/** Someone the user can put on their timeline: a person of any of their Families, or a contact. */
+export interface TimelinePerson extends Person {
+  /** The tree the user sees them through: their own, or the one they are linked into. */
+  viaTreeId: number;
+  /** That Family's name, or null for a contact. */
+  familyName: string | null;
+  isContact: boolean;
+}
+
+/** Where a contact moves to: a Family the user can edit, or a new one with this name. */
+export type MoveToFamilyInput = { familyId: number } | { newFamilyName: string };

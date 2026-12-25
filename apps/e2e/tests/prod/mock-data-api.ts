@@ -38,7 +38,7 @@ function notFound(route: Route, message: string) {
   return json(route, 404, { statusCode: 404, message });
 }
 
-const USER = { id: 'prod-smoke-user', email: 'prod-smoke@atlaslineage.test', defaultCountry: null, primaryTreeId: null };
+const USER = { id: 'prod-smoke-user', email: 'prod-smoke@atlaslineage.test', defaultCountry: null, primaryTreeId: null, contactsTreeId: null };
 
 const TREE: FamilyTreeMembership = {
   id: 1,
@@ -200,6 +200,11 @@ export async function installMockDataApi(context: BrowserContext, store: MockDat
 
     return route.fallback();
   });
+
+  // The timeline's people: here, everyone in the one Family.
+  await context.route('**/api/timeline/people', (route) =>
+    json(route, 200, store.persons.map((p) => ({ ...p, viaTreeId: TREE.id, familyName: TREE.name, isContact: false }))),
+  );
 
   // Custom fields, groups and periods are not part of this smoke suite: reads answer with an
   // empty list so the views render, writes fall through to the refusal above.

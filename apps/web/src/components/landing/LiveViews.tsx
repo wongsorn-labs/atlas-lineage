@@ -56,7 +56,7 @@ export function LiveViews({ sample }: { sample: SampleTree }) {
           {mode === 'people' ? (
             <PeopleView {...shared} />
           ) : mode === 'timeline' ? (
-            <TimelineView persons={sample.persons} onSelectPerson={setSelected} />
+            <TimelineView onSelectPerson={setSelected} readOnly />
           ) : mode === 'hierarchy' ? (
             <HierarchyView treeId={sample.tree.id} persons={sample.persons} onSelectPerson={setSelected} />
           ) : mode === 'map' ? (

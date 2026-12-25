@@ -17,6 +17,7 @@ export const handlers = [
   http.get('/api/trees/trash', () => HttpResponse.json([])),
   http.get('/api/person-links/pending', () => HttpResponse.json([])),
   http.get('/api/field-definitions', () => HttpResponse.json([])),
+  http.get('/api/timeline/people', () => HttpResponse.json([])),
   http.get('/api/periods', () => HttpResponse.json([])),
   http.get('/api/groups', () => HttpResponse.json([])),
 ];

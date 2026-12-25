@@ -28,7 +28,15 @@ function getKey(): string {
   return key;
 }
 
-function mapPerson(row: typeof persons.$inferSelect): Person {
+export function decodePersonAttributes(raw: string | null): PersonAttributes {
+  return decodeAttributes(raw, getKey());
+}
+
+export function encodePersonAttributes(attrs: PersonAttributes): string | null {
+  return encodeAttributes(attrs, getKey());
+}
+
+export function mapPerson(row: typeof persons.$inferSelect): Person {
   const key = getKey();
   return {
     id: row.id,

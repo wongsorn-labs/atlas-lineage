@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 import type { FamilyTreeMembership } from '@wongsorn-labs/atlas-lineage-shared';
@@ -20,6 +20,14 @@ export const TreeContext = createContext<TreeContextValue | null>(null);
 export function TreeProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [currentTreeId, setCurrentTreeIdState] = useState<number | null>(null);
+
+  // The timeline is private to one user, and is cached without a user id.
+  const queryClient = useQueryClient();
+  const lastUserId = useRef(user?.id);
+  useEffect(() => {
+    if (lastUserId.current && lastUserId.current !== user?.id) queryClient.removeQueries();
+    lastUserId.current = user?.id;
+  }, [user?.id, queryClient]);
 
   const treesQuery = useQuery({
     queryKey: ['trees', user?.id],

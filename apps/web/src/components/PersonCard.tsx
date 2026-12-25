@@ -4,6 +4,7 @@ import { ChevronRight, MoreHorizontal, Plus, Share2, X } from 'lucide-react';
 import { INVERSE_TYPE, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KinRole, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { AddPeriodDialog } from './AddPeriodDialog';
+import { MovePersonDialog } from './MovePersonDialog';
 import { PersonForm } from './PersonForm';
 import { RelationshipForm } from './RelationshipForm';
 import { Avatar } from './ui/avatar';
@@ -11,7 +12,7 @@ import { Button } from './ui/button';
 import { ConfirmDialog } from './ui/confirm-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { useDeletePerson, useUpdatePerson, usePersons } from '../hooks/usePersons';
+import { useDeletePerson, useTimelinePeople, useUpdatePerson, usePersons } from '../hooks/usePersons';
 import { useFieldDefinitions } from '../hooks/useFieldDefinitions';
 import { usePeriods } from '../hooks/usePeriods';
 import { useCreateRelationship, useDeleteRelationship, useRelationshipsForPerson } from '../hooks/useRelationships';
@@ -52,7 +53,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export function PersonCard({ person, onSelect, readOnly = false }: PersonCardProps) {
+export function PersonCard({ person, onSelect, readOnly: sample = false }: PersonCardProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
   const [editOpen, setEditOpen] = useState(false);
@@ -63,19 +64,29 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
   const [periodOpen, setPeriodOpen] = useState(false);
   // The remove buttons stay hidden until asked for, so they are not beside every relative all the time.
   const [removingRelations, setRemovingRelations] = useState(false);
-  const { currentTreeId } = useTree();
-  const deletePerson = useDeletePerson(currentTreeId);
-  const updatePerson = useUpdatePerson(currentTreeId);
-  const createRel = useCreateRelationship(currentTreeId);
-  const deleteRel = useDeleteRelationship(currentTreeId);
-  const { data: allPersons = [] } = usePersons(currentTreeId);
-  const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
-  const { data: allPeriods = [] } = usePeriods(currentTreeId);
-  const searchContext = useSearchContext(currentTreeId);
-  const { data: relationships = [] } = useRelationshipsForPerson(person.id, currentTreeId);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const { trees, currentTreeId, setCurrentTreeId } = useTree();
+  const { data: openPersons } = usePersons(currentTreeId);
+  const { data: timelinePeople } = useTimelinePeople();
+  // Someone picked on the timeline or found by search may be a contact, or in another Family:
+  // their card then works on the tree the user sees them through instead of the open one.
+  const known = timelinePeople?.find((p) => p.id === person.id);
+  const elsewhere = known && !openPersons?.some((p) => p.id === person.id) ? known : null;
+  const treeId = elsewhere?.viaTreeId ?? currentTreeId;
+  const isContact = elsewhere?.isContact ?? false;
+  const readOnly = sample || (!isContact && trees.find((tree) => tree.id === treeId)?.role === 'viewer');
+  const deletePerson = useDeletePerson(treeId);
+  const updatePerson = useUpdatePerson(treeId);
+  const createRel = useCreateRelationship(treeId);
+  const deleteRel = useDeleteRelationship(treeId);
+  const { data: allPersons = [] } = usePersons(treeId);
+  const { data: fieldDefinitions = [] } = useFieldDefinitions(treeId);
+  const { data: allPeriods = [] } = usePeriods();
+  const searchContext = useSearchContext(treeId);
+  const { data: relationships = [], isSuccess: relationshipsLoaded } = useRelationshipsForPerson(person.id, treeId);
 
-  const isLinked = currentTreeId != null && person.treeId !== currentTreeId;
-  const { data: link } = usePersonLink(currentTreeId, person.id, isLinked);
+  const isLinked = treeId != null && person.treeId !== treeId;
+  const { data: link } = usePersonLink(treeId, person.id, isLinked);
   const unlinkPersonTree = useUnlinkPersonTree();
 
   const handleDelete = () => {
@@ -141,6 +152,20 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
                   {t('tree.sharedBadge')}
                 </p>
               )}
+              {elsewhere && (
+                <p className="mt-1 text-xs text-(--text-muted)" data-testid="person-origin">
+                  {isContact ? t('contacts.label') : elsewhere.familyName}
+                  {!isContact && (
+                    <button
+                      type="button"
+                      onClick={() => setCurrentTreeId(elsewhere.viaTreeId)}
+                      className="ml-2 rounded-sm font-medium text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {t('contacts.openFamily')}
+                    </button>
+                  )}
+                </p>
+              )}
             </div>
             <div className="-mt-2 -mr-2 flex self-start">
               {!readOnly && (
@@ -152,6 +177,11 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
                     {relationRows.length > 0 && (
                       <DropdownMenuItem onClick={() => setRemovingRelations(true)} data-testid="remove-relationships-item">
                         {t('person.removeRelationsAction')}
+                      </DropdownMenuItem>
+                    )}
+                    {!isLinked && relationshipsLoaded && relationships.length === 0 && (
+                      <DropdownMenuItem onClick={() => setMoveOpen(true)} data-testid="move-person-button">
+                        {t(isContact ? 'contacts.moveInAction' : 'contacts.moveOutAction')}
                       </DropdownMenuItem>
                     )}
                     {isLinked ? (
@@ -178,9 +208,11 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
                   {t('person.editAction')}
                 </Button>
               )}
-              <Button type="button" variant="outline" className="h-10 min-w-0 flex-1" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: shownName })}>
-                {t('person.addRelationAction')}
-              </Button>
+              {!isContact && (
+                <Button type="button" variant="outline" className="h-10 min-w-0 flex-1" onClick={() => setRelOpen(true)} data-testid="add-relationship-button" aria-label={t('relationship.manageAria', { name: shownName })}>
+                  {t('person.addRelationAction')}
+                </Button>
+              )}
             </div>
           )}
         </header>
@@ -253,7 +285,7 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
           </Section>
         )}
 
-        {(periods.length > 0 || !readOnly) && (
+        {(periods.length > 0 || !sample) && (
           <Section title={t('person.sectionKnown')}>
             <ul>
               {periods.map((p) => (
@@ -265,11 +297,11 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
                 </li>
               ))}
             </ul>
-            {!readOnly && (
+            {/* The timeline is the user's own, so a viewer of the Family can add to it too. */}
+            {!sample && (
               <AddPeriodDialog
                 open={periodOpen}
                 onOpenChange={setPeriodOpen}
-                persons={allPersons}
                 person={person}
                 trigger={
                   <button type="button" className="flex min-h-10 items-center gap-2 rounded-md text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50" data-testid="add-known-button">
@@ -326,11 +358,13 @@ export function PersonCard({ person, onSelect, readOnly = false }: PersonCardPro
         </DialogContent>
       </Dialog>
 
+      {moveOpen && <MovePersonDialog person={person} to={isContact ? 'family' : 'contacts'} onClose={() => setMoveOpen(false)} />}
+
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title={t('person.deleteConfirm', { name: person.name })}
-        description={t('person.deleteWarning')}
+        description={t(isContact ? 'contacts.deleteWarning' : 'person.deleteWarning')}
         confirmLabel={t('person.deleteButton')}
         cancelLabel={t('person.cancel')}
         onConfirm={handleDelete}

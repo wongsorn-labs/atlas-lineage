@@ -47,21 +47,25 @@ export async function getTestTreeId(request: APIRequestContext): Promise<number>
   return (await created.json()).id;
 }
 
-/** Empties the test tree (people, relationships, groups) and returns its id. */
+export async function getContactsTreeId(request: APIRequestContext): Promise<number> {
+  return ((await (await request.get(`${API_URL}/auth/me`)).json()) as { contactsTreeId: number }).contactsTreeId;
+}
+
+/** Empties the test user's trees, contacts and timeline, and returns the id of the tree they work in. */
 export async function clearDatabase(request: APIRequestContext): Promise<number> {
   const treeId = await getTestTreeId(request);
-  const rels = await (await request.get(`${API_URL}/relationships?treeId=${treeId}`)).json();
-  for (const r of rels) {
-    await request.delete(`${API_URL}/relationships/${r.id}?treeId=${treeId}`);
-  }
-  const persons = await (await request.get(`${API_URL}/persons?treeId=${treeId}`)).json();
-  for (const p of persons) {
-    await request.delete(`${API_URL}/persons/${p.id}?treeId=${treeId}`);
+  const trees = (await (await request.get(`${API_URL}/trees`)).json()) as { id: number }[];
+  for (const id of [...trees.map((tree) => tree.id), await getContactsTreeId(request)]) {
+    // Relationships and periods go with their people.
+    const persons = await (await request.get(`${API_URL}/persons?treeId=${id}`)).json();
+    for (const p of persons) {
+      await request.delete(`${API_URL}/persons/${p.id}?treeId=${id}`);
+    }
   }
   // Groups outlive their people but can only be deleted once empty, which they are now.
-  const groups = await (await request.get(`${API_URL}/groups?treeId=${treeId}`)).json();
+  const groups = await (await request.get(`${API_URL}/groups`)).json();
   for (const g of groups) {
-    await request.delete(`${API_URL}/groups/${g.id}?treeId=${treeId}`);
+    await request.delete(`${API_URL}/groups/${g.id}`);
   }
   return treeId;
 }
@@ -85,18 +89,17 @@ export async function selectPerson(page: Page, nickname: string) {
 
 export async function createPeriod(
   request: APIRequestContext,
-  treeId: number,
   personId: number,
   groupName: string,
   fromYear: number,
   toYear: number | null = null,
 ) {
-  const res = await request.post(`${API_URL}/periods`, { data: { treeId, personId, groupName, fromYear, toYear } });
+  const res = await request.post(`${API_URL}/periods`, { data: { personId, groupName, fromYear, toYear } });
   expect(res.ok()).toBe(true);
 }
 
-export async function getGroupNames(request: APIRequestContext, treeId: number): Promise<string[]> {
-  const groups = (await (await request.get(`${API_URL}/groups?treeId=${treeId}`)).json()) as { name: string }[];
+export async function getGroupNames(request: APIRequestContext): Promise<string[]> {
+  const groups = (await (await request.get(`${API_URL}/groups`)).json()) as { name: string }[];
   return groups.map((g) => g.name);
 }
 

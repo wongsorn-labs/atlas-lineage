@@ -5,8 +5,8 @@ import { PeopleView } from './PeopleView';
 
 const state = vi.hoisted(() => {
   const groups = [
-    { id: 10, treeId: 1, name: 'University friends', sortOrder: 0 },
-    { id: 11, treeId: 1, name: 'First job', sortOrder: 1 },
+    { id: 10, name: 'University friends', sortOrder: 0 },
+    { id: 11, name: 'First job', sortOrder: 1 },
   ];
   return {
     treeId: 1,
@@ -117,17 +117,18 @@ describe('PeopleView', () => {
     expect(listed()).toEqual(['Nok']);
   });
 
-  it('drops a group filter when the tree changes', async () => {
-    const { rerender } = render(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
-    await pickGroup('First job');
-    expect(listed()).toEqual(['Nok']);
-
-    state.treeId = 2;
-    rerender(<PeopleView persons={people} selectedPerson={null} onSelectPerson={vi.fn()} />);
+  it('switches between the open family, contacts and both, marking contacts', async () => {
+    const contacts = [person(9, 'Win', { treeId: 70 })];
+    render(<PeopleView persons={people} contacts={contacts} selectedPerson={null} onSelectPerson={vi.fn()} />);
     expect(listed()).toEqual(['Beam', 'Nok', 'Ploy']);
-    expect(screen.getByTestId('people-count')).toHaveTextContent('3 people');
-    expect(screen.getByTestId('people-count')).not.toHaveTextContent('of');
-    expect(screen.getByTestId('people-group-filter')).toHaveTextContent('All groups');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Contacts' }));
+    expect(listed()).toEqual(['Win']);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Everyone' }));
+    expect(listed()).toEqual(['Beam', 'Nok', 'Ploy', 'Win']);
+    expect(screen.getByRole('button', { name: 'Win' })).toHaveAccessibleDescription(/Contact/);
+    expect(screen.getByRole('button', { name: 'Nok' })).not.toHaveAccessibleDescription(/Contact/);
   });
 
   it('drops a group filter when that group is merged away or deleted', async () => {

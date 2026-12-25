@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { TreesService } from './trees.service';
 import { InvitationMailerService } from './invitation-mailer.service';
 
@@ -28,6 +28,7 @@ jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   rejectPersonLink: jest.fn(),
   unlinkPersonTree: jest.fn(),
   findPendingLinkRequestsForOriginOwner: jest.fn(() => []),
+  findTreeKind: jest.fn(() => 'family'),
   findTreeMembers: jest.fn(() => []),
   findTreeMember: jest.fn(),
   findTreeInvitations: jest.fn(() => []),
@@ -60,6 +61,22 @@ describe('TreesService', () => {
 
   it('updateTree throws NotFoundException when not found', async () => {
     await expect(service.updateTree(99, { name: 'X' })).rejects.toThrow(NotFoundException);
+  });
+
+  it('refuses Family actions on a contacts space, changing nothing', async () => {
+    db.findTreeKind.mockResolvedValue('contacts');
+    const attempts = [
+      service.updateTree(1, { name: 'X' }),
+      service.deleteTree(1, 'user-1'),
+      service.addMember(1, { userId: 'user-2', role: 'viewer' }),
+      service.inviteMember(1, { email: 'a@b.co', role: 'viewer' }, 'user-1'),
+      service.requestPersonLink(1, { personId: 5, treeId: 1 }, 'user-1'),
+    ];
+    for (const attempt of attempts) await expect(attempt).rejects.toThrow(BadRequestException);
+    for (const write of ['updateTree', 'softDeleteTree', 'addTreeMember', 'upsertTreeInvitation', 'requestPersonLink']) {
+      expect(db[write]).not.toHaveBeenCalled();
+    }
+    db.findTreeKind.mockResolvedValue('family');
   });
 
   describe('deleteTree / restoreTree / purgeTree', () => {

@@ -59,6 +59,29 @@ export class PersonsController {
     return this.personsService.update(id, treeId, dto);
   }
 
+  @Post(':id/move-to-contacts')
+  @HttpCode(HttpStatus.OK)
+  @RequireRoles('editor')
+  moveToContacts(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('treeId', ParseIntPipe) treeId: number,
+    @Req() req: Request & { user: { id: string } },
+  ) {
+    return this.personsService.moveToContacts(id, treeId, req.user.id);
+  }
+
+  @Post(':id/move-to-family')
+  @HttpCode(HttpStatus.OK)
+  @RequireRoles('editor')
+  moveToFamily(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('treeId', ParseIntPipe) treeId: number,
+    @Body() body: unknown,
+    @Req() req: Request & { user: { id: string } },
+  ) {
+    return this.personsService.moveToFamily(id, treeId, body, req.user.id);
+  }
+
   @Delete(':id')
   @RequireRoles('editor')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { RelationshipsService } from './relationships.service';
 
 const mockRel = { id: 1, treeId: 1, personId: 1, relatedPersonId: 2, type: 'spouse', createdAt: '2024-01-01' };
@@ -13,6 +13,7 @@ const mockPersons: Record<number, unknown> = {
 jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   findAllRelationships: jest.fn(() => [mockRel]),
   findRelationshipsByPerson: jest.fn((id: number) => (id === 1 ? [mockRel] : [])),
+  findTreeKind: jest.fn((id: number) => (id === 50 ? 'contacts' : 'family')),
   findPersonById: jest.fn((id: number) => mockPersons[id] ?? null),
   createRelationship: jest.fn((dto: unknown) => ({ ...mockRel, ...(dto as object), id: 2 })),
   deleteRelationship: jest.fn((id: number) => id === 1),
@@ -35,6 +36,11 @@ describe('RelationshipsService', () => {
   it('findByPerson returns filtered array', () => {
     expect(service.findByPerson(1, 1)).toEqual([mockRel]);
     expect(service.findByPerson(99, 1)).toEqual([]);
+  });
+
+  it('create refuses a contacts space', async () => {
+    const dto = { treeId: 50, personId: 1, relatedPersonId: 2, type: 'sibling' };
+    await expect(service.create(dto as never)).rejects.toThrow(BadRequestException);
   });
 
   it('create returns new relationship when both persons exist in the tree', async () => {

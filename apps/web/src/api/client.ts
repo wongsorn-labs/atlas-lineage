@@ -20,6 +20,8 @@ import type {
   FieldDefinition,
   HierarchyNode,
   KnowledgePeriod,
+  MoveToFamilyInput,
+  TimelinePerson,
   CreatePeriodInput,
   KnowledgeGroup,
 } from '@wongsorn-labs/atlas-lineage-shared';
@@ -88,6 +90,8 @@ export interface AuthUser {
   email: string;
   defaultCountry: string | null;
   primaryTreeId: number | null;
+  /** The user's private space for people who belong to no Family. */
+  contactsTreeId: number | null;
 }
 
 export const api = {
@@ -163,6 +167,10 @@ export const api = {
         body: JSON.stringify(data),
       }),
     delete: (id: number, treeId: number) => request<void>(`/persons/${id}?treeId=${treeId}`, { method: 'DELETE' }),
+    moveToContacts: (id: number, treeId: number) =>
+      request<Person>(`/persons/${id}/move-to-contacts?treeId=${treeId}`, { method: 'POST' }),
+    moveToFamily: (id: number, treeId: number, to: MoveToFamilyInput) =>
+      request<Person>(`/persons/${id}/move-to-family?treeId=${treeId}`, { method: 'POST', body: JSON.stringify(to) }),
   },
   relationships: {
     list: (treeId: number) => request<Relationship[]>(`/relationships?treeId=${treeId}`),
@@ -178,26 +186,29 @@ export const api = {
       request<HierarchyEntry[]>(`/relationships/hierarchy?treeId=${treeId}&rootId=${rootId}`),
   },
   groups: {
-    list: (treeId: number) => request<KnowledgeGroup[]>(`/groups?treeId=${treeId}`),
-    update: (id: number, treeId: number, data: { name?: string; sortOrder?: number }) =>
-      request<{ merged: boolean; group: KnowledgeGroup }>(`/groups/${id}?treeId=${treeId}`, {
+    list: () => request<KnowledgeGroup[]>('/groups'),
+    update: (id: number, data: { name?: string; sortOrder?: number }) =>
+      request<{ merged: boolean; group: KnowledgeGroup }>(`/groups/${id}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
-    reorder: (treeId: number, groupIds: number[]) =>
-      request<KnowledgeGroup[]>(`/groups/order?treeId=${treeId}`, {
+    reorder: (groupIds: number[]) =>
+      request<KnowledgeGroup[]>('/groups/order', {
         method: 'PATCH',
         body: JSON.stringify({ groupIds }),
       }),
-    delete: (id: number, treeId: number) =>
-      request<void>(`/groups/${id}?treeId=${treeId}`, { method: 'DELETE' }),
+    delete: (id: number) =>
+      request<void>(`/groups/${id}`, { method: 'DELETE' }),
+  },
+  timeline: {
+    people: () => request<TimelinePerson[]>('/timeline/people'),
   },
   periods: {
-    list: (treeId: number) => request<KnowledgePeriod[]>(`/periods?treeId=${treeId}`),
+    list: () => request<KnowledgePeriod[]>('/periods'),
     create: (data: CreatePeriodInput) =>
       request<{ id: number }>('/periods', { method: 'POST', body: JSON.stringify(data) }),
-    delete: (id: number, treeId: number) =>
-      request<void>(`/periods/${id}?treeId=${treeId}`, { method: 'DELETE' }),
+    delete: (id: number) =>
+      request<void>(`/periods/${id}`, { method: 'DELETE' }),
   },
   fieldDefinitions: {
     list: (treeId: number) => request<FieldDefinition[]>(`/field-definitions?treeId=${treeId}`),

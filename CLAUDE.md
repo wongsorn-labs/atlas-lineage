@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in five views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, a timeline of the groups you knew people through, and a filterable list of everyone. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
+Atlas Lineage is a genealogy app for remembering the people you know. A person has a nickname (the only required field), an optional photo and group-defined custom fields, and is shown in five views: a hierarchy list, a family chart, a Leaflet map by birth coordinates, a timeline of the groups you knew people through (one private timeline per user, across every Family), and a filterable list of everyone. The stack is a pnpm monorepo with a NestJS REST API backed by **PostgreSQL** via Drizzle ORM, and a React + Vite frontend.
 
 ## Workspace Layout
 
@@ -94,7 +94,7 @@ packages/shared  ──►  packages/db  ──►  apps/api  ──►  apps/we
 
 - **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`), the kinship and hierarchy logic (`family.ts`, used by the API and the web app), group-name normalisation, and shared limits (`PHOTO_MAX_CHARS`, `PHOTO_DATA_URL_PATTERN`, period year range). It holds only the Zod schemas that more than one place needs: tree forms (web) and period/group requests (API). Person and relationship request bodies are validated by `class-validator` DTOs in `apps/api`, and the person form defines its own Zod schema; keep the two in step by hand.
 - **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (see Database schema below). Migrations live in `drizzle/`; never edit one that has been applied, add a new one (`0012` exists because `0001` left the tree id counter behind its seeded row).
-- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
+- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`, `TimelineModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
 - **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. `App.tsx` calls `usePersons` and `useRelationships` for the map and chart; the hierarchy, timeline, person card and top bar load the rest through their own hooks (`useHierarchy`, `usePeriods`, `useGroups`, `useFieldDefinitions`).
 
 ### Database schema
@@ -104,7 +104,8 @@ Managed by Drizzle ORM against PostgreSQL (`drizzle-orm/node-postgres`).
 ```
 profiles          – id (Supabase user id, PK), email, display_name, avatar_url,
                     default_country (ISO 3166-1 alpha-3, nullable), primary_tree_id, created_at
-family_trees      – id (serial PK), name, description, owner_id (FK→profiles), deleted_at (soft delete),
+family_trees      – id (serial PK), name, description, owner_id (FK→profiles), kind (family|contacts),
+                    deleted_at (soft delete),
                     created_at, updated_at
 tree_members      – id (serial PK), tree_id (FK→family_trees cascade), user_id (FK→profiles cascade),
                     role (owner|editor|viewer), created_at
@@ -121,11 +122,13 @@ relationships     – id (serial PK), tree_id, person_id (FK→persons cascade),
 person_trees      – cross-tree share requests: person_id, tree_id, status (pending|approved), requested_by
 field_definitions – per-tree custom fields: tree_id, key (unique per tree), label, category,
                     value_type (text|number|date|longtext), visibility (members|restricted), created_by
-knowledge_groups  – per-tree timeline groups: tree_id, name, key (lower-cased, whitespace-collapsed;
-                    unique per tree), sort_order
-knowledge_periods – "known this person in this group": tree_id, person_id, group_id (FK cascade),
-                    from_year, to_year (null = ongoing)
+knowledge_groups  – a user's timeline groups: owner_id (FK→profiles cascade), name, key (lower-cased,
+                    whitespace-collapsed; unique per owner), sort_order, tree_id (old scope, nullable)
+knowledge_periods – "this user knew this person in this group": owner_id, person_id, group_id (FK
+                    cascade), from_year, to_year (null = ongoing), tree_id (old scope, nullable)
 ```
+
+**Families and contacts.** A Family (`family_trees.kind = 'family'`) holds one lineage only. Someone who belongs to none, such as a coworker, goes in the user's contacts space: one private tree per user with `kind = 'contacts'` (`ensureContactsSpace`; its id is `contactsTreeId` on `/api/auth/me`). It reuses the person queries and encryption, but it never appears in `GET /api/trees` and refuses members, invitations, links, relationships, deletion and being the primary tree. Every query that lists Families must filter on `kind`. `movePerson` moves someone between a Family and contacts with their details, custom fields and periods; it refuses anyone with relationships or links.
 
 `profiles.default_country` drives `MapView`'s initial center/zoom (`apps/web/src/lib/countries.ts` maps the code to `{ center, zoom }`, falling back to a world view; when unset, the map frames everyone who has a pin instead) — set via the Settings dialog (user menu → Settings), which calls `PATCH /api/auth/profile`.
 
@@ -138,26 +141,29 @@ knowledge_periods – "known this person in this group": tree_id, person_id, gro
 | Method | Path                                  | Description                                  |
 | ------ | ------------------------------------- | -------------------------------------------- |
 | GET    | `/api/health`                         | Health check → `{ status: 'ok', timestamp, version, commit }` |
-| GET    | `/api/auth/me`                        | Current session → `{ id, email, defaultCountry }` |
+| GET    | `/api/auth/me`                        | Current session → `{ id, email, defaultCountry, contactsTreeId, … }` |
 | PATCH  | `/api/auth/profile`                   | Update `defaultCountry` (ISO 3166-1 alpha-3 or `null`) |
 | GET    | `/api/persons`                        | List the tree's persons (restricted custom fields hidden from viewers) |
 | GET    | `/api/persons/:id`                    | Get person by id                             |
 | POST   | `/api/persons`                        | Create person (`nickname` required, ≤60 chars) |
 | PATCH  | `/api/persons/:id`                    | Update person                                |
 | DELETE | `/api/persons/:id`                    | Delete person                                |
+| POST   | `/api/persons/:id/move-to-contacts`   | Move a Family's person to the caller's contacts (409 with relationships or links) |
+| POST   | `/api/persons/:id/move-to-family`     | Move a contact to a Family: `{ familyId }` or `{ newFamilyName }` |
 | GET    | `/api/relationships`                  | List the tree's relationships                |
 | GET    | `/api/relationships/person/:personId` | Relationships for a person                   |
 | POST   | `/api/relationships`                  | Create relationship                          |
 | DELETE | `/api/relationships/:id`              | Delete relationship                          |
 | GET    | `/api/relationships/hierarchy`        | Kinship list around `rootId` with Thai kinship labels (up to three hops) |
 | GET    | `/api/field-definitions`              | List the tree's custom fields (owner-only writes: POST, PATCH `/:id`, DELETE `/:id`) |
-| GET    | `/api/periods`                        | List "known through" periods (editors: POST, DELETE `/:id`) |
-| GET    | `/api/groups`                         | List timeline groups |
+| GET    | `/api/timeline/people`                | Everyone the user may put on their timeline: all their Families and contacts |
+| GET    | `/api/periods`                        | List the user's own "known through" periods (also POST, DELETE `/:id`) |
+| GET    | `/api/groups`                         | List the user's own timeline groups |
 | PATCH  | `/api/groups/order`                   | Save the whole group order (`{ groupIds }`, every group exactly once) |
 | PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups) or set `sortOrder` |
 | DELETE | `/api/groups/:id`                     | Delete an empty group (409 while it still has periods) |
 
-Every route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. Members: `GET /api/trees/:treeId/members` (any member; pending invitations only for owners), and owner-only `POST /api/trees/:treeId/invitations` (`{ email, role }`: adds an existing account at once, otherwise stores an invitation and sends a Supabase invite email, best-effort), `DELETE /api/trees/:treeId/invitations/:id`, `PATCH`/`DELETE /api/trees/:treeId/members/:userId`. The tree's creator (`family_trees.owner_id`) and the caller's own membership cannot be changed or removed. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
+`/api/timeline`, `/api/periods` and `/api/groups` belong to the signed-in user and take no `treeId`; a period whose person the user can no longer see is hidden, not deleted. Every other route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. Members: `GET /api/trees/:treeId/members` (any member; pending invitations only for owners), and owner-only `POST /api/trees/:treeId/invitations` (`{ email, role }`: adds an existing account at once, otherwise stores an invitation and sends a Supabase invite email, best-effort), `DELETE /api/trees/:treeId/invitations/:id`, `PATCH`/`DELETE /api/trees/:treeId/members/:userId`. The tree's creator (`family_trees.owner_id`) and the caller's own membership cannot be changed or removed. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
 
 ### Map rendering
 
@@ -193,7 +199,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 

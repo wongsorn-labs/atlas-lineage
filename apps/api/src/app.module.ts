@@ -7,9 +7,10 @@ import { TreesModule } from './trees/trees.module';
 import { FieldDefinitionsModule } from './field-definitions/field-definitions.module';
 import { PeriodsModule } from './periods/periods.module';
 import { GroupsModule } from './groups/groups.module';
+import { TimelineModule } from './timeline/timeline.module';
 
 @Module({
-  imports: [AuthModule, TreesModule, PersonsModule, RelationshipsModule, FieldDefinitionsModule, PeriodsModule, GroupsModule],
+  imports: [AuthModule, TreesModule, PersonsModule, RelationshipsModule, FieldDefinitionsModule, PeriodsModule, GroupsModule, TimelineModule],
   controllers: [HealthController],
 })
 export class AppModule {}

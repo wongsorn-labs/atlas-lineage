@@ -8,4 +8,6 @@ export * from './queries/person-links';
 export * from './queries/field-definitions';
 export * from './queries/periods';
 export * from './queries/groups';
+export * from './queries/contacts';
+export * from './queries/timeline-people';
 export { runMigrations } from './migrate';

@@ -14,6 +14,7 @@ const mockPerson = { id: 1, treeId: 1, name: 'Ada' };
 jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   findAllRelationships: jest.fn(() => [mockRel]),
   findRelationshipsByPerson: jest.fn((id: number) => (id === 1 ? [mockRel] : [])),
+  findTreeKind: jest.fn(() => 'family'),
   findPersonById: jest.fn((id: number) => ([1, 2].includes(id) ? { id, treeId: 1, name: 'Person' } : null)),
   createRelationship: jest.fn((dto: unknown) => ({ ...mockRel, ...(dto as object), id: 2 })),
   deleteRelationship: jest.fn((id: number) => id === 1),

@@ -245,7 +245,7 @@
     "from": "From year",
     "group": "Group",
     "groupPlaceholder": "e.g. Primary school friends",
-    "hint": "Each row is a group; each card is the years you knew someone",
+    "hint": "Each row is a group and each card the years you knew someone. It covers all your family trees, and only you see it.",
     "merged": "Groups merged. All periods moved to the group with this name",
     "noPeriods": "No periods in this group yet",
     "person": "Person",
@@ -258,7 +258,10 @@
     "title": "Timeline of who you know",
     "to": "To year",
     "addTitleFor": "How do you know {{name}}?",
-    "requiredFor": "Enter a group name and a start year"
+    "requiredFor": "Enter a group name and a start year",
+    "searchPerson": "Search, or type a new name",
+    "changePerson": "Change",
+    "typeToNarrow": "Type a name to find more people"
   },
   "fields": {
     "add": "Add field",
@@ -313,7 +316,13 @@
     "matchBirthPlace": "Born in {{place}}",
     "matchGroup": "Known through {{group}}",
     "groupsLoading": "Loading groups…",
-    "groupsError": "Couldn't load groups, so group filtering and group search are off for now."
+    "groupsError": "Couldn't load groups, so group filtering and group search are off for now.",
+    "scopeAria": "Whom to list",
+    "scope": {
+      "family": "This tree",
+      "contacts": "Contacts",
+      "both": "Everyone"
+    }
   },
   "members": {
     "title": "Members",
@@ -435,5 +444,31 @@
       "pause": "Pause",
       "play": "Play again"
     }
+  },
+  "contacts": {
+    "label": "Contact",
+    "newContact": "New contact",
+    "addNew": "Add “{{name}}” as a contact",
+    "empty": "No contacts outside a family yet. Add one with the + button or from the timeline.",
+    "addToAria": "Add to",
+    "addToFamilyHint": "Part of this family",
+    "addToContactsHint": "A coworker, say: in no family",
+    "viewerAddsContact": "You can only view this family tree, so the person goes to your own contacts.",
+    "openFamily": "Open this tree",
+    "moveOutAction": "Move to contacts",
+    "moveInAction": "Move to a family tree",
+    "moveOutTitle": "Move {{name}} to your contacts",
+    "moveInTitle": "Move {{name}} to a family tree",
+    "moveOutBody": "{{name}} leaves this family tree for all of its members, and only you see them, in your contacts. Their details, photo and your timeline are kept.",
+    "moveInBody": "Their details, photo and your timeline are kept. Members of the tree you choose will see {{name}}'s details, but not your timeline.",
+    "targetLabel": "Move to",
+    "newFamily": "A new family tree",
+    "familyName": "Name of the family tree",
+    "familyNamePlaceholder": "e.g. Jaidee family",
+    "familyOf": "{{surname}} family",
+    "familyNameRequired": "Enter a name for the family tree",
+    "moveButton": "Move",
+    "partOfLineage": "Can't move this person: they still have relationships, or are linked to another family tree.",
+    "deleteWarning": "This removes the person from your contacts, with their periods on your timeline. This cannot be undone."
   }
 }

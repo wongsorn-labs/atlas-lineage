@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { FamilyChart } from './components/FamilyChart';
@@ -9,34 +9,48 @@ import { TimelineView } from './components/TimelineView';
 import { PeopleView } from './components/PeopleView';
 import { ViewSwitcher, type ViewMode } from './components/ViewSwitcher';
 import { PersonPanel } from './components/PersonPanel';
-import { usePersons } from './hooks/usePersons';
+import { usePersons, useTimelinePeople } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import { useAuth } from './contexts/AuthContext';
 import { useTree } from './contexts/TreeContext';
 import { hadSession, rememberSession } from './lib/sessionHint';
 import { LandingPage } from './pages/LandingPage';
 import { AuthCallbackPage } from './pages/AuthCallbackPage';
-import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
+import type { Person, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
+
+const NO_PERSONS: Person[] = [];
+const NO_PEOPLE: TimelinePerson[] = [];
 
 export default function App() {
   const { user, isLoading: authLoading } = useAuth();
   const { currentTreeId, isLoading: treesLoading } = useTree();
   const personsQuery = usePersons(currentTreeId);
   const relationshipsQuery = useRelationships(currentTreeId);
-  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
+  const { data: timelinePeople = NO_PEOPLE } = useTimelinePeople(user != null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('hierarchy');
   const { t } = useTranslation();
 
-  const persons = personsQuery.data ?? [];
+  const persons = personsQuery.data ?? NO_PERSONS;
   const relationships = relationshipsQuery.data ?? [];
   const isLoading = personsQuery.isLoading || relationshipsQuery.isLoading;
   const hasError = personsQuery.isError || relationshipsQuery.isError;
 
+  const contacts = useMemo(() => timelinePeople.filter((person) => person.isContact), [timelinePeople]);
+  // Kept by id: someone picked on the timeline or found by search may not be in the open Family.
+  const selectedPerson = useMemo(
+    () => [...persons, ...timelinePeople].find((person) => person.id === selectedId) ?? null,
+    [persons, timelinePeople, selectedId],
+  );
+  const setSelectedPerson = (person: Person | null) => setSelectedId(person?.id ?? null);
+
+  // Switching Family closes the card, unless it is of someone from the Family being opened.
+  const shownTreeId = useRef(currentTreeId);
   useEffect(() => {
-    if (!selectedPerson) return;
-    const nextSelected = persons.find((person) => person.id === selectedPerson.id) ?? null;
-    if (nextSelected !== selectedPerson) setSelectedPerson(nextSelected);
-  }, [persons, selectedPerson]);
+    if (shownTreeId.current === currentTreeId) return;
+    shownTreeId.current = currentTreeId;
+    if (selectedPerson?.treeId !== currentTreeId) setSelectedId(null);
+  }, [currentTreeId, selectedPerson]);
 
   useEffect(() => {
     if (!authLoading) rememberSession(user != null);
@@ -121,16 +135,16 @@ export default function App() {
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-(--bg-base)">
-      <TopBar persons={persons} onSelectPerson={setSelectedPerson} />
+      <TopBar persons={persons} contacts={contacts} onSelectPerson={setSelectedPerson} />
       {/* Views fill everything below the top bar; nothing else takes screen width. */}
       <main className="absolute inset-x-0 bottom-0 top-14">
         <ViewSwitcher value={viewMode} onChange={setViewMode} />
         {/* The tabs take the bottom 64px on phones; views and the person sheet sit above them. */}
         <div className="absolute inset-x-0 top-0 bottom-16 sm:bottom-0">
           {viewMode === 'people' ? (
-            <PeopleView persons={persons} selectedPerson={selectedPerson} onSelectPerson={setSelectedPerson} />
+            <PeopleView persons={persons} contacts={contacts} selectedPerson={selectedPerson} onSelectPerson={setSelectedPerson} />
           ) : viewMode === 'timeline' ? (
-            <TimelineView persons={persons} onSelectPerson={setSelectedPerson} />
+            <TimelineView onSelectPerson={setSelectedPerson} />
           ) : viewMode === 'hierarchy' ? (
             <HierarchyView treeId={currentTreeId} persons={persons} onSelectPerson={setSelectedPerson} />
           ) : viewMode === 'map' ? (

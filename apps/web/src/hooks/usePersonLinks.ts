@@ -29,6 +29,8 @@ function useInvalidateAfterLinkChange() {
     qc.invalidateQueries({ queryKey: ['personLinks'] });
     qc.invalidateQueries({ queryKey: ['persons'] });
     qc.invalidateQueries({ queryKey: ['relationships'] });
+    qc.invalidateQueries({ queryKey: ['timeline-people'] });
+    qc.invalidateQueries({ queryKey: ['periods'] });
   };
 }
 

@@ -1,9 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   findAllPersons,
   findAllRelationships,
   findRelationshipsByPerson,
   findPersonById,
+  findTreeKind,
   createRelationship,
   deleteRelationship,
 } from '@wongsorn-labs/atlas-lineage-db';
@@ -38,6 +39,9 @@ export class RelationshipsService {
   }
 
   async create(dto: CreateRelationshipDto) {
+    if ((await findTreeKind(dto.treeId)) === 'contacts') {
+      throw new BadRequestException('Contacts have no relationships. Move the person to a Family first');
+    }
     const [person, relatedPerson] = await Promise.all([
       findPersonById(dto.personId, dto.treeId),
       findPersonById(dto.relatedPersonId, dto.treeId),

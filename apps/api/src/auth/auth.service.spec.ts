@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
 const mockSignInWithPassword = jest.fn();
@@ -25,6 +25,8 @@ jest.mock('@wongsorn-labs/atlas-lineage-db', () => ({
   upsertProfile: jest.fn(),
   claimTreeInvitations: jest.fn(),
   createPersonalTreeIfNeeded: jest.fn(),
+  ensureContactsSpace: jest.fn(() => 70),
+  findTreeKind: jest.fn((id: number) => (id === 70 ? 'contacts' : 'family')),
   getProfile: jest.fn(() => mockProfile),
   setPrimaryTree: jest.fn(),
   updateProfileSettings: jest.fn(),
@@ -55,6 +57,18 @@ describe('AuthService', () => {
 
     expect(db.createPersonalTreeIfNeeded).toHaveBeenCalledWith('user-1');
     expect(result.user.primaryTreeId).toBe(7);
+  });
+
+  it('getUser returns the contacts space, making it for a session that predates it', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-1', email: 'a@example.com' } }, error: null });
+
+    await expect(service.getUser('at')).resolves.toMatchObject({ primaryTreeId: 7, contactsTreeId: 70 });
+    expect(db.ensureContactsSpace).toHaveBeenCalledWith('user-1');
+  });
+
+  it('refuses the contacts space as primary tree', async () => {
+    await expect(service.updateProfileSettings('user-1', { primaryTreeId: 70 })).rejects.toThrow(BadRequestException);
+    expect(db.setPrimaryTree).not.toHaveBeenCalled();
   });
 
   it('answers 401 when Supabase refuses the password or the refresh token', async () => {

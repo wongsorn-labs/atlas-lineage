@@ -19,8 +19,12 @@ import { describeMatch, displayName, searchPeople } from '@/lib/personSearch';
 
 interface TopBarProps {
   persons: Person[];
+  /** People the user knows who are in no Family. Searched too, and marked. */
+  contacts?: Person[];
   onSelectPerson: (person: Person | null) => void;
 }
+
+const NO_CONTACTS: Person[] = [];
 
 /**
  * Single top bar for every screen size: group name, person search, and a
@@ -28,27 +32,33 @@ interface TopBarProps {
  * views get the full screen. Adding a person is a floating button, or a
  * button in the bar on phones, where it would cover the list.
  */
-export function TopBar({ persons, onSelectPerson }: TopBarProps) {
+export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopBarProps) {
   const { t } = useTranslation();
   const { signOut, user } = useAuth();
-  const { trees, currentTreeId, setCurrentTreeId } = useTree();
+  const { trees, currentTree, currentTreeId, setCurrentTreeId } = useTree();
+  const contactsTreeId = user?.contactsTreeId ?? null;
   const [search, setSearch] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const { data: fieldDefinitions = [] } = useFieldDefinitions(currentTreeId);
-  const createPerson = useCreatePerson(currentTreeId);
-  const updatePerson = useUpdatePerson(currentTreeId);
-  const createPeriod = useCreatePeriod(currentTreeId);
-  const { data: groups = [] } = useGroups(currentTreeId);
+  // Someone who can only view the open Family adds people to their own contacts.
+  const viewOnly = currentTree?.role === 'viewer';
+  const [asContact, setAsContact] = useState(false);
+  const addToTreeId = contactsTreeId != null && (asContact || viewOnly) ? contactsTreeId : currentTreeId;
+  const { data: fieldDefinitions = [] } = useFieldDefinitions(addToTreeId);
+  const createPerson = useCreatePerson(addToTreeId);
+  const updatePerson = useUpdatePerson(addToTreeId);
+  const createPeriod = useCreatePeriod();
+  const { data: groups = [] } = useGroups();
   // Set once the person is saved but their group is not, so a retry does not add them twice.
   const savedPersonId = useRef<number | null>(null);
-  const searchContext = useSearchContext(currentTreeId);
+  const searchContext = useSearchContext(currentTreeId, contactsTreeId);
 
   const matches = useMemo(() => {
     if (!search.trim()) return [];
-    return searchPeople(persons, search, searchContext).slice(0, 8);
-  }, [persons, search, searchContext]);
+    return searchPeople([...persons, ...contacts], search, searchContext).slice(0, 8);
+  }, [persons, contacts, search, searchContext]);
+  const contactIds = useMemo(() => new Set(contacts.map((p) => p.id)), [contacts]);
 
   const pick = (person: Person) => {
     onSelectPerson(person);
@@ -58,6 +68,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
 
   const setAddDialog = (open: boolean) => {
     savedPersonId.current = null;
+    setAsContact(false);
     setAddOpen(open);
   };
 
@@ -87,7 +98,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
         >
           {matches.length === 0 && <li className="px-3 py-2 text-xs text-(--text-muted)">{t('sidebar.noResults')}</li>}
           {matches.map(({ person, reason }) => {
-            const why = describeMatch(reason, t);
+            const why = [contactIds.has(person.id) ? t('contacts.label') : null, describeMatch(reason, t)].filter(Boolean).join(' · ');
             return (
               <li key={person.id}>
                 {/* The nickname is the button's name and the match reason its description,
@@ -198,6 +209,28 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
           <DialogHeader>
             <DialogTitle>{t('person.addTitle')}</DialogTitle>
           </DialogHeader>
+          {contactsTreeId != null && !viewOnly && currentTree && (
+            <div role="radiogroup" aria-label={t('contacts.addToAria')} className="grid grid-cols-2 gap-2" data-testid="add-destination">
+              {[false, true].map((contact) => (
+                <button
+                  key={String(contact)}
+                  type="button"
+                  role="radio"
+                  aria-checked={asContact === contact}
+                  // Once saved, the person already is in one of the two.
+                  disabled={savedPersonId.current != null}
+                  onClick={() => setAsContact(contact)}
+                  className={`min-h-14 rounded-xl border px-3 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+                    asContact === contact ? 'border-primary bg-(--gold-muted)' : 'border-border hover:bg-muted'
+                  }`}
+                >
+                  <span className="block truncate text-sm font-semibold">{contact ? t('contacts.label') : currentTree.name}</span>
+                  <span className="block text-xs text-muted-foreground">{t(contact ? 'contacts.addToContactsHint' : 'contacts.addToFamilyHint')}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {viewOnly && contactsTreeId != null && <p className="text-sm text-muted-foreground">{t('contacts.viewerAddsContact')}</p>}
           <PersonForm
             fieldDefinitions={fieldDefinitions}
             groupNames={groups.map((g) => g.name)}
@@ -214,7 +247,7 @@ export function TopBar({ persons, onSelectPerson }: TopBarProps) {
             <DialogTitle>{t('sidebar.menu')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-5">
-            <TreeMenu />
+            <TreeMenu contactsTreeId={contactsTreeId} />
             <MenuSection title={user?.email ?? t('sidebar.accountSection')}>
               <SettingsDialog />
               <button

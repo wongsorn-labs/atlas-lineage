@@ -24,7 +24,13 @@ export async function requestPersonLink(
   treeId: number,
   requestedBy: string,
 ): Promise<RequestPersonLinkResult> {
-  const [person] = await db.select().from(persons).where(eq(persons.id, personId)).limit(1);
+  // Someone's contact is private: asking for one looks the same as asking for no one.
+  const [person] = await db
+    .select({ treeId: persons.treeId })
+    .from(persons)
+    .innerJoin(familyTrees, eq(persons.treeId, familyTrees.id))
+    .where(and(eq(persons.id, personId), eq(familyTrees.kind, 'family')))
+    .limit(1);
   if (!person) return { ok: false, reason: 'person_not_found' };
   if (person.treeId === treeId) return { ok: false, reason: 'already_own_person' };
 

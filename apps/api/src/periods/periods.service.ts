@@ -3,7 +3,7 @@ import {
   findPeriods,
   createPeriod,
   deletePeriod,
-  findPersonById,
+  isPersonVisibleToUser,
   findOrCreateGroup,
 } from '@wongsorn-labs/atlas-lineage-db';
 import { CreatePeriodSchema } from '@wongsorn-labs/atlas-lineage-shared';
@@ -18,17 +18,16 @@ export function parsePeriodInput(dto: CreatePeriodDto) {
 
 @Injectable()
 export class PeriodsService {
-  findAll(treeId: number) {
-    return findPeriods(treeId);
+  findAll(ownerId: string) {
+    return findPeriods(ownerId);
   }
 
-  async create(dto: CreatePeriodDto) {
+  async create(dto: CreatePeriodDto, ownerId: string) {
     const input = parsePeriodInput(dto);
-    const person = await findPersonById(input.personId, input.treeId);
-    if (!person) throw new NotFoundException(`Person #${input.personId} not found`);
-    const group = await findOrCreateGroup(input.treeId, input.groupName);
+    if (!(await isPersonVisibleToUser(input.personId, ownerId))) throw new NotFoundException(`Person #${input.personId} not found`);
+    const group = await findOrCreateGroup(ownerId, input.groupName);
     return createPeriod({
-      treeId: input.treeId,
+      ownerId,
       personId: input.personId,
       groupId: group.id,
       fromYear: input.fromYear,
@@ -36,8 +35,8 @@ export class PeriodsService {
     });
   }
 
-  async remove(id: number, treeId: number) {
-    const deleted = await deletePeriod(id, treeId);
+  async remove(id: number, ownerId: string) {
+    const deleted = await deletePeriod(id, ownerId);
     if (!deleted) throw new NotFoundException(`Period #${id} not found`);
     return { deleted: true };
   }

@@ -1,21 +1,28 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
-import { api } from '../api/client';
+import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
+import { api, ApiError } from '../api/client';
 import { PersonCard } from './PersonCard';
 
-vi.mock('../contexts/TreeContext', () => ({ useTree: () => ({ currentTreeId: 1 }) }));
+const state = vi.hoisted(() => ({
+  trees: [{ id: 1, name: 'Jaidee family', role: 'owner' }] as { id: number; name: string; role: string }[],
+  setCurrentTreeId: vi.fn(),
+}));
+vi.mock('../contexts/TreeContext', () => ({ useTree: () => ({ currentTreeId: 1, trees: state.trees, setCurrentTreeId: state.setCurrentTreeId }) }));
+vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: { contactsTreeId: 70 } }) }));
 
 const person = (id: number, nickname: string) => ({ id, nickname, name: nickname, treeId: 1, gender: null, photo: null, attributes: {} }) as unknown as Person;
 const ball = person(1, 'Ball');
 const nueng = person(2, 'Nueng');
 
-const setup = (props: { readOnly?: boolean } = {}) => {
+const NUENG_IS_PARENT: Relationship[] = [
+  { id: 7, treeId: 1, personId: 2, relatedPersonId: 1, type: 'parent', side: null, createdAt: '' },
+];
+
+const setup = ({ relationships = NUENG_IS_PARENT, ...props }: { readOnly?: boolean; relationships?: Relationship[] } = {}) => {
   vi.spyOn(api.persons, 'list').mockResolvedValue([ball, nueng]);
-  vi.spyOn(api.relationships, 'byPerson').mockResolvedValue([
-    { id: 7, treeId: 1, personId: 2, relatedPersonId: 1, type: 'parent', side: null, createdAt: '' },
-  ]);
+  vi.spyOn(api.relationships, 'byPerson').mockResolvedValue(relationships);
   const onSelect = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -67,8 +74,69 @@ describe('PersonCard', () => {
     await userEvent.type(screen.getByTestId('period-group'), 'Running club');
     await userEvent.type(screen.getByTestId('period-from'), '2018');
     await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ treeId: 1, personId: 1, groupName: 'Running club', fromYear: 2018, toYear: null }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ personId: 1, groupName: 'Running club', fromYear: 2018, toYear: null }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  describe('for someone who is not in the open family', () => {
+    const win = { ...person(9, 'Win'), name: 'Winai Srisuk', treeId: 70 };
+    const show = (extra: object) => {
+      vi.spyOn(api.persons, 'list').mockResolvedValue([ball]);
+      vi.spyOn(api.relationships, 'byPerson').mockResolvedValue([]);
+      vi.spyOn(api.timeline, 'people').mockResolvedValue([{ ...win, viaTreeId: 70, familyName: null, isContact: true, ...extra }]);
+      const onSelect = vi.fn();
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <PersonCard person={win} onSelect={onSelect} />
+        </QueryClientProvider>,
+      );
+    };
+
+    it('says a contact is one, offers no relationship, and moves them to a family of their surname', async () => {
+      const move = vi.spyOn(api.persons, 'moveToFamily').mockResolvedValue(win);
+      show({});
+      expect(await screen.findByTestId('person-origin')).toHaveTextContent('Contact');
+      expect(screen.queryByTestId('add-relationship-button')).not.toBeInTheDocument();
+      expect(screen.getByTestId('edit-person-button')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByTestId('person-more-button'));
+      await userEvent.click(await screen.findByTestId('move-person-button'));
+      expect(await screen.findByTestId('move-new-name')).toHaveValue('Srisuk family');
+      await userEvent.click(screen.getByTestId('move-submit'));
+      await waitFor(() => expect(move).toHaveBeenCalledWith(9, 70, { newFamilyName: 'Srisuk family' }));
+      await waitFor(() => expect(screen.queryByTestId('move-submit')).not.toBeInTheDocument());
+    });
+
+    it('names another family, opens it on request, and keeps a viewer from editing', async () => {
+      state.trees = [{ id: 1, name: 'Jaidee family', role: 'owner' }, { id: 70, name: 'Srisuk family', role: 'viewer' }];
+      show({ familyName: 'Srisuk family', isContact: false });
+      expect(await screen.findByTestId('person-origin')).toHaveTextContent('Srisuk family');
+      await waitFor(() => expect(screen.queryByTestId('edit-person-button')).not.toBeInTheDocument());
+      expect(screen.queryByTestId('person-more-button')).not.toBeInTheDocument();
+      // The timeline is the viewer's own.
+      expect(screen.getByTestId('add-known-button')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Open this tree' }));
+      expect(state.setCurrentTreeId).toHaveBeenCalledWith(70);
+      state.trees = [{ id: 1, name: 'Jaidee family', role: 'owner' }];
+    });
+  });
+
+  it('moves someone without relationships to contacts, and says why when it cannot', async () => {
+    setup({ relationships: [] });
+    const move = vi.spyOn(api.persons, 'moveToContacts').mockRejectedValue(new ApiError('linked', 409));
+    await userEvent.click(screen.getByTestId('person-more-button'));
+    await userEvent.click(await screen.findByTestId('move-person-button'));
+    await userEvent.click(await screen.findByTestId('move-submit'));
+    expect(move).toHaveBeenCalledWith(1, 1);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/still have relationships, or are linked/);
+  });
+
+  it('does not offer to move someone who has relationships', async () => {
+    setup();
+    await screen.findByTestId('relationship-badge');
+    await userEvent.click(screen.getByTestId('person-more-button'));
+    await screen.findByTestId('delete-person-button');
+    expect(screen.queryByTestId('move-person-button')).not.toBeInTheDocument();
   });
 
   it('shows no editing actions when read-only', async () => {

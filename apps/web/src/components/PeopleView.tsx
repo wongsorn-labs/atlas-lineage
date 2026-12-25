@@ -17,32 +17,37 @@ interface PeopleViewProps {
   persons: Person[];
   selectedPerson: Person | null;
   onSelectPerson: (person: Person | null) => void;
+  /** The user's contacts, who are in no Family. Leave out to hide the choice of whom to list. */
+  contacts?: Person[];
 }
 
+const SCOPES = ['family', 'contacts', 'both'] as const;
+type Scope = (typeof SCOPES)[number];
+
 /**
- * Everyone in the group, sorted by nickname, narrowed by a filter box (the same
+ * Everyone in the open Family, the user's contacts, or both, sorted by nickname, narrowed by a filter box (the same
  * matching as the top-bar search) and by the group they are known through.
  */
-export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleViewProps) {
+export function PeopleView({ persons: familyPersons, selectedPerson, onSelectPerson, contacts }: PeopleViewProps) {
   const { t } = useTranslation();
   const { currentTreeId } = useTree();
-  const searchContext = useSearchContext(currentTreeId);
-  const { data: groups = NO_GROUPS } = useGroups(currentTreeId);
+  const searchContext = useSearchContext(currentTreeId, contacts?.[0]?.treeId);
+  const { data: groups = NO_GROUPS } = useGroups();
+  const [scope, setScope] = useState<Scope>('family');
+  const persons = useMemo(() => {
+    if (!contacts || scope === 'family') return familyPersons;
+    return scope === 'contacts' ? contacts : [...familyPersons, ...contacts];
+  }, [familyPersons, contacts, scope]);
+  const contactIds = useMemo(() => new Set(contacts?.map((p) => p.id)), [contacts]);
   const [query, setQuery] = useState('');
-  // The picked group is remembered with the tree it belongs to, so switching tree
-  // (or the group being merged away or deleted) falls back to "All groups"
+  // A picked group that is merged away or deleted falls back to "All groups"
   // instead of a filter that matches nothing it can name.
-  const [picked, setPicked] = useState<{ treeId: number | null; value: string }>({ treeId: currentTreeId, value: ALL });
+  const [picked, setGroupFilter] = useState(ALL);
 
   const sortedGroups = useMemo(() => [...groups].sort((a, b) => a.sortOrder - b.sortOrder), [groups]);
   const groupsReady = searchContext.periodsStatus === 'success';
   const groupFilter =
-    !groupsReady || picked.treeId !== currentTreeId
-      ? ALL
-      : picked.value === NONE || sortedGroups.some((g) => String(g.id) === picked.value)
-        ? picked.value
-        : ALL;
-  const setGroupFilter = (value: string) => setPicked({ treeId: currentTreeId, value });
+    groupsReady && (picked === NONE || sortedGroups.some((g) => String(g.id) === picked)) ? picked : ALL;
   const groupLabel = (value: string | null) =>
     value === NONE
       ? t('people.noGroup')
@@ -65,6 +70,23 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
       <div className="mx-auto max-w-lg space-y-4">
         <header className="space-y-2">
           <h1 className="text-sm font-medium text-(--text-primary)">{t('people.title')}</h1>
+          {contacts && (
+            <div role="group" aria-label={t('people.scopeAria')} className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" data-testid="people-scope">
+              {SCOPES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={scope === option}
+                  onClick={() => setScope(option)}
+                  className={`min-h-10 truncate rounded-md px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8 ${
+                    scope === option ? 'bg-(--bg-card) font-semibold text-(--text-primary) ring-1 ring-(--border)' : 'text-(--text-muted) hover:text-(--text-primary)'
+                  }`}
+                >
+                  {t(`people.scope.${option}`)}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
               <Search
@@ -122,7 +144,7 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
         </header>
 
         {persons.length === 0 ? (
-          <p className="text-sm text-(--text-muted)">{t('people.empty')}</p>
+          <p className="text-sm text-(--text-muted)">{t(scope === 'contacts' ? 'contacts.empty' : 'people.empty')}</p>
         ) : rows.length === 0 ? (
           <p className="text-sm text-(--text-muted)">{t('people.noMatches')}</p>
         ) : (
@@ -154,6 +176,9 @@ export function PeopleView({ persons, selectedPerson, onSelectPerson }: PeopleVi
                       <span id={`people-detail-${person.id}`} className="block">
                         {person.nickname && person.name && reason.kind !== 'name' && (
                           <span className="block truncate text-xs text-(--text-muted)">{person.name}</span>
+                        )}
+                        {scope === 'both' && contactIds.has(person.id) && (
+                          <span className="block text-xs text-(--text-secondary)">{t('contacts.label')}</span>
                         )}
                         {why && <span className="block truncate text-xs text-(--text-secondary)">{why}</span>}
                         {groupNames.length > 0 && (

@@ -39,7 +39,6 @@ export const PERIOD_MAX_YEAR = 2600;
 
 export const CreatePeriodSchema = z
   .object({
-    treeId: z.number().int().positive(),
     personId: z.number().int().positive(),
     groupName: z.string().trim().min(1, 'Group name is required').max(60),
     fromYear: z.number().int().min(PERIOD_MIN_YEAR).max(PERIOD_MAX_YEAR),
@@ -63,3 +62,8 @@ export const UpdateGroupSchema = z
     sortOrder: z.number().int().min(-10000).max(10000).optional(),
   })
   .refine((d) => d.name !== undefined || d.sortOrder !== undefined, { message: 'Nothing to update' });
+
+export const MoveToFamilySchema = z.union([
+  z.object({ familyId: z.number().int().positive() }).strict(),
+  z.object({ newFamilyName: z.string().trim().min(1).max(100) }).strict(),
+]);

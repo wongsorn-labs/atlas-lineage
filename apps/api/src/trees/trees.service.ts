@@ -1,10 +1,10 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   findTreesByUser, findTreeById, createTree, updateTree, addTreeMember, findMemberRole,
   softDeleteTree, restoreTree, purgeTree, findTrashedTreesByOwner,
   requestPersonLink, findPersonTreeLinkById, getPersonOriginTreeId, findLinkByPersonAndTree,
   approvePersonLink, rejectPersonLink, unlinkPersonTree, findPendingLinkRequestsForOriginOwner,
-  findTreeMembers, findTreeMember, findTreeInvitations, findProfileByEmail, upsertTreeInvitation,
+  findTreeKind, findTreeMembers, findTreeMember, findTreeInvitations, findProfileByEmail, upsertTreeInvitation,
   deleteTreeInvitation, updateTreeMemberRole, removeTreeMember,
 } from '@wongsorn-labs/atlas-lineage-db';
 import { normalizeEmail } from '@wongsorn-labs/atlas-lineage-shared';
@@ -17,6 +17,13 @@ import { InvitationMailerService } from './invitation-mailer.service';
 @Injectable()
 export class TreesService {
   constructor(private readonly mailer: InvitationMailerService) {}
+
+  /** A contacts space is private to one user and is not a Family, so it has no members, links or lifecycle. */
+  private async assertFamily(treeId: number) {
+    if ((await findTreeKind(treeId)) === 'contacts') {
+      throw new BadRequestException('This is a private contacts space, not a Family');
+    }
+  }
 
   getTreesForUser(userId: string) {
     return findTreesByUser(userId);
@@ -31,12 +38,14 @@ export class TreesService {
   }
 
   async updateTree(treeId: number, input: UpdateTreeInput) {
+    await this.assertFamily(treeId);
     const tree = await updateTree(treeId, input);
     if (!tree) throw new NotFoundException(`Tree #${treeId} not found`);
     return tree;
   }
 
   async addMember(treeId: number, input: AddTreeMemberInput) {
+    await this.assertFamily(treeId);
     const existing = await findTreeMember(treeId, input.userId);
     if (existing?.isCreator) throw new ForbiddenException("The tree's creator cannot be changed or removed");
     return addTreeMember(treeId, input);
@@ -58,6 +67,7 @@ export class TreesService {
   async inviteMember(
     treeId: number, input: InviteTreeMemberInput, invitedBy: string, redirectTo?: string,
   ): Promise<InviteTreeMemberResult> {
+    await this.assertFamily(treeId);
     const email = normalizeEmail(input.email);
     const profile = await findProfileByEmail(email);
     if (profile) {
@@ -110,6 +120,7 @@ export class TreesService {
   }
 
   async deleteTree(treeId: number, callerId: string) {
+    await this.assertFamily(treeId);
     const tree = await softDeleteTree(treeId, callerId);
     if (!tree) throw new NotFoundException(`Tree #${treeId} not found`);
     return tree;
@@ -132,6 +143,7 @@ export class TreesService {
   }
 
   async requestPersonLink(destinationTreeId: number, input: RequestPersonLinkInput, requestedBy: string) {
+    await this.assertFamily(destinationTreeId);
     const result = await requestPersonLink(input.personId, destinationTreeId, requestedBy);
     if (!result.ok) {
       if (result.reason === 'person_not_found') throw new NotFoundException(`Person #${input.personId} not found`);
