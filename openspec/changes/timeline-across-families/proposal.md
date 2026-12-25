@@ -10,6 +10,7 @@ The user asked for the timeline to work across Families, and ruled out storing c
 - The timeline can name anyone the user can already see: people of every Family they are a member of, plus their own contacts. Naming someone does not add them to a Family, and needs no link request.
 - Each user gets a private contacts space ("คนรู้จัก" / "People I know") for people who belong to no Family in the app. It is not a Family: it has no chart, relationships or members, and is not in the Family switcher.
 - A person who was put in a Family only to be on the timeline can be moved to the contacts space, keeping their details and periods.
+- A contact can be moved into a Family: one the user can edit, or a new one named after the contact's surname.
 - The top-bar search and the people view can also find contacts, marked as such.
 - Existing groups and periods move to the owner of the Family they are in.
 
@@ -22,5 +23,5 @@ The user asked for the timeline to work across Families, and ruled out storing c
 ## Impact
 
 - `packages/db`: `family_trees.kind`, `knowledge_groups.owner_id`, `knowledge_periods.owner_id`, a hand-applied migration, queries.
-- `apps/api`: periods and groups endpoints stop taking `treeId`; new `GET /api/timeline/people` and `POST /api/persons/:id/move-to-contacts`; `/api/auth/me` returns `contactsTreeId`.
-- `apps/web`: timeline, person picker, person card, search, people view, landing-page sample data, both locale files.
+- `apps/api`: periods and groups endpoints stop taking `treeId`; new `GET /api/timeline/people` `POST /api/persons/:id/move-to-contacts` and `POST /api/persons/:id/move-to-family`; `/api/auth/me` returns `contactsTreeId`.
+- `apps/web`: timeline, person picker, person card, search, adding a person, people view, landing-page sample data, both locale files.

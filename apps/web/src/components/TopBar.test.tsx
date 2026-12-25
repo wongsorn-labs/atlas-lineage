@@ -5,7 +5,7 @@ import { TopBar } from './TopBar';
 import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: () => ({ signOut: vi.fn(), user: { email: 'test@test.com' } }),
+  useAuth: () => ({ signOut: vi.fn(), user: { email: 'test@test.com', contactsTreeId: 70 } }),
 }));
 vi.mock('../contexts/TreeContext', () => ({
   useTree: () => ({
@@ -67,6 +67,34 @@ describe('TopBar', () => {
     expect(screen.queryByRole('button', { name: 'Nok' })).not.toBeInTheDocument();
   });
 
+  it('finds contacts too, and says that they are contacts', async () => {
+    const onSelect = vi.fn();
+    const contact = { ...makePerson(9, 'Winai', 'Win'), treeId: 70 };
+    render(<TopBar persons={[makePerson(1, 'Winnie')]} contacts={[contact]} onSelectPerson={onSelect} />, { wrapper });
+    await userEvent.type(screen.getByTestId('person-search'), 'win');
+    expect(screen.getByRole('button', { name: 'Win' })).toHaveAccessibleDescription('Contact');
+    expect(screen.getByRole('button', { name: 'Winnie' })).not.toHaveAccessibleDescription();
+    await userEvent.click(screen.getByRole('button', { name: 'Win' }));
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }));
+  });
+
+  it('adds a person to the open family, or to contacts when chosen', async () => {
+    const { api } = await import('../api/client');
+    const create = vi.spyOn(api.persons, 'create').mockResolvedValue(makePerson(9, 'Win'));
+    render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
+    for (const [choice, treeId] of [['ครอบครัว', 1], ['Contact', 70]] as const) {
+      await userEvent.click(screen.getByTestId('add-person-button'));
+      const option = screen.getByRole('radio', { name: new RegExp(`^${choice}`) });
+      await userEvent.click(option);
+      expect(option).toBeChecked();
+      await userEvent.type(screen.getByTestId('nickname-input'), 'Win');
+      await userEvent.click(screen.getByRole('button', { name: /^add person$/i }));
+      await waitFor(() => expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ nickname: 'Win' }), treeId));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    }
+    vi.restoreAllMocks();
+  });
+
   it('opens the user menu with group, account and sign-out sections', async () => {
     render(<TopBar persons={[]} onSelectPerson={vi.fn()} />, { wrapper });
     await userEvent.click(screen.getByTestId('user-menu-button'));
@@ -74,7 +102,8 @@ describe('TopBar', () => {
     expect(screen.getByRole('heading', { name: 'ครอบครัว' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'test@test.com' })).toBeInTheDocument();
     // Every row says what it does instead of relying on its icon.
-    for (const name of [/what to write down/i, /link person/i, /create tree/i, /incoming link requests/i, /trash/i, /language, theme/i, /sign out/i]) {
+    expect(screen.getAllByRole('button', { name: /what to write down/i })).toHaveLength(2); // for the tree, and for contacts
+    for (const name of [/link person/i, /create tree/i, /incoming link requests/i, /trash/i, /language, theme/i, /sign out/i]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   });
@@ -109,7 +138,7 @@ describe('TopBar', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(create).toHaveBeenCalledTimes(1);
     expect(update).toHaveBeenCalledTimes(1);
-    expect(period).toHaveBeenLastCalledWith({ treeId: 1, personId: 9, groupName: 'Running club', fromYear: 2018, toYear: null });
+    expect(period).toHaveBeenLastCalledWith({ personId: 9, groupName: 'Running club', fromYear: 2018, toYear: null });
     vi.restoreAllMocks();
   });
 });

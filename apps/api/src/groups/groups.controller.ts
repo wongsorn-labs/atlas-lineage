@@ -1,42 +1,41 @@
 import {
-  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Patch, Query, UseGuards,
+  Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, ParseIntPipe, Patch, Req, UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { GroupsService } from './groups.service';
 import { SupabaseAuthGuard } from '../auth/supabase-auth.guard';
-import { TreeMemberGuard, RequireRoles } from '../trees/tree-member.guard';
 
+type AuthedRequest = Request & { user: { id: string } };
+
+/** The groups of the signed-in user's own timeline, whichever Family is open. */
 @Controller('groups')
-@UseGuards(SupabaseAuthGuard, TreeMemberGuard)
+@UseGuards(SupabaseAuthGuard)
 export class GroupsController {
   constructor(@Inject(GroupsService) private readonly service: GroupsService) {}
 
   @Get()
-  @RequireRoles('viewer')
-  findAll(@Query('treeId', ParseIntPipe) treeId: number) {
-    return this.service.findAll(treeId);
+  findAll(@Req() req: AuthedRequest) {
+    return this.service.findAll(req.user.id);
   }
 
   // Declared before ':id' so "order" is not read as a group id.
   @Patch('order')
-  @RequireRoles('editor')
-  reorder(@Query('treeId', ParseIntPipe) treeId: number, @Body() body: unknown) {
-    return this.service.reorder(treeId, body);
+  reorder(@Req() req: AuthedRequest, @Body() body: unknown) {
+    return this.service.reorder(req.user.id, body);
   }
 
   @Patch(':id')
-  @RequireRoles('editor')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Query('treeId', ParseIntPipe) treeId: number,
+    @Req() req: AuthedRequest,
     @Body() body: unknown,
   ) {
-    return this.service.update(id, treeId, body);
+    return this.service.update(id, req.user.id, body);
   }
 
   @Delete(':id')
-  @RequireRoles('editor')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('id', ParseIntPipe) id: number, @Query('treeId', ParseIntPipe) treeId: number) {
-    return this.service.remove(id, treeId);
+  remove(@Param('id', ParseIntPipe) id: number, @Req() req: AuthedRequest) {
+    return this.service.remove(id, req.user.id);
   }
 }

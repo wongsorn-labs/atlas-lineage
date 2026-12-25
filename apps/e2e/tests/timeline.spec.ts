@@ -13,31 +13,32 @@ test('add a period from the dialog — its group appears as a lane', async ({ pa
   await openTimeline(page);
 
   await page.getByRole('button', { name: 'Add period' }).click();
-  await page.getByTestId('period-person').selectOption({ label: 'Ada' });
+  await page.getByTestId('period-person').fill('Ada');
+  await page.getByTestId('period-person-results').getByRole('button', { name: /^Ada/ }).click();
   await page.getByTestId('period-group').fill('Primary school friends');
   await page.getByTestId('period-from').fill('2010');
   await page.getByRole('button', { name: 'Save period' }).click();
 
   await expect(page.locator('section[aria-label="Primary school friends"]')).toBeVisible();
-  expect(await getGroupNames(context.request, treeId)).toContain('Primary school friends');
+  expect(await getGroupNames(context.request)).toContain('Primary school friends');
 });
 
 test('spacing and case variants of a group name share one group', async ({ page, context }) => {
   const ada = await createPerson(context.request, treeId, 'Ada');
   const charles = await createPerson(context.request, treeId, 'Charles');
-  await createPeriod(context.request, treeId, ada.id, 'Club friends', 2012, 2015);
-  await createPeriod(context.request, treeId, charles.id, '  club   FRIENDS ', 2013, null);
+  await createPeriod(context.request, ada.id, 'Club friends', 2012, 2015);
+  await createPeriod(context.request, charles.id, '  club   FRIENDS ', 2013, null);
 
   await openTimeline(page);
   await expect(page.locator('section[aria-label="Club friends"]')).toHaveCount(1);
-  expect((await getGroupNames(context.request, treeId)).filter((n) => /club/i.test(n))).toHaveLength(1);
+  expect((await getGroupNames(context.request)).filter((n) => /club/i.test(n))).toHaveLength(1);
 });
 
 test('renaming a group onto an existing name merges them and keeps every period', async ({ page, context }) => {
   const ada = await createPerson(context.request, treeId, 'Ada');
   const charles = await createPerson(context.request, treeId, 'Charles');
-  await createPeriod(context.request, treeId, ada.id, 'Merge Alpha', 2010, 2012);
-  await createPeriod(context.request, treeId, charles.id, 'Merge Beta', 2013, 2015);
+  await createPeriod(context.request, ada.id, 'Merge Alpha', 2010, 2012);
+  await createPeriod(context.request, charles.id, 'Merge Beta', 2013, 2015);
 
   await openTimeline(page);
   const beta = page.locator('section[aria-label="Merge Beta"]');
@@ -53,8 +54,8 @@ test('renaming a group onto an existing name merges them and keeps every period'
 
 test('reordering a group with the keyboard is saved', async ({ page, context }) => {
   const ada = await createPerson(context.request, treeId, 'Ada');
-  await createPeriod(context.request, treeId, ada.id, 'Order One', 2010, 2011);
-  await createPeriod(context.request, treeId, ada.id, 'Order Two', 2012, 2013);
+  await createPeriod(context.request, ada.id, 'Order One', 2010, 2011);
+  await createPeriod(context.request, ada.id, 'Order Two', 2012, 2013);
 
   await openTimeline(page);
   const handle = page.getByRole('button', { name: /drag to move group order two/i });
@@ -67,6 +68,6 @@ test('reordering a group with the keyboard is saved', async ({ page, context }) 
   await page.keyboard.press('Space');
 
   await expect
-    .poll(async () => (await getGroupNames(context.request, treeId)).filter((n) => n.startsWith('Order')))
+    .poll(async () => (await getGroupNames(context.request)).filter((n) => n.startsWith('Order')))
     .toEqual(['Order Two', 'Order One']);
 });

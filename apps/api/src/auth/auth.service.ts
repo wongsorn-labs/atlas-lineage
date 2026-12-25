@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { createClient, SupabaseClient, type AuthError, type User } from '@supabase/supabase-js';
-import { upsertProfile, claimTreeInvitations, createPersonalTreeIfNeeded, getProfile, setPrimaryTree, updateProfileSettings as updateProfileSettingsQuery } from '@wongsorn-labs/atlas-lineage-db';
+import { upsertProfile, claimTreeInvitations, createPersonalTreeIfNeeded, ensureContactsSpace, findTreeKind, getProfile, setPrimaryTree, updateProfileSettings as updateProfileSettingsQuery } from '@wongsorn-labs/atlas-lineage-db';
 
 /**
  * Supabase answers 4xx when it refuses the credentials: that is the caller's 401. Anything
@@ -33,18 +33,29 @@ export class AuthService {
     await claimTreeInvitations(user.id, user.email);
   }
 
+  /** What the web app knows about the signed-in user. Sessions from before contacts spaces existed get theirs here. */
+  private async sessionUser(user: User) {
+    const profile = await getProfile(user.id);
+    return {
+      id: user.id,
+      email: user.email,
+      defaultCountry: profile?.defaultCountry ?? null,
+      primaryTreeId: profile?.primaryTreeId ?? null,
+      contactsTreeId: profile ? await ensureContactsSpace(user.id) : null,
+    };
+  }
+
   async signIn(email: string, password: string) {
     const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
     if (error || !data.session) throw authFailure(error, 'Sign-in failed');
     await upsertProfile(data.user.id, data.user.email!);
     await this.claimInvitations(data.user);
     await createPersonalTreeIfNeeded(data.user.id);
-    const profile = await getProfile(data.user.id);
     return {
       accessToken: data.session.access_token,
       refreshToken: data.session.refresh_token,
       expiresIn: data.session.expires_in,
-      user: { id: data.user.id, email: data.user.email, defaultCountry: profile?.defaultCountry ?? null, primaryTreeId: profile?.primaryTreeId ?? null },
+      user: await this.sessionUser(data.user),
     };
   }
 
@@ -67,11 +78,10 @@ export class AuthService {
     await upsertProfile(data.user.id, data.user.email!);
     await this.claimInvitations(data.user);
     await createPersonalTreeIfNeeded(data.user.id);
-    const profile = await getProfile(data.user.id);
     return {
       accessToken,
       refreshToken,
-      user: { id: data.user.id, email: data.user.email, defaultCountry: profile?.defaultCountry ?? null, primaryTreeId: profile?.primaryTreeId ?? null },
+      user: await this.sessionUser(data.user),
     };
   }
 
@@ -82,19 +92,16 @@ export class AuthService {
   async getUser(accessToken: string) {
     const { data, error } = await this.supabase.auth.getUser(accessToken);
     if (error || !data.user) return null;
-    const profile = await getProfile(data.user.id);
-    return {
-      id: data.user.id,
-      email: data.user.email,
-      defaultCountry: profile?.defaultCountry ?? null,
-      primaryTreeId: profile?.primaryTreeId ?? null,
-    };
+    return this.sessionUser(data.user);
   }
 
   async updateProfileSettings(userId: string, input: { defaultCountry?: string | null; primaryTreeId?: number | null }) {
     let current = await getProfile(userId);
 
     if (input.primaryTreeId !== undefined) {
+      if (input.primaryTreeId !== null && (await findTreeKind(input.primaryTreeId)) === 'contacts') {
+        throw new BadRequestException('A contacts space cannot be the primary tree');
+      }
       const updated = await setPrimaryTree(userId, input.primaryTreeId);
       if (!updated) throw new NotFoundException('Tree not found or not a member');
       current = updated;

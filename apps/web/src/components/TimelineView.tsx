@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { KnowledgeGroup, KnowledgePeriod, Person } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KnowledgeGroup, KnowledgePeriod, Person, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
 import { usePeriods } from '../hooks/usePeriods';
+import { useTimelinePeople } from '../hooks/usePersons';
 import { useGroups, useUpdateGroup, useDeleteGroup, useReorderGroups } from '../hooks/useGroups';
 import {
   DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors,
@@ -11,7 +12,6 @@ import {
   SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useTree } from '../contexts/TreeContext';
 import { decadeTicks, groupLanes, periodPosition, timelineRange } from '@/lib/timeline';
 import { toBuddhistYear } from '@/lib/formatPartialDate';
 import { AddPeriodDialog } from './AddPeriodDialog';
@@ -20,10 +20,16 @@ import { Input } from './ui/input';
 
 const ROW_HEIGHT = 64;
 
+const NO_PEOPLE: TimelinePerson[] = [];
+
 interface TimelineViewProps {
-  persons: Person[];
   onSelectPerson: (person: Person | null) => void;
+  /** Leaves out every action that changes data, for the home page's sample. */
+  readOnly?: boolean;
 }
+
+/** Contacts have their own colour, but never only that: each card also names the Family or says "contact". */
+const cardColor = (person: TimelinePerson) => (person.isContact ? 'border-l-(--chart-3)' : 'border-l-(--primary)');
 
 /** Place cards in the first row where they do not overlap, so nothing is drawn on top of anything else. */
 function assignRows(periods: KnowledgePeriod[]): { period: KnowledgePeriod; row: number }[] {
@@ -41,21 +47,30 @@ function assignRows(periods: KnowledgePeriod[]): { period: KnowledgePeriod; row:
   });
 }
 
-export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
+/** The user's own timeline: people of every Family they are in, and their contacts. */
+export function TimelineView({ onSelectPerson, readOnly = false }: TimelineViewProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
-  const { currentTreeId, currentTree } = useTree();
-  const canEdit = currentTree?.role === 'owner' || currentTree?.role === 'editor';
-  const { data: periods = [], isLoading, isError, refetch } = usePeriods(currentTreeId);
+  const canEdit = !readOnly;
+  const periodsQuery = usePeriods();
+  const peopleQuery = useTimelinePeople();
+  const { data: periods = [] } = periodsQuery;
+  const { data: persons = NO_PEOPLE } = peopleQuery;
+  const isLoading = periodsQuery.isLoading || peopleQuery.isLoading;
+  const isError = periodsQuery.isError || peopleQuery.isError;
+  const refetch = () => {
+    void periodsQuery.refetch();
+    void peopleQuery.refetch();
+  };
   const [addOpen, setAddOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const reorder = useReorderGroups(currentTreeId);
+  const reorder = useReorderGroups();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const { data: groups = [] } = useGroups(currentTreeId);
+  const { data: groups = [] } = useGroups();
   const personById = useMemo(() => new Map(persons.map((p) => [p.id, p])), [persons]);
   const range = useMemo(() => timelineRange(periods, new Date().getFullYear()), [periods]);
   const periodsByGroup = useMemo(() => groupLanes(periods), [periods]);
@@ -96,7 +111,6 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
             <AddPeriodDialog
               open={addOpen}
               onOpenChange={setAddOpen}
-              persons={persons}
             />
           )}
         </div>
@@ -105,7 +119,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
         {isError && (
           <div className="space-y-2">
             <p className="text-sm text-red-500">{t('app.errorBody')}</p>
-            <Button type="button" variant="outline" onClick={() => void refetch()}>{t('app.retryPeople')}</Button>
+            <Button type="button" variant="outline" onClick={refetch}>{t('app.retryPeople')}</Button>
           </div>
         )}
         {!isLoading && !isError && periods.length === 0 && (
@@ -118,7 +132,7 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
           <p role="status" className="rounded-lg bg-(--muted) px-3 py-2 text-xs text-(--text-secondary)">{notice}</p>
         )}
 
-        {periods.length > 0 && (
+        {!isLoading && !isError && periods.length > 0 && (
           <div className="rounded-xl border border-(--border) bg-(--bg-card) p-3 md:overflow-x-auto">
             <div className="relative md:min-w-[720px]">
               {/* Year axis (wide screens only; phones get a year-sorted list instead) */}
@@ -160,7 +174,6 @@ export function TimelineView({ persons, onSelectPerson }: TimelineViewProps) {
                       onSelectPerson={onSelectPerson}
                       yearsLabel={yearsLabel}
                       canEdit={canEdit}
-                      treeId={currentTreeId}
                       onNotice={setNotice}
                     />
                   ))}
@@ -183,23 +196,22 @@ function GroupLane({
   onSelectPerson,
   yearsLabel,
   canEdit,
-  treeId,
   onNotice,
 }: {
   group: KnowledgeGroup;
   periods: KnowledgePeriod[];
   placed: { period: KnowledgePeriod; row: number }[];
   range: { min: number; max: number };
-  personById: Map<number, Person>;
+  personById: Map<number, TimelinePerson>;
   onSelectPerson: (person: Person | null) => void;
   yearsLabel: (p: KnowledgePeriod) => string;
   canEdit: boolean;
-  treeId: number | null;
   onNotice: (message: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const update = useUpdateGroup(treeId);
-  const remove = useDeleteGroup(treeId);
+  const origin = (person: TimelinePerson) => person.familyName ?? t('contacts.label');
+  const update = useUpdateGroup();
+  const remove = useDeleteGroup();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(group.name);
   const rows = placed.length ? Math.max(...placed.map((x) => x.row)) + 1 : 1;
@@ -301,9 +313,12 @@ function GroupLane({
                 <button
                   type="button"
                   onClick={() => onSelectPerson(person)}
-                  className="flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-l-4 border-(--border) border-l-(--gold) bg-(--bg-card) px-3 py-2 text-left hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                  className={`flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-l-4 border-(--border) ${cardColor(person)} bg-(--bg-card) px-3 py-2 text-left hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none`}
                 >
-                  <span className="min-w-0 truncate text-sm font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
+                    <span className="block truncate text-xs text-(--text-muted)">{origin(person)}</span>
+                  </span>
                   <span className="shrink-0 text-xs text-(--text-muted)">{yearsLabel(period)}</span>
                 </button>
               </li>
@@ -337,12 +352,13 @@ function GroupLane({
                 key={period.id}
                 type="button"
                 onClick={() => onSelectPerson(person)}
-                className="absolute flex h-14 flex-col justify-center overflow-hidden rounded-lg border border-l-4 border-(--border) border-l-(--gold) bg-(--bg-card) px-2 text-left shadow-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                className={`absolute flex h-14 flex-col justify-center overflow-hidden rounded-lg border border-l-4 border-(--border) ${cardColor(person)} bg-(--bg-card) px-2 text-left shadow-sm hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50 outline-none`}
                 style={{ left: `${pos.left}%`, width: `${pos.width}%`, top: row * ROW_HEIGHT }}
-                aria-label={`${person.nickname ?? person.name}, ${yearsLabel(period)}`}
+                aria-label={`${person.nickname ?? person.name}, ${yearsLabel(period)}, ${origin(person)}`}
+                title={origin(person)}
               >
                 <span className="truncate text-xs font-semibold text-(--text-primary)">{person.nickname ?? person.name}</span>
-                <span className="truncate text-[11px] text-(--text-muted)">{yearsLabel(period)}</span>
+                <span className="truncate text-[11px] text-(--text-muted)">{yearsLabel(period)} · {origin(person)}</span>
               </button>
             );
           })}

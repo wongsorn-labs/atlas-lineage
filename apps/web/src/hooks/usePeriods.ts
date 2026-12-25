@@ -2,31 +2,31 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { CreatePeriodInput } from '@wongsorn-labs/atlas-lineage-shared';
 
-const KEY = (treeId: number | null) => ['periods', treeId] as const;
+/** The signed-in user's own timeline: the same whichever Family is open. */
+const KEY = ['periods'] as const;
 
-export function usePeriods(treeId: number | null) {
+export function usePeriods() {
   return useQuery({
-    queryKey: KEY(treeId),
-    queryFn: () => api.periods.list(treeId as number),
-    enabled: treeId != null,
+    queryKey: KEY,
+    queryFn: () => api.periods.list(),
   });
 }
 
-export function useCreatePeriod(treeId: number | null) {
+export function useCreatePeriod() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: Omit<CreatePeriodInput, 'treeId'>) => api.periods.create({ ...data, treeId: treeId as number }),
+    mutationFn: (data: CreatePeriodInput) => api.periods.create(data),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: KEY(treeId) });
-      void qc.invalidateQueries({ queryKey: ['groups', treeId] });
+      void qc.invalidateQueries({ queryKey: KEY });
+      void qc.invalidateQueries({ queryKey: ['groups'] });
     },
   });
 }
 
-export function useDeletePeriod(treeId: number | null) {
+export function useDeletePeriod() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.periods.delete(id, treeId as number),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY(treeId) }),
+    mutationFn: (id: number) => api.periods.delete(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }

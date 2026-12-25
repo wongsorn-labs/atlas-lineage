@@ -37,11 +37,15 @@ Every query that means "Families" must filter on `kind = 'family'`: the tree lis
 
 Migrations are applied by hand before the deploy, so the old version must keep working on the new schema.
 
-1. Add `kind` (default `family`) and nullable `owner_id` columns; make `tree_id` on groups and periods nullable.
-2. Set `owner_id` to the Family's `owner_id`, or its earliest `owner` member when that is null. Rows with neither stay as they are and are reported.
-3. Where an owner then has two groups with the same key, move the periods to the group with the lowest id. Delete the empty ones only after the deploy.
-4. After the deploy, run steps 2 and 3 again for rows the old version wrote in between, then add the unique index on `(owner_id, key)`.
-5. A later release drops `tree_id`. Until then the move can be undone.
+1. Add `kind` (default `family`) and nullable `owner_id` columns; make `tree_id` on groups and periods nullable, and stop a purged Family from taking them along (`ON DELETE SET NULL`), since a group can now hold people of several Families.
+2. Set `owner_id` on periods to the Family's `owner_id`, or its earliest `owner` member when that is null. Rows with neither stay as they are and are not shown.
+3. For each owner and group name keep the group with the lowest id, move the periods of the others to it, and delete those others once empty. `(owner_id, key)` is unique from the start.
+4. After the deploy, run the same file (`0015_timeline_across_families.sql`) again for rows the old version wrote in between. Every statement in it can run twice.
+5. A later release drops `tree_id`.
+
+Between the migration and the deploy, the old version shows a merged group only in the Family whose group was kept. The gap is the length of a deploy.
+
+**Moving a person keeps every value.** Their custom fields go to the destination's field with the same key, or the same label and category; when none fits, or it would show a restricted value to viewers, a new field is defined.
 
 ## Risks
 

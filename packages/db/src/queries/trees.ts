@@ -41,12 +41,13 @@ function mapMember(row: typeof treeMembers.$inferSelect): TreeMember {
   };
 }
 
+/** The user's Families. Their contacts space is not one. */
 export async function findTreesByUser(userId: string): Promise<FamilyTreeMembership[]> {
   const rows = await db
     .select({ tree: familyTrees, role: treeMembers.role })
     .from(treeMembers)
     .innerJoin(familyTrees, eq(treeMembers.treeId, familyTrees.id))
-    .where(and(eq(treeMembers.userId, userId), isNull(familyTrees.deletedAt)));
+    .where(and(eq(treeMembers.userId, userId), eq(familyTrees.kind, 'family'), isNull(familyTrees.deletedAt)));
   return rows.map((r) => ({ ...mapTree(r.tree), role: r.role as TreeRole }));
 }
 
@@ -123,12 +124,13 @@ export async function updateProfileSettings(id: string, defaultCountry: string |
   return mapProfile(row);
 }
 
-/** Creates a personal tree and sets it primary for a user with zero tree memberships. No-op otherwise. */
+/** Creates a personal tree and sets it primary for a user who is in no Family (a contacts space is not one). No-op otherwise. */
 export async function createPersonalTreeIfNeeded(userId: string): Promise<void> {
   const [existingMembership] = await db
     .select({ id: treeMembers.id })
     .from(treeMembers)
-    .where(eq(treeMembers.userId, userId))
+    .innerJoin(familyTrees, eq(treeMembers.treeId, familyTrees.id))
+    .where(and(eq(treeMembers.userId, userId), eq(familyTrees.kind, 'family')))
     .limit(1);
   if (existingMembership) return;
 
@@ -191,7 +193,7 @@ export async function findTrashedTreesByOwner(ownerId: string): Promise<FamilyTr
   const rows = await db
     .select()
     .from(familyTrees)
-    .where(and(eq(familyTrees.ownerId, ownerId), isNotNull(familyTrees.deletedAt)));
+    .where(and(eq(familyTrees.ownerId, ownerId), eq(familyTrees.kind, 'family'), isNotNull(familyTrees.deletedAt)));
   return rows.map(mapTree);
 }
 

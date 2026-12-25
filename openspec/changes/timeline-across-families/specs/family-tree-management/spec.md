@@ -16,5 +16,9 @@ The system SHALL give each user exactly one private contacts space for people wh
 - **THEN** they still get a personal Family as their primary tree, whether or not the contacts space exists already
 
 #### Scenario: Family actions refused
-- **WHEN** a client tries to add or invite a member, link a person, create a relationship, delete the space or make it primary
+- **WHEN** a client tries to rename or delete a contacts space, add or invite a member, link a person into it, create a relationship in it or make it primary
 - **THEN** the system responds with `400 Bad Request` and changes nothing
+
+#### Scenario: Someone else asks for a contact
+- **WHEN** a client requests a link to a person who is in a contacts space
+- **THEN** the system responds with `404 Not Found`, as for a person who does not exist

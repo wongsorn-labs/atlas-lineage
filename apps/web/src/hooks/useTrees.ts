@@ -15,7 +15,11 @@ export function useUpdateTree() {
   return useMutation({
     mutationFn: ({ treeId, data }: { treeId: number; data: UpdateTreeInput }) =>
       api.trees.update(treeId, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['trees'] }),
+    onSuccess: () => {
+      // The timeline names the Family beside each person.
+      void qc.invalidateQueries({ queryKey: ['timeline-people'] });
+      return qc.invalidateQueries({ queryKey: ['trees'] });
+    },
   });
 }
 
@@ -32,6 +36,9 @@ export function useDeleteTree() {
     mutationFn: (treeId: number) => api.trees.delete(treeId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['trees'] });
+      // Its people leave or rejoin the timeline.
+      qc.invalidateQueries({ queryKey: ['timeline-people'] });
+      qc.invalidateQueries({ queryKey: ['periods'] });
     },
   });
 }
@@ -42,6 +49,9 @@ export function useRestoreTree() {
     mutationFn: (treeId: number) => api.trees.restore(treeId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['trees'] });
+      // Its people leave or rejoin the timeline.
+      qc.invalidateQueries({ queryKey: ['timeline-people'] });
+      qc.invalidateQueries({ queryKey: ['periods'] });
     },
   });
 }

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
-import { usePersons } from './hooks/usePersons';
+import { usePersons, useTimelinePeople } from './hooks/usePersons';
 import { useRelationships } from './hooks/useRelationships';
 import type { Person, Relationship } from '@wongsorn-labs/atlas-lineage-shared';
 
@@ -30,6 +30,14 @@ vi.mock('./components/TopBar', () => ({
   TopBar: ({ persons }: { persons: Person[] }) => (
     <div data-testid="top-bar" data-person-count={persons.length} />
   ),
+}));
+vi.mock('./components/TimelineView', () => ({
+  TimelineView: ({ onSelectPerson }: { onSelectPerson: (p: { id: number }) => void }) => (
+    <button type="button" onClick={() => onSelectPerson({ id: 9 })}>pick 9</button>
+  ),
+}));
+vi.mock('./components/PersonPanel', () => ({
+  PersonPanel: ({ person }: { person: Person }) => <div data-testid="panel">{person.nickname}</div>,
 }));
 vi.mock('./components/HierarchyView', () => ({ HierarchyView: () => <div data-testid="hierarchy" /> }));
 vi.mock('./components/MapView', () => ({
@@ -69,6 +77,7 @@ describe('App', () => {
     localStorage.removeItem('hadSession');
     vi.mocked(usePersons).mockReturnValue(makePersonsQuery());
     vi.mocked(useRelationships).mockReturnValue(makeRelationshipsQuery());
+    vi.mocked(useTimelinePeople).mockReturnValue({ data: [] } as unknown as ReturnType<typeof useTimelinePeople>);
   });
 
   it('shows loading state instead of empty app while data is loading', () => {
@@ -98,6 +107,16 @@ describe('App', () => {
     expect(screen.getByText('Could not load family data')).toBeInTheDocument();
     expect(retryPeople).toHaveBeenCalledTimes(1);
     expect(retryRelationships).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the card of someone picked on the timeline who is not in the open family', async () => {
+    const win = { id: 9, treeId: 70, viaTreeId: 70, name: 'Winai', nickname: 'Win', isContact: true, familyName: null };
+    vi.mocked(useTimelinePeople).mockReturnValue({ data: [win] } as unknown as ReturnType<typeof useTimelinePeople>);
+    render(<App />);
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Timeline' }));
+    await userEvent.click(screen.getByRole('button', { name: 'pick 9' }));
+    expect(screen.getByTestId('panel')).toHaveTextContent('Win');
   });
 
   it('shows visitors the home page without waiting for the session check', () => {

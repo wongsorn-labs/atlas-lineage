@@ -22,10 +22,16 @@ export interface PeopleSearchData extends SearchContext {
 /**
  * What person search needs besides the people themselves: field labels and the
  * groups each person is known through. Both are already cached by other views.
+ * Pass the contacts space too when contacts are searched, for their own fields.
  */
-export function useSearchContext(treeId: number | null): PeopleSearchData {
-  const { data: fieldDefinitions = NO_FIELDS } = useFieldDefinitions(treeId);
-  const { data: periods = NO_PERIODS, status: periodsStatus } = usePeriods(treeId);
+export function useSearchContext(treeId: number | null, contactsTreeId: number | null = null): PeopleSearchData {
+  const { data: treeFields = NO_FIELDS } = useFieldDefinitions(treeId);
+  const { data: contactFields = NO_FIELDS } = useFieldDefinitions(contactsTreeId);
+  const fieldDefinitions = useMemo(
+    () => (contactFields.length > 0 ? [...treeFields, ...contactFields] : treeFields),
+    [treeFields, contactFields],
+  );
+  const { data: periods = NO_PERIODS, status: periodsStatus } = usePeriods();
   const groupsByPerson = useMemo(() => groupNamesByPerson(periods), [periods]);
   const groupIds = useMemo(() => groupIdsByPerson(periods), [periods]);
   return useMemo(

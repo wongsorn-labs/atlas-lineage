@@ -1,18 +1,19 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
 import { knowledgeGroups, knowledgePeriods } from '../schema';
+import { visiblePersonIds } from './timeline-people';
 import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
 
-export async function findPeriods(treeId: number): Promise<KnowledgePeriod[]> {
+/** The user's periods whose person they can still see. The others stay stored and come back with the access. */
+export async function findPeriods(ownerId: string): Promise<KnowledgePeriod[]> {
   const rows = await db
     .select({ period: knowledgePeriods, groupName: knowledgeGroups.name })
     .from(knowledgePeriods)
     .innerJoin(knowledgeGroups, eq(knowledgePeriods.groupId, knowledgeGroups.id))
-    .where(eq(knowledgePeriods.treeId, treeId))
+    .where(and(eq(knowledgePeriods.ownerId, ownerId), inArray(knowledgePeriods.personId, visiblePersonIds(ownerId))))
     .orderBy(asc(knowledgePeriods.fromYear), asc(knowledgePeriods.id));
   return rows.map(({ period, groupName }) => ({
     id: period.id,
-    treeId: period.treeId,
     personId: period.personId,
     groupId: period.groupId,
     groupName,
@@ -23,7 +24,7 @@ export async function findPeriods(treeId: number): Promise<KnowledgePeriod[]> {
 }
 
 export async function createPeriod(input: {
-  treeId: number;
+  ownerId: string;
   personId: number;
   groupId: number;
   fromYear: number;
@@ -32,7 +33,7 @@ export async function createPeriod(input: {
   const [row] = await db
     .insert(knowledgePeriods)
     .values({
-      treeId: input.treeId,
+      ownerId: input.ownerId,
       personId: input.personId,
       groupId: input.groupId,
       fromYear: input.fromYear,
@@ -42,10 +43,10 @@ export async function createPeriod(input: {
   return row;
 }
 
-export async function deletePeriod(id: number, treeId: number): Promise<boolean> {
+export async function deletePeriod(id: number, ownerId: string): Promise<boolean> {
   const [row] = await db
     .delete(knowledgePeriods)
-    .where(and(eq(knowledgePeriods.id, id), eq(knowledgePeriods.treeId, treeId)))
+    .where(and(eq(knowledgePeriods.id, id), eq(knowledgePeriods.ownerId, ownerId)))
     .returning();
   return !!row;
 }

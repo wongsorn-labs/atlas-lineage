@@ -1,8 +1,11 @@
 import {
-  pgTable, serial, integer, doublePrecision, text, time, timestamp, pgEnum, uniqueIndex, AnyPgColumn
+  pgTable, serial, integer, doublePrecision, text, time, timestamp, pgEnum, index, uniqueIndex, AnyPgColumn
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 export const treeRoleEnum = pgEnum('tree_role', ['owner', 'editor', 'viewer']);
+/** `contacts` is a user's private space for people who belong to no Family; it is never shown as a Family. */
+export const treeKindEnum = pgEnum('tree_kind', ['family', 'contacts']);
 export const genderEnum = pgEnum('gender', ['male', 'female', 'unspecified']);
 export const personTreeLinkStatusEnum = pgEnum('person_tree_link_status', ['pending', 'approved']);
 export const fieldValueTypeEnum = pgEnum('field_value_type', ['text', 'number', 'date', 'longtext']);
@@ -22,11 +25,15 @@ export const familyTrees = pgTable('family_trees', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
   description: text('description'),
+  kind: treeKindEnum('kind').notNull().default('family'),
   ownerId: text('owner_id').references(() => profiles.id, { onDelete: 'set null' }),
   deletedAt: timestamp('deleted_at'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
-});
+}, (table) => ({
+  familyTreesContactsOwnerUidx: uniqueIndex('family_trees_contacts_owner_uidx')
+    .on(table.ownerId).where(sql`${table.kind} = 'contacts'`),
+}));
 
 export const treeMembers = pgTable('tree_members', {
   id: serial('id').primaryKey(),
@@ -87,9 +94,13 @@ export const relationships = pgTable('relationships', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+/** The groups of one user's timeline ("coworkers", "school friends"). */
 export const knowledgeGroups = pgTable('knowledge_groups', {
   id: serial('id').primaryKey(),
-  treeId: integer('tree_id').notNull().references(() => familyTrees.id, { onDelete: 'cascade' }),
+  /** Null only for a group of a Family with no owner, left behind by migration 0015. */
+  ownerId: text('owner_id').references(() => profiles.id, { onDelete: 'cascade' }),
+  /** Unused since 0015, when groups moved from Families to users. A later release drops it. */
+  treeId: integer('tree_id').references(() => familyTrees.id, { onDelete: 'set null' }),
   name: text('name').notNull(),
   /** Lower-cased, whitespace-collapsed name: two groups never differ only by case or spacing. */
   key: text('key').notNull(),
@@ -97,17 +108,23 @@ export const knowledgeGroups = pgTable('knowledge_groups', {
   createdAt: timestamp('created_at').defaultNow(),
 }, (table) => ({
   knowledgeGroupsTreeKeyUidx: uniqueIndex('knowledge_groups_tree_key_uidx').on(table.treeId, table.key),
+  knowledgeGroupsOwnerKeyUidx: uniqueIndex('knowledge_groups_owner_key_uidx').on(table.ownerId, table.key),
 }));
 
 export const knowledgePeriods = pgTable('knowledge_periods', {
   id: serial('id').primaryKey(),
-  treeId: integer('tree_id').notNull().references(() => familyTrees.id, { onDelete: 'cascade' }),
+  /** Null only for a period of a Family with no owner, left behind by migration 0015. */
+  ownerId: text('owner_id').references(() => profiles.id, { onDelete: 'cascade' }),
+  /** Unused since 0015. A later release drops it. */
+  treeId: integer('tree_id').references(() => familyTrees.id, { onDelete: 'set null' }),
   personId: integer('person_id').notNull().references(() => persons.id, { onDelete: 'cascade' }),
   groupId: integer('group_id').notNull().references(() => knowledgeGroups.id, { onDelete: 'cascade' }),
   fromYear: integer('from_year').notNull(),
   toYear: integer('to_year'),
   createdAt: timestamp('created_at').defaultNow(),
-});
+}, (table) => ({
+  knowledgePeriodsOwnerIdx: index('knowledge_periods_owner_idx').on(table.ownerId),
+}));
 
 export const fieldDefinitions = pgTable('field_definitions', {
   id: serial('id').primaryKey(),
