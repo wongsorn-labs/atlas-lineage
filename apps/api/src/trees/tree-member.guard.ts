@@ -23,6 +23,14 @@ export class TreeMemberGuard implements CanActivate {
     const userId = req.user?.id;
     if (!userId) throw new ForbiddenException('No authenticated user');
 
+    // Handlers read the tree from the query or from the body. If a request names two different
+    // trees, the role would be checked on one and the handler would act on the other.
+    const inBody = req.body?.treeId;
+    const inQuery = req.query.treeId;
+    if (inBody != null && inQuery != null && Number(inBody) !== Number(inQuery)) {
+      throw new BadRequestException('treeId in the body and in the query must match');
+    }
+
     const treeId = Number(req.params.treeId ?? req.body?.treeId ?? req.query.treeId);
     if (!treeId || isNaN(treeId)) throw new BadRequestException('treeId is required');
 

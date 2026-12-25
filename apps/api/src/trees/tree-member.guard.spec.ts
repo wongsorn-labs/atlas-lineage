@@ -33,6 +33,19 @@ describe('TreeMemberGuard', () => {
     await expect(guard.canActivate(ctx)).rejects.toThrow(BadRequestException);
   });
 
+  it('refuses a request that names one tree in the body and another in the query', async () => {
+    treesService.getMemberRole.mockResolvedValue('owner');
+    const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: { treeId: '9' }, body: { treeId: 1 } });
+    await expect(guard.canActivate(ctx)).rejects.toThrow(BadRequestException);
+    expect(treesService.getMemberRole).not.toHaveBeenCalled();
+  });
+
+  it('accepts the same tree in the body and the query', async () => {
+    treesService.getMemberRole.mockResolvedValue('owner');
+    const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: { treeId: '9' }, body: { treeId: 9 } });
+    await expect(guard.canActivate(ctx)).resolves.toBe(true);
+  });
+
   it('throws NotFoundException when the user has no membership on the tree', async () => {
     treesService.getMemberRole.mockResolvedValue(null);
     const ctx = makeContext({ user: { id: 'user-1' }, params: {}, query: { treeId: '5' }, body: {} });
