@@ -7,7 +7,7 @@ export type ContactChannelType = (typeof CONTACT_CHANNEL_TYPES)[number];
 
 export interface ContactChannel {
   type: ContactChannelType;
-  /** A number, an address, an account name or a link, as the user wrote it. */
+  /** A number, an address, a LINE ID or a link, as the user wrote it. */
   value: string;
   /** Tells several of one type apart, such as "work". */
   label: string | null;
@@ -18,15 +18,8 @@ export const CONTACT_VALUE_MAX = 200;
 export const CONTACT_LABEL_MAX = 40;
 export const JOB_TITLE_MAX = 120;
 
-const PROFILE_URL: Partial<Record<ContactChannelType, (account: string) => string>> = {
-  facebook: (a) => `https://www.facebook.com/${a}`,
-  instagram: (a) => `https://www.instagram.com/${a}`,
-  x: (a) => `https://x.com/${a}`,
-  tiktok: (a) => `https://www.tiktok.com/@${a}`,
-  youtube: (a) => `https://www.youtube.com/@${a}`,
-  linkedin: (a) => `https://www.linkedin.com/in/${a}`,
-  telegram: (a) => `https://t.me/${a}`,
-};
+/** Entered as the link to the profile, because an account name alone does not always lead to the right one. */
+const LINK_TYPES: readonly ContactChannelType[] = ['facebook', 'instagram', 'x', 'tiktok', 'youtube', 'linkedin', 'telegram'];
 
 function webUrl(text: string): string | null {
   try {
@@ -37,7 +30,7 @@ function webUrl(text: string): string | null {
   }
 }
 
-/** The link that opens a contact, or null when it can only be read, such as a Facebook display name. */
+/** The link that opens a contact, or null when it can only be read, such as a phone number with words in it. */
 export function contactHref({ type, value }: Pick<ContactChannel, 'type' | 'value'>): string | null {
   const text = value.trim();
   if (type === 'phone') {
@@ -56,11 +49,21 @@ export function contactHref({ type, value }: Pick<ContactChannel, 'type' | 'valu
     return /^\+\d{6,}$/.test(number) ? `https://wa.me/${number.slice(1)}` : null;
   }
 
-  const account = text.replace(/^@/, '');
-  if (!/^[\w.-]+$/.test(account)) return null;
-  // An official LINE account keeps its "@"; a personal LINE ID is marked with "~".
-  if (type === 'line') return `https://line.me/R/ti/p/${text.startsWith('@') ? '%40' : '~'}${account}`;
-  return PROFILE_URL[type]?.(account) ?? null;
+  if (type === 'line') {
+    const id = text.replace(/^@/, '');
+    // An official LINE account keeps its "@"; a personal LINE ID is marked with "~".
+    return /^[\w.-]+$/.test(id) ? `https://line.me/R/ti/p/${text.startsWith('@') ? '%40' : '~'}${id}` : null;
+  }
+  return null;
+}
+
+export const PROFILE_LINK_REQUIRED = 'Give the link to the profile, such as https://www.facebook.com/name';
+
+export const isProfileLinkType = (type: ContactChannelType) => LINK_TYPES.includes(type);
+
+/** False for a social account that is not a link. Every other type takes any text, LINE its ID. */
+export function hasRequiredLink(channel: Pick<ContactChannel, 'type' | 'value'>): boolean {
+  return !isProfileLinkType(channel.type) || contactHref(channel) !== null;
 }
 
 /** Digits only, with Thailand's +66 written as the leading 0 people search by. */

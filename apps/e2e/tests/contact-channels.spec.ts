@@ -21,7 +21,7 @@ test('several phones, an account and a job title are saved, shown and found by s
   await rows.nth(1).getByLabel('Label').fill('work');
   await form.getByRole('button', { name: 'Social media' }).click();
   await rows.nth(2).getByLabel('Type').selectOption('instagram');
-  await rows.nth(2).getByLabel('Instagram', { exact: true }).fill('ada.l');
+  await rows.nth(2).getByLabel('Instagram', { exact: true }).fill('https://www.instagram.com/ada.l');
   await form.getByRole('button', { name: /update/i }).click();
   await expect(form).toBeHidden();
 
@@ -32,7 +32,7 @@ test('several phones, an account and a job title are saved, shown and found by s
   await expect(card.getByTestId('person-job-title')).toHaveText('Accountant');
   await expect(card.getByRole('link', { name: '081-234-5678' })).toHaveAttribute('href', 'tel:0812345678');
   await expect(card.getByRole('link', { name: '02 000 0000' })).toBeVisible();
-  await expect(card.getByRole('link', { name: 'ada.l' })).toHaveAttribute('href', 'https://www.instagram.com/ada.l');
+  await expect(card.getByRole('link', { name: 'instagram.com/ada.l' })).toHaveAttribute('href', 'https://www.instagram.com/ada.l');
 
   // Another edit through the API leaves them alone, and null empties them.
   const [ada] = await (await context.request.get(`${API_URL}/persons?treeId=${treeId}`)).json();

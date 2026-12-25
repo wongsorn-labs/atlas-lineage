@@ -69,6 +69,7 @@ describe('PersonsController (integration)', () => {
   it.each([
     ['an unknown type', [{ type: 'fax', value: '1' }]],
     ['an empty value', [{ type: 'phone', value: '  ' }]],
+    ['a social account that is not a link', [{ type: 'facebook', value: 'Ada Lovelace' }]],
     ['no value', [{ type: 'email' }]],
     ['a value that is too long', [{ type: 'other', value: 'x'.repeat(201) }]],
     ['something that is not a list', { type: 'phone', value: '1' }],

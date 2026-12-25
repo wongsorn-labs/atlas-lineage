@@ -12,21 +12,35 @@ import type { FormValues } from './PersonForm';
 const ADD: { type: ContactChannelType; label: string }[] = [
   { type: 'phone', label: 'contactChannel.addPhone' },
   { type: 'email', label: 'contactChannel.addEmail' },
-  { type: 'line', label: 'contactChannel.addSocial' },
+  { type: 'line', label: 'contactChannel.types.line' },
+  { type: 'facebook', label: 'contactChannel.addSocial' },
 ];
 
-const INPUT_MODE: Partial<Record<ContactChannelType, 'tel' | 'email' | 'url'>> = { phone: 'tel', whatsapp: 'tel', email: 'email', website: 'url' };
+const INPUT_MODE: Partial<Record<ContactChannelType, 'tel' | 'email' | 'text'>> = { phone: 'tel', whatsapp: 'tel', email: 'email', line: 'text', other: 'text' };
+
+/** Shows what a profile link looks like. The same in every language. */
+const LINK_EXAMPLE: Partial<Record<ContactChannelType, string>> = {
+  facebook: 'https://www.facebook.com/…',
+  instagram: 'https://www.instagram.com/…',
+  x: 'https://x.com/…',
+  tiktok: 'https://www.tiktok.com/@…',
+  youtube: 'https://www.youtube.com/@…',
+  linkedin: 'https://www.linkedin.com/in/…',
+  telegram: 'https://t.me/…',
+};
 
 interface ContactChannelFieldsProps {
   control: Control<FormValues>;
   register: UseFormRegister<FormValues>;
+  /** Whether the value in a row needs fixing: a social account that is not a link. */
+  invalid: (index: number) => boolean;
   types: (ContactChannelType | undefined)[];
   fieldClass: string;
   selectClass: string;
 }
 
 /** Phones, emails and social accounts, one row each. A row left empty is not saved. */
-export function ContactChannelFields({ control, register, types, fieldClass, selectClass }: ContactChannelFieldsProps) {
+export function ContactChannelFields({ control, register, invalid, types, fieldClass, selectClass }: ContactChannelFieldsProps) {
   const { t } = useTranslation();
   const { fields, append, remove } = useFieldArray({ control, name: 'contactChannels' });
 
@@ -64,13 +78,15 @@ export function ContactChannelFields({ control, register, types, fieldClass, sel
             <Input
               className={`${fieldClass} col-span-3`}
               maxLength={CONTACT_VALUE_MAX}
-              inputMode={INPUT_MODE[type]}
+              inputMode={INPUT_MODE[type] ?? 'url'}
+              aria-invalid={invalid(index) || undefined}
               autoComplete="off"
               autoCapitalize="none"
               aria-label={name}
-              placeholder={t(`contactChannel.placeholders.${type === 'phone' || type === 'email' || type === 'website' ? type : 'account'}`)}
+              placeholder={LINK_EXAMPLE[type] ?? t(`contactChannel.placeholders.${type}`)}
               {...register(`contactChannels.${index}.value`)}
             />
+            {invalid(index) && <p role="alert" className="col-span-3 text-xs text-destructive">{t('contactChannel.linkRequired', { name })}</p>}
           </div>
         );
       })}

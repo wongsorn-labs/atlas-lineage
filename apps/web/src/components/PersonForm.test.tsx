@@ -191,14 +191,20 @@ describe('PersonForm', () => {
     await user.type(within(work).getByLabelText('Label'), 'work');
     await user.type(within(home).getByLabelText('Phone'), '081 234 5678');
     await user.selectOptions(within(social).getByLabelText('Type'), 'instagram');
-    await user.type(within(social).getByLabelText('Instagram'), 'ada.l');
+    const account = within(social).getByLabelText('Instagram');
+    await user.type(account, 'ada.l');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    expect(await screen.findByText('Paste the link to the Instagram profile')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await user.clear(account);
+    await user.type(account, 'https://www.instagram.com/ada.l');
     await user.click(screen.getByRole('button', { name: /add person/i }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       jobTitle: 'Analyst',
       contactChannels: [
         { type: 'phone', value: '02 000 0000', label: 'work' },
         { type: 'phone', value: '081 234 5678', label: null },
-        { type: 'instagram', value: 'ada.l', label: null },
+        { type: 'instagram', value: 'https://www.instagram.com/ada.l', label: null },
       ],
     }), null));
   });

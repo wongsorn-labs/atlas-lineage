@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import {
   CONTACT_CHANNELS_MAX, CONTACT_CHANNEL_TYPES, CONTACT_LABEL_MAX, CONTACT_VALUE_MAX, JOB_TITLE_MAX, PERIOD_MAX_YEAR, PERIOD_MIN_YEAR,
+  hasRequiredLink,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import type { ContactChannel, FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
@@ -38,7 +39,7 @@ const schema = z.object({
     type: z.enum(CONTACT_CHANNEL_TYPES),
     value: z.string().trim().max(CONTACT_VALUE_MAX),
     label: z.string().trim().max(CONTACT_LABEL_MAX),
-  })).max(CONTACT_CHANNELS_MAX),
+  }).refine((c) => c.value === '' || hasRequiredLink(c), { path: ['value'] })).max(CONTACT_CHANNELS_MAX),
   gender: z.enum(['male', 'female', 'unspecified']).nullable().optional(),
   birthYear: z.preprocess(toNum, z.number().int().positive().nullable().optional()),
   birthMonth: z.preprocess(toNum, z.number().int().min(1).max(12).nullable().optional()),
@@ -347,6 +348,7 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
         <ContactChannelFields
           control={control}
           register={register}
+          invalid={(index) => Boolean(errors.contactChannels?.[index]?.value)}
           types={(watch('contactChannels') ?? []).map((c) => c.type)}
           fieldClass={FIELD}
           selectClass={NATIVE_SELECT}

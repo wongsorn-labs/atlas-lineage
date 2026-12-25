@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import { McpServer } from '@modelcontextprotocol/server';
 import {
   APP_VERSION, CONTACT_CHANNELS_MAX, CONTACT_CHANNEL_TYPES, CONTACT_LABEL_MAX, CONTACT_VALUE_MAX, JOB_TITLE_MAX,
+  PROFILE_LINK_REQUIRED, hasRequiredLink,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import { z } from 'zod';
 import type { McpDataService } from './mcp-data.service';
@@ -41,9 +42,9 @@ const personFields = {
   jobTitle: z.string().trim().max(JOB_TITLE_MAX).nullable().optional().describe('Their job title or position'),
   contacts: z.array(z.object({
     type: z.enum(CONTACT_CHANNEL_TYPES),
-    value: z.string().trim().min(1).max(CONTACT_VALUE_MAX).describe('The number, address, account name or link'),
+    value: z.string().trim().min(1).max(CONTACT_VALUE_MAX).describe('The number or address. For LINE the ID; for any other social account the link to the profile, never a guessed one'),
     label: z.string().trim().max(CONTACT_LABEL_MAX).nullable().optional().describe('Tells several of one type apart, such as "work"'),
-  })).max(CONTACT_CHANNELS_MAX).optional().describe("The person's own phones, emails and social accounts, as many of each as needed. This is the whole list: when editing, include the ones to keep"),
+  }).refine(hasRequiredLink, PROFILE_LINK_REQUIRED)).max(CONTACT_CHANNELS_MAX).optional().describe("The person's own phones, emails and social accounts, as many of each as needed. This is the whole list: when editing, include the ones to keep"),
   notes: z.string().trim().max(10_000).nullable().optional(),
   details: z.array(z.object({
     label: z.string().trim().min(1).describe('The label of a custom field that already exists, as get_person shows it'),

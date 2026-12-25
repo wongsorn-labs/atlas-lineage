@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, MoreHorizontal, Pencil, Plus, Share2, X } from 'lucide-react';
-import { INVERSE_TYPE, contactHref, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
+import { Cake, ChevronRight, Flower2, MapPin, MoreHorizontal, Pencil, Plus, Share2, StickyNote, UserRound, X } from 'lucide-react';
+import { INVERSE_TYPE, contactHref, isProfileLinkType, kinshipLabel } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KinRole, KnowledgePeriod, Person, RelationshipType } from '@wongsorn-labs/atlas-lineage-shared';
 import { AddPeriodDialog } from './AddPeriodDialog';
+import { ContactChannelIcon } from './ContactChannelIcon';
 import { EditPeriodDialog } from './EditPeriodDialog';
 import { MovePersonDialog } from './MovePersonDialog';
 import { PersonForm } from './PersonForm';
@@ -46,7 +47,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+const NEW_TAB = { target: '_blank', rel: 'noopener noreferrer' };
+
+/** One detail. With an icon, the label is only a tooltip and for screen readers. */
+function Row({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
+  if (icon) {
+    return (
+      <div className="grid grid-cols-[1.25rem_1fr] gap-3 py-1 text-sm">
+        <dt className="flex h-5 items-center text-(--text-muted)" title={label}>
+          {icon}
+          <span className="sr-only">{label}</span>
+        </dt>
+        <dd className="min-w-0 break-words text-(--text-primary)">{children}</dd>
+      </div>
+    );
+  }
   return (
     <div className="grid grid-cols-[6.5rem_1fr] gap-3 py-1 text-sm">
       <dt className="text-(--text-muted)">{label}</dt>
@@ -125,7 +140,15 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
     { count: age.years },
   );
   const ageNote = ageText && <span className="text-(--text-muted)" data-testid="person-age"> ({ageText})</span>;
-  const channels = person.contactChannels ?? [];
+  const channels = (person.contactChannels ?? []).map((channel) => ({
+    channel,
+    href: contactHref(channel),
+    name: t(`contactChannel.types.${channel.type}`),
+    shown: channel.value.replace(/^https?:\/\/(www\.)?/i, ''),
+  }));
+  // A social profile is only ever opened, so its logo is enough; a number, address or LINE ID is also read.
+  const profiles = channels.filter(({ channel, href }) => href && isProfileLinkType(channel.type));
+  const channelRows = channels.filter((c) => !profiles.includes(c));
 
   // Custom fields in the group's own order, only the ones with a value. The server already hides restricted ones from viewers.
   const customRows: { label: string; value: string }[] = [];
@@ -243,12 +266,12 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
           <Section title={t('person.sectionBasics')}>
             <dl>
               {person.gender && person.gender !== 'unspecified' && (
-                <Row label={t('person.gender')}>{t(`person.genders.${person.gender}`)}</Row>
+                <Row label={t('person.gender')} icon={<UserRound className="size-4" aria-hidden="true" />}>{t(`person.genders.${person.gender}`)}</Row>
               )}
-              {born && <Row label={t('person.born')}>{born}{!died && ageNote}</Row>}
-              {died && <Row label={t('person.died')}>{died}{ageNote}</Row>}
-              {person.birthPlace && <Row label={t('person.birthPlace')}>{person.birthPlace}</Row>}
-              {person.notes && <Row label={t('person.notes')}><span className="whitespace-pre-line">{person.notes}</span></Row>}
+              {born && <Row label={t('person.born')} icon={<Cake className="size-4" aria-hidden="true" />}>{born}{!died && ageNote}</Row>}
+              {died && <Row label={t('person.died')} icon={<Flower2 className="size-4" aria-hidden="true" />}>{t('person.diedOn', { date: died })}{ageNote}</Row>}
+              {person.birthPlace && <Row label={t('person.birthPlace')} icon={<MapPin className="size-4" aria-hidden="true" />}>{person.birthPlace}</Row>}
+              {person.notes && <Row label={t('person.notes')} icon={<StickyNote className="size-4" aria-hidden="true" />}><span className="whitespace-pre-line">{person.notes}</span></Row>}
             </dl>
           </Section>
         )}
@@ -256,26 +279,40 @@ export function PersonCard({ person, onSelect, readOnly: sample = false }: Perso
         {channels.length > 0 && (
           <Section title={t('person.sectionContact')}>
             <dl>
-              {channels.map((channel, index) => {
-                const href = contactHref(channel);
-                const shown = channel.value.replace(/^https?:\/\/(www\.)?/i, '');
-                return (
-                  <Row key={index} label={t(`contactChannel.types.${channel.type}`)}>
-                    {href ? (
-                      <a
-                        href={href}
-                        // A phone or mail link opens its app, so only web links need a tab of their own.
-                        {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                        className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                      >
-                        {shown}
-                      </a>
-                    ) : shown}
-                    {channel.label && <span className="block text-xs text-(--text-muted)">{channel.label}</span>}
-                  </Row>
-                );
-              })}
+              {channelRows.map(({ channel, href, name, shown }, index) => (
+                <Row key={index} label={name} icon={<ContactChannelIcon type={channel.type} className="size-4" />}>
+                  {href ? (
+                    <a
+                      href={href}
+                      // A phone or mail link opens its app, so only web links need a tab of their own.
+                      {...(href.startsWith('http') ? NEW_TAB : {})}
+                      className="rounded-sm text-primary underline-offset-2 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {shown}
+                    </a>
+                  ) : shown}
+                  {channel.label && <span className="block text-xs text-(--text-muted)">{channel.label}</span>}
+                </Row>
+              ))}
             </dl>
+            {profiles.length > 0 && (
+              <ul className="-mx-2 flex flex-wrap gap-1">
+                {profiles.map(({ channel, href, name, shown }, index) => (
+                  <li key={index}>
+                    <a
+                      href={href!}
+                      {...NEW_TAB}
+                      aria-label={[name, channel.label, shown].filter(Boolean).join(', ')}
+                      title={shown}
+                      className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-lg px-2.5 text-xs text-(--text-primary) outline-none hover:bg-(--muted) focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <ContactChannelIcon type={channel.type} className="size-5 shrink-0" />
+                      {channel.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Section>
         )}
 

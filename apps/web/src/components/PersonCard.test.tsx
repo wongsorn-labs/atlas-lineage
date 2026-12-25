@@ -50,12 +50,18 @@ describe('PersonCard', () => {
         ...ball, birthYear: year, jobTitle: 'Accountant',
         contactChannels: [
           { type: 'phone', value: '081 234 5678', label: 'work' },
+          { type: 'facebook', value: 'https://www.facebook.com/ball.j', label: null },
           { type: 'website', value: 'javascript:alert(1)', label: null },
         ],
       } as Person,
     });
     expect(await screen.findByTestId('person-job-title')).toHaveTextContent('Accountant');
     expect(screen.getByRole('link', { name: '081 234 5678' })).toHaveAttribute('href', 'tel:0812345678');
+    // Icons replace the words on screen, but not for a screen reader.
+    expect(screen.getByText('Phone')).toHaveClass('sr-only');
+    const profile = screen.getByRole('link', { name: 'Facebook, facebook.com/ball.j' });
+    expect(profile).toHaveAttribute('href', 'https://www.facebook.com/ball.j');
+    expect(profile).toHaveTextContent('');
     expect(screen.getByText('javascript:alert(1)').closest('a')).toBeNull();
     expect(screen.getByTestId('person-age')).toHaveTextContent('(about 30 years old)');
   });

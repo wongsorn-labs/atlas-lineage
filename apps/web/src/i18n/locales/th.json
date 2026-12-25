@@ -83,6 +83,7 @@
     "sectionRelations": "ความสัมพันธ์",
     "born": "เกิด",
     "died": "ถึงแก่กรรม",
+    "diedOn": "ถึงแก่กรรม {{date}}",
     "removeRelation": "ลบ",
     "editAction": "แก้ไข",
     "addRelationAction": "เพิ่มความสัมพันธ์",
@@ -511,7 +512,9 @@
       "phone": "เช่น 081 234 5678",
       "email": "เช่น name@example.com",
       "website": "เช่น example.com",
-      "account": "ชื่อบัญชีหรือลิงก์"
+      "line": "ไอดี LINE",
+      "whatsapp": "เช่น +66 81 234 5678",
+      "other": "เบอร์ ชื่อ หรือลิงก์"
     },
     "types": {
       "phone": "โทรศัพท์",
@@ -527,6 +530,7 @@
       "telegram": "Telegram",
       "website": "เว็บไซต์",
       "other": "อื่นๆ"
-    }
+    },
+    "linkRequired": "วางลิงก์โปรไฟล์ {{name}}"
   }
 }

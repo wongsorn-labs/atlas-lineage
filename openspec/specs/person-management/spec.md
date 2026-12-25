@@ -157,13 +157,21 @@ The system SHALL store an optional job title and up to 30 contact channels per p
 - **WHEN** a client sends a channel with an unknown type, an empty value or a value over 200 characters, or sends more than 30 channels
 - **THEN** the system responds with `400 Bad Request` and saves nothing
 
+#### Scenario: Social account without a link
+- **WHEN** a Facebook, Instagram, X, TikTok, YouTube, LinkedIn or Telegram channel holds something other than a web link
+- **THEN** the form asks for the link to the profile and the API responds with `400 Bad Request`, while a LINE channel takes the ID
+
 #### Scenario: Replacing the list
 - **WHEN** a client PATCHes `contactChannels`
 - **THEN** the sent list replaces the stored one, null empties it, and leaving it out keeps it
 
 #### Scenario: Opening a channel
-- **WHEN** the card shows a phone number, an email, an account name or a web address
-- **THEN** it links to the call, the mail or the page, and a value that is none of these, such as a display name or a `javascript:` address, is shown as plain text
+- **WHEN** the card shows a phone number, an email, a LINE ID or a web address
+- **THEN** it links to the call, the mail or the page, and a value that is none of these, such as a phone number with words in it or a `javascript:` address, is shown as plain text
+
+#### Scenario: Icons on the card
+- **WHEN** the card shows basics or contact channels
+- **THEN** an icon stands in for each label, a social profile is shown as its logo alone (with the label when it has one), and screen readers still get the words
 
 ### Requirement: Age On The Card
 The person card SHALL show the age of anyone whose birth year is known.

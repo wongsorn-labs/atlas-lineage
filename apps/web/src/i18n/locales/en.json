@@ -86,6 +86,7 @@
     "sectionRelations": "Relationships",
     "born": "Born",
     "died": "Died",
+    "diedOn": "Died {{date}}",
     "removeRelation": "Remove",
     "editAction": "Edit",
     "addRelationAction": "Add relationship",
@@ -520,7 +521,9 @@
       "phone": "e.g. 081 234 5678",
       "email": "e.g. name@example.com",
       "website": "e.g. example.com",
-      "account": "Account name or link"
+      "line": "LINE ID",
+      "whatsapp": "e.g. +66 81 234 5678",
+      "other": "Number, name or link"
     },
     "types": {
       "phone": "Phone",
@@ -536,6 +539,7 @@
       "telegram": "Telegram",
       "website": "Website",
       "other": "Other"
-    }
+    },
+    "linkRequired": "Paste the link to the {{name}} profile"
   }
 }

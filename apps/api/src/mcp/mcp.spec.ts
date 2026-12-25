@@ -256,6 +256,7 @@ describe('MCP server', () => {
       const contacts = [{ type: 'phone', value: '081 234 5678', label: 'work' }, { type: 'phone', value: '02 000 0000' }];
       await call('update_person', { personId: 3, jobTitle: 'Accountant', contacts });
       expect(db.updatePerson).toHaveBeenCalledWith(3, CONTACTS, { jobTitle: 'Accountant', contactChannels: contacts });
+      expect((await call('update_person', { personId: 3, contacts: [{ type: 'facebook', value: 'Win' }] })).error).toContain('link to the profile');
       await call('update_person', { personId: 3, contacts: [] });
       expect(db.updatePerson).toHaveBeenLastCalledWith(3, CONTACTS, { contactChannels: [] });
       await call('add_person', { nickname: 'Fah', contacts });
