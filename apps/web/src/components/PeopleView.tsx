@@ -100,7 +100,7 @@ export function PeopleView({ persons: familyPersons, selectedPerson, onSelectPer
                 placeholder={t('people.filterPlaceholder')}
                 aria-label={t('people.filterAria')}
                 data-testid="people-filter"
-                className="input-glass h-10 w-full pl-8 text-sm"
+                className="input-glass h-10 w-full pl-8 text-base md:text-sm"
               />
             </div>
             <Select

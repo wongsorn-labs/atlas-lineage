@@ -174,7 +174,7 @@ capabilities:
 
   - name: navigation
     spec: specs/navigation/spec.md
-    requirements: 7
+    requirements: 8
     status: implemented
     notes: >-
       Replaces the sidebar with one top bar, five views and a side-panel

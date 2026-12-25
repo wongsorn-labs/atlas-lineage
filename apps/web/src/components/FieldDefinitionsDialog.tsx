@@ -84,14 +84,14 @@ export function FieldDefinitionsDialog({ treeId, canEdit }: FieldDefinitionsDial
           <div className="grid grid-cols-2 gap-2">
             <div>
               <Label htmlFor="field-type">{t('fields.type')}</Label>
-              <select id="field-type" className="h-8 w-full rounded-lg border border-(--border) bg-transparent px-2 text-sm"
+              <select id="field-type" className="h-8 w-full rounded-lg border border-(--border) bg-transparent px-2 text-base md:text-sm"
                 value={valueType} onChange={(e) => setValueType(e.target.value as FieldValueType)}>
                 {VALUE_TYPES.map((v) => <option key={v} value={v}>{v}</option>)}
               </select>
             </div>
             <div>
               <Label htmlFor="field-visibility">{t('fields.visibility')}</Label>
-              <select id="field-visibility" className="h-8 w-full rounded-lg border border-(--border) bg-transparent px-2 text-sm"
+              <select id="field-visibility" className="h-8 w-full rounded-lg border border-(--border) bg-transparent px-2 text-base md:text-sm"
                 value={visibility} onChange={(e) => setVisibility(e.target.value as FieldVisibility)}>
                 <option value="members">{t('fields.visibleToMembers')}</option>
                 <option value="restricted">{t('fields.visibleToEditors')}</option>

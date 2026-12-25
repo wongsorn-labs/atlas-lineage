@@ -58,6 +58,21 @@ The system SHALL open a person's card in a side panel (a bottom sheet on phones)
 - **WHEN** the user deletes a person or removes a relationship
 - **THEN** a confirmation dialog is shown before anything is removed
 
+### Requirement: The Page Stays Still Behind A Dialog
+The system SHALL keep the page behind an open dialog from moving when the user drags a finger on the dimmed area or on the dialog, including on iOS Safari, and SHALL keep scrolling inside the dialog working.
+
+#### Scenario: Dragging outside the dialog
+- **WHEN** a dialog is open on a phone and the user drags a finger on the dimmed area around it
+- **THEN** the page behind does not move
+
+#### Scenario: Scrolling a tall dialog past its end
+- **WHEN** the user scrolls a dialog that is taller than the screen until it reaches its end and keeps dragging
+- **THEN** the dialog stops there and the page behind does not move
+
+#### Scenario: Tapping a field on a phone
+- **WHEN** the user taps a text field or a native select on a phone-sized screen
+- **THEN** its text is at least 16px, so iOS Safari does not zoom the page in
+
 ### Requirement: Hierarchy View
 The system SHALL show the relatives of a chosen person grouped by generation, oldest first, with each person's photo, name and relationship label.
 
