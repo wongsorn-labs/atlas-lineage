@@ -1,3 +1,10 @@
+## [0.6.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.6.0...v0.6.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **web:** apply new versions on refresh ([e981239](https://github.com/wongsorn-labs/atlas-lineage/commit/e981239f8671f87ae1fa0193dec13eeed23d761b))
+
 # [0.6.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.2...v0.6.0) (2026-12-25)
 
 
