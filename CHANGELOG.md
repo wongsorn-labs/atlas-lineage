@@ -1,3 +1,12 @@
+# [0.7.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.6.1...v0.7.0) (2026-12-25)
+
+
+### Features
+
+* **api:** add read-only mcp server for claude ([f9f1920](https://github.com/wongsorn-labs/atlas-lineage/commit/f9f19206b2164f3ff1e02888c95417b3d683865a))
+* **api:** let claude add and edit people ([2d63df4](https://github.com/wongsorn-labs/atlas-lineage/commit/2d63df44df3091d8ecd46e71764719d1c53d5c42))
+* **web:** edit a saved period on the timeline ([6b0620d](https://github.com/wongsorn-labs/atlas-lineage/commit/6b0620df412b0f5fd08a62d71c8fb7dcdfd231e5))
+
 ## [0.6.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.6.0...v0.6.1) (2026-12-25)
 
 
