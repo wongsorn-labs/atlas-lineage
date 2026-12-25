@@ -8,7 +8,7 @@ import {
   pinForBirthPlace,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import type {
-  FieldDefinition, KnowledgePeriod, MatchReason, PersonAttributes, PersonMatch, TimelinePerson, UpdatePersonInput,
+  ContactChannelInput, FieldDefinition, KnowledgePeriod, MatchReason, PersonAttributes, PersonMatch, TimelinePerson, UpdatePersonInput,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import { PersonsService } from '../persons/persons.service';
 
@@ -30,8 +30,10 @@ export interface TimelineFilter {
 /** What a connected app may set. Photos and map coordinates are left to the app. */
 export interface PersonChanges extends Pick<
   UpdatePersonInput,
-  'nickname' | 'name' | 'gender' | 'birthYear' | 'birthMonth' | 'birthDay' | 'deathYear' | 'deathMonth' | 'deathDay' | 'birthPlace' | 'notes'
+  'nickname' | 'name' | 'gender' | 'birthYear' | 'birthMonth' | 'birthDay' | 'deathYear' | 'deathMonth' | 'deathDay' | 'birthPlace' | 'jobTitle' | 'notes'
 > {
+  /** The whole list of phones, emails and social accounts; it replaces the old one. */
+  contacts?: ContactChannelInput[];
   /** Custom fields by the label the user knows them by; null empties one. */
   details?: { label: string; value: string | number | null }[];
 }
@@ -51,6 +53,8 @@ function describeReason(reason: MatchReason): string {
     case 'nickname': return 'nickname';
     case 'name': return 'full name';
     case 'birthPlace': return `birth place: ${reason.value}`;
+    case 'jobTitle': return `job title: ${reason.value}`;
+    case 'contact': return `${reason.type}: ${reason.value}`;
     case 'field': return `${reason.label}: ${reason.value}`;
     case 'group': return `known through: ${reason.value}`;
   }
@@ -105,7 +109,7 @@ export class McpDataService {
       total: matches.length,
       people: matches.slice(filter.offset, filter.offset + filter.limit).map(({ person, reason }) => ({
         ...this.summary(person),
-        ...known({ birthYear: person.birthYear, birthPlace: person.birthPlace }),
+        ...known({ birthYear: person.birthYear, birthPlace: person.birthPlace, jobTitle: person.jobTitle }),
         knownThrough: groupsOf(person.id),
         ...(query ? { matchedOn: describeReason(reason) } : {}),
       })),
@@ -123,8 +127,10 @@ export class McpDataService {
         born: partialDate(person.birthYear, person.birthMonth, person.birthDay, person.birthTime),
         died: partialDate(person.deathYear, person.deathMonth, person.deathDay, person.deathTime),
         birthPlace: person.birthPlace,
+        jobTitle: person.jobTitle,
         notes: person.notes,
       }),
+      contacts: person.contactChannels.map((channel) => known(channel)),
       hasPhoto: person.photo !== null,
       details: fields.flatMap((field) => {
         const value = person.attributes[field.key];
@@ -181,12 +187,13 @@ export class McpDataService {
   }
 
   /** Adds someone to the user's contacts, or to a Family they can edit. */
-  async addPerson(userId: string, { familyId, details, ...values }: PersonChanges & { nickname: string; familyId?: number }) {
+  async addPerson(userId: string, { familyId, details, contacts, ...values }: PersonChanges & { nickname: string; familyId?: number }) {
     if (familyId !== undefined) await this.assertCanEditFamily(userId, familyId);
     const treeId = familyId ?? (await ensureContactsSpace(userId));
     const created = await this.persons.create({
       ...values,
       treeId,
+      ...(contacts ? { contactChannels: contacts } : {}),
       ...(values.birthPlace ? pinForBirthPlace(values.birthPlace, '', { birthLat: null, birthLng: null }) : {}),
       ...(details ? { attributes: await this.withDetails({}, details, treeId) } : {}),
     });
@@ -194,16 +201,17 @@ export class McpDataService {
   }
 
   /** Changes only what is given; everything else about the person stays. */
-  async updatePerson(userId: string, personId: number, { details, ...values }: PersonChanges) {
+  async updatePerson(userId: string, personId: number, { details, contacts, ...values }: PersonChanges) {
     const person = this.pick(await findTimelinePeople(userId), personId);
     if (!person.isContact) await this.assertCanEditFamily(userId, person.treeId);
-    if (details === undefined && Object.values(values).every((value) => value === undefined)) {
+    if (details === undefined && contacts === undefined && Object.values(values).every((value) => value === undefined)) {
       throw new BadRequestException('Nothing to change');
     }
     await this.persons.update(personId, person.treeId, {
       // The full name of someone added by nickname alone is a copy of it, so the two change together.
       ...(values.nickname && person.name === person.nickname ? { name: values.nickname } : {}),
       ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)),
+      ...(contacts ? { contactChannels: contacts } : {}),
       ...(values.birthPlace !== undefined ? pinForBirthPlace(values.birthPlace ?? '', person.birthPlace ?? '', person) : {}),
       ...(details ? { attributes: await this.withDetails(person.attributes, details, person.treeId) } : {}),
     });

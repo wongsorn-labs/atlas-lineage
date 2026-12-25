@@ -120,7 +120,16 @@
     "coordinatesInvalid": "ละติจูดต้องอยู่ระหว่าง -90 ถึง 90 และลองจิจูดระหว่าง -180 ถึง 180",
     "notesPlaceholder": "เรื่องที่อยากจดไว้",
     "fieldDatePlaceholder": "ปี หรือ ปี-เดือน-วัน เช่น 1990-05-21",
-    "saveFailed": "บันทึกไม่สำเร็จ ลองอีกครั้ง"
+    "saveFailed": "บันทึกไม่สำเร็จ ลองอีกครั้ง",
+    "jobTitle": "ตำแหน่งงาน",
+    "jobTitlePlaceholder": "เช่น นักบัญชี ธนาคารสยาม",
+    "foldContact": "งานและการติดต่อ",
+    "foldContactHint": "เบอร์โทร อีเมล LINE…",
+    "sectionContact": "ช่องทางติดต่อ",
+    "age_other": "อายุ {{count}} ปี",
+    "ageAbout_other": "อายุประมาณ {{count}} ปี",
+    "ageAtDeath_other": "อายุ {{count}} ปี",
+    "ageAtDeathAbout_other": "อายุประมาณ {{count}} ปี"
   },
   "relationship": {
     "addTitle": "ใครเกี่ยวข้องกับ{{name}}",
@@ -364,7 +373,7 @@
   "consent": {
     "title": "ให้ {{app}} ดูและแก้ไขข้อมูลคนที่คุณรู้จักไหม",
     "account": "เข้าสู่ระบบด้วย {{email}}",
-    "readPeople": "อ่านข้อมูลคนในครอบครัวและคนรู้จักของคุณ รวมถึงโน้ตและรายละเอียด",
+    "readPeople": "อ่านข้อมูลคนในครอบครัวและคนรู้จักของคุณ รวมถึงโน้ต เบอร์โทร อีเมล และรายละเอียดอื่น",
     "readTimeline": "อ่านไทม์ไลน์ของคุณ ว่ารู้จักใครผ่านกลุ่มไหนและช่วงปีใด",
     "editPeople": "เพิ่มคนใหม่ และแก้ไขข้อมูลคนที่คุณแก้ไขได้",
     "noChanges": "ลบคน แก้ความสัมพันธ์ แก้ไทม์ไลน์ หรือดูรูปถ่ายไม่ได้",
@@ -489,5 +498,35 @@
     "moveButton": "ย้าย",
     "partOfLineage": "ย้ายไม่ได้ คนนี้ยังมีความสัมพันธ์ หรือเชื่อมกับต้นไม้ครอบครัวอื่นอยู่",
     "deleteWarning": "จะลบคนนี้ออกจากคนรู้จัก พร้อมช่วงเวลาของเขาในไทม์ไลน์ การกระทำนี้ย้อนกลับไม่ได้"
+  },
+  "contactChannel": {
+    "type": "ประเภท",
+    "label": "ป้ายกำกับ",
+    "labelPlaceholder": "เช่น ที่ทำงาน",
+    "remove": "ลบ{{name}}",
+    "addPhone": "เบอร์โทร",
+    "addEmail": "อีเมล",
+    "addSocial": "โซเชียล",
+    "placeholders": {
+      "phone": "เช่น 081 234 5678",
+      "email": "เช่น name@example.com",
+      "website": "เช่น example.com",
+      "account": "ชื่อบัญชีหรือลิงก์"
+    },
+    "types": {
+      "phone": "โทรศัพท์",
+      "email": "อีเมล",
+      "line": "LINE",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "x": "X",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "website": "เว็บไซต์",
+      "other": "อื่นๆ"
+    }
   }
 }

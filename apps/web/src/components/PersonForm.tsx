@@ -11,11 +11,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { PERIOD_MAX_YEAR, PERIOD_MIN_YEAR } from '@wongsorn-labs/atlas-lineage-shared';
-import type { FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
+import {
+  CONTACT_CHANNELS_MAX, CONTACT_CHANNEL_TYPES, CONTACT_LABEL_MAX, CONTACT_VALUE_MAX, JOB_TITLE_MAX, PERIOD_MAX_YEAR, PERIOD_MIN_YEAR,
+} from '@wongsorn-labs/atlas-lineage-shared';
+import type { ContactChannel, FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
 import { THAI_PROVINCES, findThaiProvince, pinForBirthPlace } from '@wongsorn-labs/atlas-lineage-shared';
 import { cn } from '@/lib/utils';
+import { ContactChannelFields } from './ContactChannelFields';
 import { PhotoCropper } from './PhotoCropper';
 
 const GENDERS: Gender[] = ['male', 'female', 'unspecified'];
@@ -30,6 +33,12 @@ const schema = z.object({
   nickname: z.string().trim().min(1),
   name: z.string().optional(),
   attributes: z.record(z.string(), z.string().nullable()).optional(),
+  jobTitle: z.string().trim().max(JOB_TITLE_MAX).optional(),
+  contactChannels: z.array(z.object({
+    type: z.enum(CONTACT_CHANNEL_TYPES),
+    value: z.string().trim().max(CONTACT_VALUE_MAX),
+    label: z.string().trim().max(CONTACT_LABEL_MAX),
+  })).max(CONTACT_CHANNELS_MAX),
   gender: z.enum(['male', 'female', 'unspecified']).nullable().optional(),
   birthYear: z.preprocess(toNum, z.number().int().positive().nullable().optional()),
   birthMonth: z.preprocess(toNum, z.number().int().min(1).max(12).nullable().optional()),
@@ -45,8 +54,8 @@ const schema = z.object({
   notes: z.string().optional(),
 });
 
-type FormValues = z.infer<typeof schema>;
-export type PersonFormValues = FormValues & { photo: string | null };
+export type FormValues = z.infer<typeof schema>;
+export type PersonFormValues = Omit<FormValues, 'contactChannels'> & { contactChannels: ContactChannel[]; photo: string | null };
 
 /** The group a new person is known through, and since which (Gregorian) year. */
 export interface KnownThrough {
@@ -124,6 +133,8 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
           attributes: Object.fromEntries(
             Object.entries(initial.attributes ?? {}).map(([k, v]) => [k, v == null ? null : String(v)]),
           ),
+          jobTitle: initial.jobTitle ?? '',
+          contactChannels: (initial.contactChannels ?? []).map((c) => ({ ...c, label: c.label ?? '' })),
           gender: initial.gender ?? 'unspecified',
           birthYear: displayYear(initial.birthYear),
           birthMonth: initial.birthMonth ?? undefined,
@@ -138,7 +149,7 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
           birthPlace: initial.birthPlace ?? '',
           notes: initial.notes ?? '',
         }
-      : { gender: 'unspecified' },
+      : { gender: 'unspecified', contactChannels: [] },
   });
 
   const [birthPlace, birthLat, birthLng] = watch(['birthPlace', 'birthLat', 'birthLng']);
@@ -173,9 +184,12 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
           deathYear: values.deathYear != null ? toGregorianYear(values.deathYear) : values.deathYear,
         }
       : values;
+    const contactChannels = values.contactChannels
+      .filter((c) => c.value !== '')
+      .map((c) => ({ ...c, label: c.label || null }));
     setSaveFailed(false);
     try {
-      await onSubmit({ ...converted, photo }, known);
+      await onSubmit({ ...converted, contactChannels, photo }, known);
     } catch {
       setSaveFailed(true);
     }
@@ -319,6 +333,25 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
           {knownError && <ErrorText>{t('person.knownInvalid', { min: minYear, max: maxYear })}</ErrorText>}
         </div>
       )}
+
+      <Fold
+        title={t('person.foldContact')}
+        hint={t('person.foldContactHint')}
+        defaultOpen={Boolean(initial && (initial.jobTitle || initial.contactChannels?.length))}
+        hasError={Boolean(errors.jobTitle || errors.contactChannels)}
+      >
+        <div>
+          <Label htmlFor="jobTitle">{t('person.jobTitle')}</Label>
+          <Input id="jobTitle" data-testid="job-title-input" className={FIELD} maxLength={JOB_TITLE_MAX} placeholder={t('person.jobTitlePlaceholder')} {...register('jobTitle')} />
+        </div>
+        <ContactChannelFields
+          control={control}
+          register={register}
+          types={(watch('contactChannels') ?? []).map((c) => c.type)}
+          fieldClass={FIELD}
+          selectClass={NATIVE_SELECT}
+        />
+      </Fold>
 
       <Fold
         title={t('person.foldLife')}

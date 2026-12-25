@@ -71,10 +71,10 @@ test('an app signs in through the consent page and then finds, adds and edits pe
   const { people } = await call('search_people', { query: 'kbank' });
   expect(people).toMatchObject([{ nickname: 'Win', contact: true, matchedOn: 'known through: KBank office' }]);
 
-  const added = await call('add_person', { nickname: 'Fah', birthPlace: 'เชียงใหม่', notes: 'Met at a wedding' });
+  const added = await call('add_person', { nickname: 'Fah', birthPlace: 'เชียงใหม่', notes: 'Met at a wedding', contacts: [{ type: 'line', value: 'fah.cm' }] });
   expect(added).toMatchObject({ nickname: 'Fah', contact: true });
   const edited = await call('update_person', { personId: added.id, birthYear: 1990 });
-  expect(edited).toMatchObject({ born: { year: 1990 }, birthPlace: 'เชียงใหม่', notes: 'Met at a wedding' });
+  expect(edited).toMatchObject({ born: { year: 1990 }, contacts: [{ type: 'line', value: 'fah.cm' }], birthPlace: 'เชียงใหม่', notes: 'Met at a wedding' });
   await client.close();
 
   // The app's token works through the MCP server and opens nothing else.

@@ -1,6 +1,7 @@
-import { IsString, IsNumber, IsObject, IsOptional, IsIn, Matches, Min, Max, IsInt, IsPositive, MinLength, MaxLength } from 'class-validator';
-import { PHOTO_DATA_URL_PATTERN, PHOTO_MAX_CHARS } from '@wongsorn-labs/atlas-lineage-shared';
+import { ArrayMaxSize, IsArray, IsString, IsNumber, IsObject, IsOptional, IsIn, Matches, Min, Max, IsInt, IsPositive, MinLength, MaxLength, ValidateNested } from 'class-validator';
+import { CONTACT_CHANNELS_MAX, JOB_TITLE_MAX, PHOTO_DATA_URL_PATTERN, PHOTO_MAX_CHARS } from '@wongsorn-labs/atlas-lineage-shared';
 import { Type } from 'class-transformer';
+import { ContactChannelDto } from './contact-channel.dto';
 
 const GENDERS = ['male', 'female', 'unspecified'] as const;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
@@ -23,6 +24,18 @@ export class CreatePersonDto {
   @IsOptional()
   @IsObject()
   attributes?: Record<string, string | number | null>;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(JOB_TITLE_MAX)
+  jobTitle?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(CONTACT_CHANNELS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => ContactChannelDto)
+  contactChannels?: ContactChannelDto[] | null;
 
   @IsOptional()
   @MaxLength(PHOTO_MAX_CHARS)

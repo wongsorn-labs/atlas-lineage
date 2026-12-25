@@ -66,6 +66,8 @@ export const persons = pgTable('persons', {
   name: text('name').notNull(),
   nickname: text('nickname'),
   attributes: text('attributes'),
+  jobTitle: text('job_title'),
+  contactChannels: text('contact_channels'),
   photo: text('photo'),
   gender: genderEnum('gender'),
   birthYear: integer('birth_year'),

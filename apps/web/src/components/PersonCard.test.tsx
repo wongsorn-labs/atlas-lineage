@@ -20,7 +20,7 @@ const NUENG_IS_PARENT: Relationship[] = [
   { id: 7, treeId: 1, personId: 2, relatedPersonId: 1, type: 'parent', side: null, createdAt: '' },
 ];
 
-const setup = ({ relationships = NUENG_IS_PARENT, ...props }: { readOnly?: boolean; relationships?: Relationship[] } = {}) => {
+const setup = ({ relationships = NUENG_IS_PARENT, ...props }: { person?: Person; readOnly?: boolean; relationships?: Relationship[] } = {}) => {
   vi.spyOn(api.persons, 'list').mockResolvedValue([ball, nueng]);
   vi.spyOn(api.relationships, 'byPerson').mockResolvedValue(relationships);
   const onSelect = vi.fn();
@@ -41,6 +41,23 @@ describe('PersonCard', () => {
     expect(onSelect).toHaveBeenLastCalledWith(nueng);
     await userEvent.click(screen.getByRole('button', { name: 'Close card' }));
     expect(onSelect).toHaveBeenLastCalledWith(null);
+  });
+
+  it('links the contacts that can be opened and shows the job title and age', async () => {
+    const year = new Date().getFullYear() - 30;
+    setup({
+      person: {
+        ...ball, birthYear: year, jobTitle: 'Accountant',
+        contactChannels: [
+          { type: 'phone', value: '081 234 5678', label: 'work' },
+          { type: 'website', value: 'javascript:alert(1)', label: null },
+        ],
+      } as Person,
+    });
+    expect(await screen.findByTestId('person-job-title')).toHaveTextContent('Accountant');
+    expect(screen.getByRole('link', { name: '081 234 5678' })).toHaveAttribute('href', 'tel:0812345678');
+    expect(screen.getByText('javascript:alert(1)').closest('a')).toBeNull();
+    expect(screen.getByTestId('person-age')).toHaveTextContent('(about 30 years old)');
   });
 
   it('keeps every delete action behind the more menu', async () => {

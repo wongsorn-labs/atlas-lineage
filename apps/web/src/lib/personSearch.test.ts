@@ -47,6 +47,19 @@ describe('matchPerson', () => {
     expect(matchPerson(person(1, null, { name: 'Ada' }), 'ada', ctx())).toEqual({ kind: 'nickname' });
   });
 
+  it('matches the job title and contact details', () => {
+    const p = person(1, 'Nok', {
+      jobTitle: 'Accountant',
+      contactChannels: [{ type: 'email', value: 'nok@siam.test', label: 'Work' }, { type: 'phone', value: '081-234 5678', label: null }],
+    });
+    expect(matchPerson(p, 'account', ctx())).toEqual({ kind: 'jobTitle', value: 'Accountant' });
+    expect(matchPerson(p, 'siam.test', ctx())).toEqual({ kind: 'contact', type: 'email', value: 'nok@siam.test' });
+    const phone = { kind: 'contact', type: 'phone', value: '081-234 5678' };
+    expect(matchPerson(p, '0812345678', ctx())).toEqual(phone);
+    expect(matchPerson(p, '+66 81 234 5678', ctx())).toEqual(phone);
+    expect(matchPerson(p, '0899', ctx())).toBeNull();
+  });
+
   it('matches full name and birth place', () => {
     expect(matchPerson(person(1, 'Nok', { name: 'Siriporn' }), 'siri', ctx())).toEqual({ kind: 'name', value: 'Siriporn' });
     expect(matchPerson(person(1, 'Nok', { birthPlace: 'Chiang Mai' }), 'chiang', ctx())).toEqual({

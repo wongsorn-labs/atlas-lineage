@@ -123,7 +123,20 @@
     "coordinatesInvalid": "Latitude is -90 to 90 and longitude is -180 to 180",
     "notesPlaceholder": "Anything you want to remember",
     "fieldDatePlaceholder": "YYYY or YYYY-MM-DD",
-    "saveFailed": "Could not save. Please try again."
+    "saveFailed": "Could not save. Please try again.",
+    "jobTitle": "Job title",
+    "jobTitlePlaceholder": "e.g. Accountant, Siam Bank",
+    "foldContact": "Work and contact",
+    "foldContactHint": "Phone, email, LINE…",
+    "sectionContact": "Contact",
+    "age_one": "{{count}} year old",
+    "age_other": "{{count}} years old",
+    "ageAbout_one": "about {{count}} year old",
+    "ageAbout_other": "about {{count}} years old",
+    "ageAtDeath_one": "aged {{count}}",
+    "ageAtDeath_other": "aged {{count}}",
+    "ageAtDeathAbout_one": "aged about {{count}}",
+    "ageAtDeathAbout_other": "aged about {{count}}"
   },
   "relationship": {
     "addTitle": "Who is related to {{name}}?",
@@ -369,7 +382,7 @@
   "consent": {
     "title": "Let {{app}} see and edit the people you know?",
     "account": "Signed in as {{email}}",
-    "readPeople": "Read the people in your Families and contacts, with their notes and details",
+    "readPeople": "Read the people in your Families and contacts, with their notes, phone numbers, emails and other details",
     "readTimeline": "Read your timeline: who you knew, through which group and when",
     "editPeople": "Add people, and edit those you can edit yourself",
     "noChanges": "It cannot delete anyone, change relationships or your timeline, or see photos",
@@ -494,5 +507,35 @@
     "moveButton": "Move",
     "partOfLineage": "Can't move this person: they still have relationships, or are linked to another family tree.",
     "deleteWarning": "This removes the person from your contacts, with their periods on your timeline. This cannot be undone."
+  },
+  "contactChannel": {
+    "type": "Type",
+    "label": "Label",
+    "labelPlaceholder": "e.g. work",
+    "remove": "Remove {{name}}",
+    "addPhone": "Phone",
+    "addEmail": "Email",
+    "addSocial": "Social media",
+    "placeholders": {
+      "phone": "e.g. 081 234 5678",
+      "email": "e.g. name@example.com",
+      "website": "e.g. example.com",
+      "account": "Account name or link"
+    },
+    "types": {
+      "phone": "Phone",
+      "email": "Email",
+      "line": "LINE",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "x": "X",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "website": "Website",
+      "other": "Other"
+    }
   }
 }

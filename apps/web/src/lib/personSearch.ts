@@ -15,6 +15,10 @@ export function describeMatch(reason: MatchReason, t: TFunction): string | null 
       return reason.value;
     case 'birthPlace':
       return t('people.matchBirthPlace', { place: reason.value });
+    case 'jobTitle':
+      return reason.value;
+    case 'contact':
+      return `${t(`contactChannel.types.${reason.type}`)}: ${reason.value}`;
     case 'field':
       return `${reason.label}: ${reason.value}`;
     case 'group':

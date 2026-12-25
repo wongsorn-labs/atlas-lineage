@@ -2,7 +2,9 @@
 
 ## Purpose
 Protect sensitive person fields (`birthPlace`, `notes`, `photo`, and the custom-field `attributes` blob) at rest using AES-256-GCM, transparent to callers of the persons queries.
+
 ## Requirements
+
 ### Requirement: Encrypt Sensitive Person Fields At Rest
 The system SHALL encrypt the `birthPlace`, `notes` and `photo` fields and the whole `attributes` blob (custom-field values, stored as one JSON string) of every person using AES-256-GCM before persisting them, and SHALL decrypt them on read.
 
@@ -17,6 +19,7 @@ The system SHALL encrypt the `birthPlace`, `notes` and `photo` fields and the wh
 #### Scenario: Attributes are not readable in the database
 - **WHEN** a person is saved with custom-field values
 - **THEN** the `persons.attributes` column holds only the encrypted string, never the plaintext values
+
 ### Requirement: Null and Empty Values Bypass Encryption
 The system SHALL store null and empty-string values for `birthPlace`/`notes` as SQL NULL without attempting encryption.
 
@@ -38,3 +41,9 @@ The system SHALL treat a value that fails to decrypt (e.g. corrupted ciphertext 
 - **WHEN** a stored `birthPlace` or `notes` value cannot be decrypted with the current `ENCRYPTION_KEY` (e.g. auth tag mismatch)
 - **THEN** the system returns `null` for that field instead of throwing
 
+### Requirement: Encrypt Job Title And Contact Channels
+The system SHALL encrypt a person's job title and contact channels at rest in the same way as `birthPlace` and `attributes`, and SHALL store SQL NULL when they are empty.
+
+#### Scenario: Not readable in the database
+- **WHEN** a person is saved with a job title and contact channels
+- **THEN** the `job_title` and `contact_channels` columns hold only encrypted strings
