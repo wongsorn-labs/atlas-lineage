@@ -1,3 +1,10 @@
+# [0.6.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.2...v0.6.0) (2026-12-25)
+
+
+### Features
+
+* **web:** share one timeline across families ([bbfc342](https://github.com/wongsorn-labs/atlas-lineage/commit/bbfc34206c0b5a171bafc5fc3063ac023d8a4c4e))
+
 ## [0.5.2](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.1...v0.5.2) (2026-12-25)
 
 
