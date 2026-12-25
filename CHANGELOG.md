@@ -1,3 +1,10 @@
+## [0.8.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.8.0...v0.8.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **web:** keep the page still behind dialogs ([9019979](https://github.com/wongsorn-labs/atlas-lineage/commit/9019979dd6cb821e0736bdcdfabda17fd1e61edf))
+
 # [0.8.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.7.0...v0.8.0) (2026-12-25)
 
 
