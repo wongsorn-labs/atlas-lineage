@@ -12,7 +12,7 @@ The system SHALL authenticate users against Supabase Auth using email and passwo
 
 #### Scenario: Invalid credentials
 - **WHEN** a client POSTs `/api/auth/login` with incorrect credentials
-- **THEN** the system does not set session cookies and returns an error
+- **THEN** the system does not set session cookies and returns `401 Unauthorized`, and the sign-in form shows the reason
 
 ### Requirement: Google OAuth Sign-In
 The system SHALL support signing in via Google OAuth through the Supabase client SDK from the browser, and SHALL complete the round trip by exchanging the resulting client-side Supabase session for the same httpOnly cookie session the password sign-in flow produces.

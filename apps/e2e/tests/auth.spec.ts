@@ -16,8 +16,15 @@ test('unauthenticated visitor sees the login page', async ({ page }) => {
 test('invalid credentials show an error and stay on the login page', async ({ page }) => {
   await page.goto('/');
   await signInViaUi(page, E2E_TEST_EMAIL, 'wrong-password');
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText(/invalid login credentials/i);
   await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
+});
+
+test('the login endpoint answers 401 to a wrong password', async ({ request }) => {
+  const res = await request.post(`${API_URL}/auth/login`, {
+    data: { email: E2E_TEST_EMAIL, password: 'wrong-password' },
+  });
+  expect(res.status()).toBe(401);
 });
 
 test('valid credentials sign in, and the session survives a reload', async ({ page }) => {

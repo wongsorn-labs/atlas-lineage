@@ -211,7 +211,7 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 - **API & DB**: Jest + ts-jest. Test files use the `.spec.ts` suffix. NestJS services are tested with `@nestjs/testing`; the db module is mocked with `jest.mock`.
 - **Web**: Vitest + React Testing Library + jsdom. MSW (`src/test/mocks/`) intercepts fetch calls. Setup file: `src/test/setup.ts`.
-- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config starts a mock Supabase Auth server (`mock-supabase-server.js`), the API and the web dev server, and `global-setup.ts` runs migrations against `DATABASE_URL` (default: the docker-compose database). Each test logs in as the mock user, works in that user's first tree (creating one if there is none) and empties its people, relationships and groups first, so **point `DATABASE_URL` at a scratch database**. Run with `DATABASE_URL=… ENCRYPTION_KEY=… pnpm test:e2e` (set `PLAYWRIGHT_CHROMIUM_PATH` if Chromium is pre-installed). It is not run in CI, so it can drift: it covers sign-in, people, relationships, custom fields, photos and the timeline.
+- **E2E**: Playwright. Tests live in `apps/e2e/tests/`. The config starts a mock Supabase Auth server (`mock-supabase-server.js`), the API and the web dev server, and `global-setup.ts` runs migrations against `DATABASE_URL` (default: the docker-compose database). Each test logs in as the mock user, works in that user's first tree (creating one if there is none) and empties its people, relationships and groups first, so **point `DATABASE_URL` at a scratch database**. Run with `DATABASE_URL=… ENCRYPTION_KEY=… pnpm test:e2e` (set `PLAYWRIGHT_CHROMIUM_PATH` if Chromium is pre-installed). CI runs it on every PR (`Build & E2E Tests` in `test.yml`): it covers sign-in, people, relationships, custom fields, photos and the timeline.
 - **Prod smoke E2E**: `apps/e2e/playwright.prod.config.ts` runs `apps/e2e/tests/prod/*.spec.ts` against the deployed prod build (no webServer/globalSetup). The health check, login page and anonymous-access tests hit the real API. Production only offers Google sign-in, which a test cannot complete, so signed-in tests use a mocked session, tree, persons and relationships from `tests/prod/mock-data-api.ts` (installed through the `mockDataStore`/`signedInPage` fixtures in `tests/prod/fixtures.ts`), and every other `/api` call is refused. The suite therefore does not cover real sign-in or the database. `.github/workflows/e2e-prod.yml` runs it daily and on PRs that change the suite. `tests/prod/` is excluded from the regular `playwright.config.ts` run via `testIgnore`. They drive the top-bar UI (nickname field, people found by search, sign-out in the user menu); the mock also answers the hierarchy endpoint.
 
 
@@ -268,8 +268,8 @@ GitHub Actions (`.github/workflows/test.yml`):
 
 - **Triggers**: push to `main`, `master`, `claude/**`; pull requests targeting `main` or `master`.
 - **Runtime**: Node 22, pnpm 10.
-- **Steps**: install → commitlint on PR commits → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
-- E2E tests are **not** run in CI (no PostgreSQL service is provisioned in the workflow).
+- **`Unit & Integration Tests` job**: install → commitlint on PR commits → test DB with coverage → test API with coverage → test Web with coverage → upload coverage artifacts (14-day retention).
+- **`Build & E2E Tests` job**: install → Vercel's `buildCommand` → Playwright against a throwaway PostgreSQL 16 service (all migrations are applied to it first). The release waits for both jobs.
 
 ## Commit Conventions
 

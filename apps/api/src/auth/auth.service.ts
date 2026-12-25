@@ -1,6 +1,16 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
-import { createClient, SupabaseClient, type User } from '@supabase/supabase-js';
+import { createClient, SupabaseClient, type AuthError, type User } from '@supabase/supabase-js';
 import { upsertProfile, claimTreeInvitations, createPersonalTreeIfNeeded, getProfile, setPrimaryTree, updateProfileSettings as updateProfileSettingsQuery } from '@wongsorn-labs/atlas-lineage-db';
+
+/**
+ * Supabase answers 4xx when it refuses the credentials: that is the caller's 401. Anything
+ * else (rate limit, outage, no response) is not about them and stays a server error.
+ */
+function authFailure(error: AuthError | null, fallback: string): Error {
+  const status = error?.status ?? 0;
+  if (status >= 400 && status < 500 && status !== 429) return new UnauthorizedException(error!.message);
+  return new Error(error?.message ?? fallback);
+}
 
 @Injectable()
 export class AuthService {
@@ -25,7 +35,7 @@ export class AuthService {
 
   async signIn(email: string, password: string) {
     const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
-    if (error || !data.session) throw new Error(error?.message ?? 'Sign-in failed');
+    if (error || !data.session) throw authFailure(error, 'Sign-in failed');
     await upsertProfile(data.user.id, data.user.email!);
     await this.claimInvitations(data.user);
     await createPersonalTreeIfNeeded(data.user.id);
@@ -40,7 +50,7 @@ export class AuthService {
 
   async refreshSession(refreshToken: string) {
     const { data, error } = await this.supabase.auth.refreshSession({ refresh_token: refreshToken });
-    if (error || !data.session) throw new Error(error?.message ?? 'Refresh failed');
+    if (error || !data.session) throw authFailure(error, 'Refresh failed');
     return {
       accessToken: data.session.access_token,
       refreshToken: data.session.refresh_token,

@@ -55,3 +55,57 @@ jobs:
             apps/api/coverage/
             apps/web/coverage/
           retention-days: 14
+
+  e2e:
+    name: Build & E2E Tests
+    runs-on: ubuntu-latest
+
+    # Same database as docker-compose.yml, which is what the e2e config defaults to.
+    # Playwright's global setup applies every migration to it, so a broken migration fails here.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: atlas_lineage
+          POSTGRES_USER: atlas
+          POSTGRES_PASSWORD: atlas_dev_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atlas -d atlas_lineage"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The command Vercel runs, so a build that would fail there fails here first.
+      - name: Build
+        run: eval "$(jq -r .buildCommand vercel.json)"
+
+      - name: Install Playwright browser
+        run: pnpm --filter @wongsorn-labs/atlas-lineage-e2e exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: pnpm --filter @wongsorn-labs/atlas-lineage-e2e exec playwright test --reporter=list,html
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-e2e
+          path: apps/e2e/playwright-report/
+          retention-days: 14
