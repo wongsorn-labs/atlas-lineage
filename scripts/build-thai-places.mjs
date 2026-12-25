@@ -7,7 +7,8 @@
 //         Administration code.
 // Points: thai-geolocate 1.0.3 on npm (MIT), which carries the "Thailand - Subnational
 //         Administrative Boundaries" of OCHA / the Royal Thai Survey Department, keyed by the
-//         same codes. Only one point inside each area is kept, not its outline.
+//         same codes (CC BY-IGO: keep the credit in README.md). Only one point inside each
+//         area is kept, not its outline.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 

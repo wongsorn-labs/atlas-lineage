@@ -40,3 +40,8 @@ pnpm db:migrate  # apply migrations
 
 - [`CLAUDE.md`](./CLAUDE.md) — architecture, environment setup, commit conventions, full command reference
 - [`openspec/specs/`](./openspec/specs/) — capability specs describing current system behavior (source of truth when they disagree with prose docs)
+
+## Data credits
+
+- **Points of Thai districts and subdistricts** (`packages/shared/src/thaiPlaces/`): derived from [Thailand - Subnational Administrative Boundaries](https://data.humdata.org/dataset/cod-ab-tha), Royal Thai Survey Department and OCHA, [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/), as carried by the npm package [thai-geolocate](https://www.npmjs.com/package/thai-geolocate) (MIT). Changed: one point is kept for each area, not its outline.
+- **Names of Thai districts and subdistricts**: [@nakorncode/thai-geo-db](https://www.npmjs.com/package/@nakorncode/thai-geo-db) (MIT).
