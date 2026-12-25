@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { LogOut, Search, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { APP_VERSION, type Person } from '@wongsorn-labs/atlas-lineage-shared';
+import { APP_VERSION, groupTree, type Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -233,7 +233,7 @@ export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopB
           {viewOnly && contactsTreeId != null && <p className="text-sm text-muted-foreground">{t('contacts.viewerAddsContact')}</p>}
           <PersonForm
             fieldDefinitions={fieldDefinitions}
-            groupNames={groups.map((g) => g.name)}
+            groupNames={groupTree(groups).flatMap(({ group, children }) => [group, ...children]).map((g) => g.name)}
             onSubmit={addPerson}
             onCancel={() => setAddDialog(false)}
             isLoading={createPerson.isPending || updatePerson.isPending || createPeriod.isPending}

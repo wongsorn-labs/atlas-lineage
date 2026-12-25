@@ -1,4 +1,4 @@
-import type { KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
+import type { GroupNode, KnowledgeGroup, KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
 
 export interface TimelineRange {
   min: number;
@@ -41,4 +41,16 @@ export function decadeTicks(range: TimelineRange): number[] {
   const ticks: number[] = [];
   for (let y = first; y <= range.max; y += 10) ticks.push(y);
   return ticks;
+}
+
+/**
+ * Every group id in the order to save after the groups in `siblings` were rearranged: the top-level
+ * groups when `parentId` is null, otherwise that group's subgroups. Subgroups follow their parent.
+ */
+export function orderAfterMove(tree: GroupNode<KnowledgeGroup>[], parentId: number | null, siblings: number[]): number[] {
+  const nodes = parentId === null ? siblings.flatMap((id) => tree.filter((n) => n.group.id === id)) : tree;
+  return nodes.flatMap(({ group, children }) => [
+    group.id,
+    ...(group.id === parentId ? siblings : children.map((c) => c.id)),
+  ]);
 }

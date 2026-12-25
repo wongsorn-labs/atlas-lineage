@@ -107,6 +107,8 @@ export const knowledgeGroups = pgTable('knowledge_groups', {
   /** Lower-cased, whitespace-collapsed name: two groups never differ only by case or spacing. */
   key: text('key').notNull(),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** Set on a subgroup. A parent is never a subgroup itself (GroupsService checks); deleting it leaves its subgroups at the top. */
+  parentId: integer('parent_id').references((): AnyPgColumn => knowledgeGroups.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at').defaultNow(),
 }, (table) => ({
   knowledgeGroupsTreeKeyUidx: uniqueIndex('knowledge_groups_tree_key_uidx').on(table.treeId, table.key),

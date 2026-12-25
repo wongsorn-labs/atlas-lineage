@@ -29,7 +29,7 @@ const contact = { treeId: CONTACTS, viaTreeId: CONTACTS, familyName: null, isCon
 const field = (treeId: number, key: string, label: string) =>
   ({ id: 1, treeId, key, label, category: 'general', valueType: 'text', visibility: 'members', createdBy: null, createdAt: '' }) as FieldDefinition;
 const period = (personId: number, groupId: number, groupName: string, fromYear: number, toYear: number | null): KnowledgePeriod =>
-  ({ id: personId, personId, groupId, groupName, fromYear, toYear, createdAt: '' });
+  ({ id: personId, personId, groupId, groupName, parentGroupId: null, parentGroupName: null, fromYear, toYear, createdAt: '' });
 
 describe('MCP server', () => {
   let app: INestApplication;
@@ -206,6 +206,20 @@ describe('MCP server', () => {
       { name: 'School', people: [{ id: 2, nickname: 'Beam', fromYear: 2001, toYear: 'ongoing' }] },
     ]);
     expect((await call('get_timeline', { fromYear: 2020 })).groups.map((g: { name: string }) => g.name)).toEqual(['School']);
+  });
+
+  it('names a subgroup with its parent, and finds its people by either', async () => {
+    db.findGroups.mockResolvedValue([
+      { id: 5, name: 'KBank office', sortOrder: 0, parentId: null }, { id: 7, name: 'Echo', sortOrder: 1, parentId: 5 },
+    ]);
+    db.findPeriods.mockResolvedValue([{ ...period(3, 7, 'Echo', 2016, null), parentGroupId: 5, parentGroupName: 'KBank office' }]);
+    expect((await call('list_families')).timelineGroups).toEqual(['KBank office', 'KBank office › Echo']);
+    for (const group of ['kbank', 'echo']) {
+      expect((await call('search_people', { group })).people[0].knownThrough).toEqual(['KBank office › Echo']);
+      expect((await call('get_timeline', { group })).groups).toEqual([
+        { name: 'KBank office › Echo', people: [{ id: 3, nickname: 'Win', fromYear: 2016, toYear: 'ongoing' }] },
+      ]);
+    }
   });
 
   it('keeps an unexpected failure out of the answer', async () => {

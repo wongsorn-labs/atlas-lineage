@@ -1,10 +1,10 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, max } from 'drizzle-orm';
 import { db } from '../client';
 import { knowledgeGroups, knowledgePeriods } from '../schema';
 import { groupKey, normalizeGroupName, type KnowledgeGroup } from '@wongsorn-labs/atlas-lineage-shared';
 
 function mapGroup(row: typeof knowledgeGroups.$inferSelect): KnowledgeGroup {
-  return { id: row.id, name: row.name, sortOrder: row.sortOrder };
+  return { id: row.id, name: row.name, sortOrder: row.sortOrder, parentId: row.parentId ?? null };
 }
 
 export async function findGroups(ownerId: string): Promise<KnowledgeGroup[]> {
@@ -50,6 +50,57 @@ export async function findOrCreateGroup(ownerId: string, name: string): Promise<
   return mapGroup(winner);
 }
 
+/**
+ * Creates a subgroup, last in the order, and moves the listed periods of its parent into it.
+ * Returns null when the user already has a group with this name.
+ */
+export async function createSubgroup(
+  ownerId: string,
+  input: { name: string; parentId: number; periodIds: number[] },
+): Promise<KnowledgeGroup | null> {
+  return db.transaction(async (tx) => {
+    const [last] = await tx
+      .select({ sortOrder: max(knowledgeGroups.sortOrder) })
+      .from(knowledgeGroups)
+      .where(eq(knowledgeGroups.ownerId, ownerId));
+    const [created] = await tx
+      .insert(knowledgeGroups)
+      .values({
+        ownerId,
+        name: normalizeGroupName(input.name),
+        key: groupKey(input.name),
+        parentId: input.parentId,
+        sortOrder: (last?.sortOrder ?? -1) + 1,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!created) return null;
+    if (input.periodIds.length > 0) {
+      await tx
+        .update(knowledgePeriods)
+        .set({ groupId: created.id })
+        .where(
+          and(
+            inArray(knowledgePeriods.id, input.periodIds),
+            eq(knowledgePeriods.groupId, input.parentId),
+            eq(knowledgePeriods.ownerId, ownerId),
+          ),
+        );
+    }
+    return mapGroup(created);
+  });
+}
+
+/** Makes a group a subgroup of `parentId`, or a group of its own when null. */
+export async function setGroupParent(id: number, ownerId: string, parentId: number | null): Promise<KnowledgeGroup | null> {
+  const [row] = await db
+    .update(knowledgeGroups)
+    .set({ parentId })
+    .where(and(eq(knowledgeGroups.id, id), eq(knowledgeGroups.ownerId, ownerId)))
+    .returning();
+  return row ? mapGroup(row) : null;
+}
+
 export async function renameGroup(id: number, ownerId: string, name: string): Promise<KnowledgeGroup | null> {
   const [row] = await db
     .update(knowledgeGroups)
@@ -68,9 +119,22 @@ export async function setGroupSortOrder(id: number, ownerId: string, sortOrder: 
   return row ? mapGroup(row) : null;
 }
 
-/** Moves every period of `fromId` into `toId`, then removes `fromId`. */
+/**
+ * Moves every period of `fromId` into `toId`, then removes `fromId`. Its subgroups go along: under
+ * `toId`, or beside it when that is a subgroup of another group, so nothing nests two deep.
+ */
 export async function mergeGroups(fromId: number, toId: number, ownerId: string): Promise<void> {
   await db.transaction(async (tx) => {
+    const owned = (id: number) => and(eq(knowledgeGroups.id, id), eq(knowledgeGroups.ownerId, ownerId));
+    const [target] = await tx.select({ parentId: knowledgeGroups.parentId }).from(knowledgeGroups).where(owned(toId)).limit(1);
+    if (target?.parentId === fromId) {
+      await tx.update(knowledgeGroups).set({ parentId: null }).where(owned(toId));
+      target.parentId = null;
+    }
+    await tx
+      .update(knowledgeGroups)
+      .set({ parentId: target?.parentId ?? toId })
+      .where(and(eq(knowledgeGroups.parentId, fromId), eq(knowledgeGroups.ownerId, ownerId)));
     await tx
       .update(knowledgePeriods)
       .set({ groupId: toId })

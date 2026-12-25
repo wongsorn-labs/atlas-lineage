@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KnowledgeGroup, TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
 import { api } from '../api/client';
 import { TimelineView } from './TimelineView';
 
@@ -16,9 +16,11 @@ const people = [person(1, 'Ada', 'Jaidee family'), person(2, 'Beam', 'Srisuk fam
 const period = (id: number, personId: number) =>
   ({ id, personId, groupId: 5, groupName: 'Coworkers', fromYear: 2010 + id, toYear: null, createdAt: '' });
 
-const setup = (props: { readOnly?: boolean } = {}) => {
+const COWORKERS: KnowledgeGroup = { id: 5, name: 'Coworkers', sortOrder: 0, parentId: null };
+
+const setup = (props: { readOnly?: boolean } = {}, groups = [COWORKERS]) => {
   vi.spyOn(api.timeline, 'people').mockResolvedValue(people);
-  vi.spyOn(api.groups, 'list').mockResolvedValue([{ id: 5, name: 'Coworkers', sortOrder: 0 }]);
+  vi.spyOn(api.groups, 'list').mockResolvedValue(groups);
   vi.spyOn(api.periods, 'list').mockResolvedValue([period(1, 1), period(2, 2), period(3, 3)]);
   const onSelect = vi.fn();
   render(
@@ -88,6 +90,49 @@ describe('TimelineView', () => {
     await waitFor(() => expect(screen.queryByTestId('edit-period-dialog')).not.toBeInTheDocument());
     expect(await screen.findByRole('button', { name: 'Save period' })).toBeInTheDocument();
     expect(screen.getByTestId('period-group')).toHaveValue('Club');
+  });
+
+  it('creates a subgroup with the people picked from the group', async () => {
+    const create = vi.spyOn(api.groups, 'createSubgroup').mockResolvedValue({} as never);
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'More options for group Coworkers' }));
+    await screen.findByRole('menuitem', { name: 'Add subgroup' });
+    expect(screen.queryByRole('menuitem', { name: 'Move into another group' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Add subgroup' }));
+    await userEvent.type(screen.getByTestId('subgroup-name'), ' coworkers');
+    await userEvent.click(screen.getByRole('button', { name: 'Create subgroup' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('already have a group');
+    await userEvent.clear(screen.getByTestId('subgroup-name'));
+    await userEvent.type(screen.getByTestId('subgroup-name'), 'Echo');
+    await userEvent.click(screen.getByRole('checkbox', { name: /Beam/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Win/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create subgroup' }));
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith({ name: 'Echo', parentId: 5, periodIds: [2, 3] });
+    await waitFor(() => expect(screen.queryByTestId('subgroup-dialog')).not.toBeInTheDocument());
+  });
+
+  it('shows a subgroup inside its group, and moves groups in and out', async () => {
+    const update = vi.spyOn(api.groups, 'update').mockResolvedValue({ merged: false } as never);
+    setup({}, [
+      COWORKERS,
+      { id: 6, name: 'Echo', sortOrder: 1, parentId: 5 },
+      { id: 7, name: 'School', sortOrder: 2, parentId: null },
+    ]);
+    const lane = await screen.findByRole('region', { name: 'Coworkers' });
+    expect(within(lane).getByRole('region', { name: 'Echo' })).toBeInTheDocument();
+    expect(within(lane).queryByRole('region', { name: 'School' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'More options for group Echo' }));
+    await screen.findByRole('menuitem', { name: 'Make it its own group' });
+    expect(screen.queryByRole('menuitem', { name: 'Add subgroup' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Make it its own group' }));
+    expect(update).toHaveBeenLastCalledWith(6, { parentId: null });
+
+    await userEvent.click(screen.getByRole('button', { name: 'More options for group School' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move into another group' }));
+    await userEvent.click(within(screen.getByTestId('move-group-dialog')).getByRole('button', { name: 'Coworkers' }));
+    expect(update).toHaveBeenLastCalledWith(7, { parentId: 5 });
   });
 
   it('offers no change when read-only', async () => {

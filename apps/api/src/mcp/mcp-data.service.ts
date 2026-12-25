@@ -4,7 +4,7 @@ import {
   findTimelinePeople, findTreesByUser,
 } from '@wongsorn-labs/atlas-lineage-db';
 import {
-  buildHierarchy, comparePersonMatches, displayName, groupNamesByPerson, matchPerson, normalize,
+  buildHierarchy, comparePersonMatches, displayName, groupLabel, groupNamesByPerson, groupTree, matchPerson, normalize,
   pinForBirthPlace,
 } from '@wongsorn-labs/atlas-lineage-shared';
 import type {
@@ -81,7 +81,7 @@ export class McpDataService {
         peopleCount: people.filter((p) => p.viaTreeId === family.id).length,
       })),
       contactsCount: people.filter((p) => p.isContact).length,
-      timelineGroups: groups.map((g) => g.name),
+      timelineGroups: groupTree(groups).flatMap(({ group, children }) => [group.name, ...children.map((g) => groupLabel(g.name, group.name))]),
     };
   }
 
@@ -136,7 +136,7 @@ export class McpDataService {
         const value = person.attributes[field.key];
         return value == null || value === '' ? [] : [{ label: field.label, value }];
       }),
-      knownThrough: periods.filter((p) => p.personId === person.id).map((p) => ({ group: p.groupName, ...years(p) })),
+      knownThrough: periods.filter((p) => p.personId === person.id).map((p) => ({ group: groupLabel(p.groupName, p.parentGroupName), ...years(p) })),
     };
   }
 
@@ -173,7 +173,8 @@ export class McpDataService {
       (filter.toYear === undefined || p.fromYear <= filter.toYear)
       && (filter.fromYear === undefined || p.toYear === null || p.toYear >= filter.fromYear));
     return {
-      groups: groups
+      groups: groupTree(groups)
+        .flatMap(({ group: top, children }) => [top, ...children.map((g) => ({ ...g, name: groupLabel(g.name, top.name) }))])
         .filter((g) => !group || normalize(g.name).includes(group))
         .map((g) => ({
           name: g.name,

@@ -125,7 +125,8 @@ person_trees      – cross-tree share requests: person_id, tree_id, status (pen
 field_definitions – per-tree custom fields: tree_id, key (unique per tree), label, category,
                     value_type (text|number|date|longtext), visibility (members|restricted), created_by
 knowledge_groups  – a user's timeline groups: owner_id (FK→profiles cascade), name, key (lower-cased,
-                    whitespace-collapsed; unique per owner), sort_order, tree_id (old scope, nullable)
+                    whitespace-collapsed; unique per owner), sort_order, tree_id (old scope, nullable),
+                    parent_id (FK→knowledge_groups set null; set on a subgroup, one level only)
 knowledge_periods – "this user knew this person in this group": owner_id, person_id, group_id (FK
                     cascade), from_year, to_year (null = ongoing), tree_id (old scope, nullable)
 ```
@@ -161,8 +162,9 @@ knowledge_periods – "this user knew this person in this group": owner_id, pers
 | GET    | `/api/timeline/people`                | Everyone the user may put on their timeline: all their Families and contacts |
 | GET    | `/api/periods`                        | List the user's own "known through" periods (also POST, PATCH `/:id`, DELETE `/:id`) |
 | GET    | `/api/groups`                         | List the user's own timeline groups |
+| POST   | `/api/groups`                         | Create a subgroup: `{ name, parentId, periodIds? }`, moving those periods out of the parent |
 | PATCH  | `/api/groups/order`                   | Save the whole group order (`{ groupIds }`, every group exactly once) |
-| PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups) or set `sortOrder` |
+| PATCH  | `/api/groups/:id`                     | Rename (renaming onto an existing name merges the groups), set `sortOrder`, or set `parentId` (null takes it out of its group) |
 | DELETE | `/api/groups/:id`                     | Delete an empty group (409 while it still has periods) |
 
 `/api/timeline`, `/api/periods` and `/api/groups` belong to the signed-in user and take no `treeId`; a period whose person the user can no longer see is hidden, not deleted. Every other route above takes `treeId` as a query parameter (or in the body for POST). Tree, member and person-link routes live under `/api/trees` and `/api/person-links` (`trees.controller.ts`, `person-links.controller.ts`); this table is not exhaustive for those. Members: `GET /api/trees/:treeId/members` (any member; pending invitations only for owners), and owner-only `POST /api/trees/:treeId/invitations` (`{ email, role }`: adds an existing account at once, otherwise stores an invitation and sends a Supabase invite email, best-effort), `DELETE /api/trees/:treeId/invitations/:id`, `PATCH`/`DELETE /api/trees/:treeId/members/:userId`. The tree's creator (`family_trees.owner_id`) and the caller's own membership cannot be changed or removed. JSON bodies up to 300 kB are accepted so a photo data URL reaches validation.
@@ -215,7 +217,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, job title, contact channels, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
-The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
+The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Subgroups (`groupTree`, `groupLabel` in `packages/shared/src/groups.ts`) are lanes inside their group's lane, and someone in a subgroup counts as in the group. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 
 Full-height containers (the app root in `App.tsx`) use `h-dvh`, not `h-screen` — `100vh` on mobile Safari/Chrome includes the address-bar area, which can push fixed-height content below the actually-visible viewport. `h-dvh` tracks the real visible viewport instead.
 

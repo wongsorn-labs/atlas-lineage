@@ -194,6 +194,15 @@ export interface KnowledgeGroup {
   id: number;
   name: string;
   sortOrder: number;
+  /** The group this one is a subgroup of, such as a team within a workplace. Only one level deep. */
+  parentId: number | null;
+}
+
+export interface CreateSubgroupInput {
+  name: string;
+  parentId: number;
+  /** Periods of the parent group to move into the new subgroup. */
+  periodIds?: number[];
 }
 
 export interface KnowledgePeriod {
@@ -201,6 +210,9 @@ export interface KnowledgePeriod {
   personId: number;
   groupId: number;
   groupName: string;
+  /** Set when the period's group is a subgroup. */
+  parentGroupId: number | null;
+  parentGroupName: string | null;
   fromYear: number;
   /** null means the connection is still ongoing. */
   toYear: number | null;
