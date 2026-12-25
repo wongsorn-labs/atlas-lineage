@@ -1,3 +1,11 @@
+## [0.5.2](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.1...v0.5.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **api:** apply the roles a route requires ([7e91fe0](https://github.com/wongsorn-labs/atlas-lineage/commit/7e91fe083ef97b56db3f0a9bd0720d0d158868e6))
+* **api:** require one tree id per request ([56cc23b](https://github.com/wongsorn-labs/atlas-lineage/commit/56cc23b8931762762d2213350d8e853438e2b6a2))
+
 ## [0.5.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.5.0...v0.5.1) (2026-12-25)
 
 
