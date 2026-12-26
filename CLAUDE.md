@@ -94,7 +94,7 @@ packages/shared  ──►  packages/db  ──►  apps/api  ──►  apps/we
 
 - **`packages/shared`** is the single source of truth for TypeScript types (`Person`, `Relationship`, `RelationshipType`), the kinship and hierarchy logic (`family.ts`, used by the API and the web app), group-name normalisation, and shared limits (`PHOTO_MAX_CHARS`, `PHOTO_DATA_URL_PATTERN`, period year range). It holds only the Zod schemas that more than one place needs: tree forms (web) and period/group requests (API). Person and relationship request bodies are validated by `class-validator` DTOs in `apps/api`, and the person form defines its own Zod schema; keep the two in step by hand.
 - **`packages/db`** exports plain functions (`findAllPersons`, `createPerson`, etc.) used directly by NestJS services. The Drizzle client is a singleton in `src/client.ts`; it reads `DATABASE_URL` (PostgreSQL) at import time. Schema lives in `src/schema.ts` (see Database schema below). Migrations live in `drizzle/`; never edit one that has been applied, add a new one (`0012` exists because `0001` left the tree id counter behind its seeded row).
-- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`, `TimelineModule`, `OAuthModule`, `McpModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
+- **`apps/api`** uses NestJS modules (`AuthModule`, `TreesModule`, `PersonsModule`, `RelationshipsModule`, `FieldDefinitionsModule`, `PeriodsModule`, `GroupsModule`, `TimelineModule`, `CalendarModule`, `OAuthModule`, `McpModule`). Services call `packages/db` functions; controllers handle HTTP. All routes are prefixed `/api`. Validation is done with `class-validator` DTOs and a global `ValidationPipe`. A global `HttpExceptionFilter` normalises error responses to `{ statusCode, message }`.
 - **`apps/web`** fetches all data through `src/api/client.ts` (a thin `fetch` wrapper). TanStack Query hooks in `src/hooks/` own cache invalidation. `App.tsx` calls `usePersons` and `useRelationships` for the map and chart; the hierarchy, timeline, person card and top bar load the rest through their own hooks (`useHierarchy`, `usePeriods`, `useGroups`, `useFieldDefinitions`).
 
 ### Database schema
@@ -122,6 +122,8 @@ persons           – id (serial PK), tree_id (FK→family_trees cascade), name,
 relationships     – id (serial PK), tree_id, person_id (FK→persons cascade), related_person_id (FK→persons
                     cascade), type, side (paternal|maternal, nullable), created_at
 person_trees      – cross-tree share requests: person_id, tree_id, status (pending|approved), requested_by
+calendar_feeds    – a user's private calendar link: user_id (PK, FK→profiles cascade), token_hash (unique, for lookup),
+                    token (encrypted, to show the link again), remind_days_before, language
 field_definitions – per-tree custom fields: tree_id, key (unique per tree), label, category,
                     value_type (text|number|date|longtext), visibility (members|restricted), created_by
 knowledge_groups  – a user's timeline groups: owner_id (FK→profiles cascade), name, key (lower-cased,
@@ -160,6 +162,8 @@ knowledge_periods – "this user knew this person in this group": owner_id, pers
 | GET    | `/api/relationships/hierarchy`        | Kinship list around `rootId` with Thai kinship labels (up to three hops) |
 | GET    | `/api/field-definitions`              | List the tree's custom fields (owner-only writes: POST, PATCH `/:id`, DELETE `/:id`) |
 | GET    | `/api/timeline/people`                | Everyone the user may put on their timeline: all their Families and contacts |
+| GET    | `/api/calendar/birthdays/:token.ics`  | The birthday calendar a calendar app subscribes to. No session: the token is the key |
+| GET    | `/api/calendar/feed`                  | The user's own calendar link, `{ feed }` or `{ feed: null }` (also PUT `{ remindDaysBefore, language }`, DELETE, POST `/replace-link`) |
 | GET    | `/api/periods`                        | List the user's own "known through" periods (also POST, PATCH `/:id`, DELETE `/:id`) |
 | GET    | `/api/groups`                         | List the user's own timeline groups |
 | POST   | `/api/groups`                         | Create a subgroup: `{ name, parentId, periodIds? }`, moving those periods out of the parent |
@@ -186,6 +190,8 @@ The API uses zod 4 for the tool schemas (the MCP SDK needs it); `packages/shared
 ### Views
 
 `App.tsx` switches between five views with `ViewSwitcher` (a floating pill; labelled tabs along the bottom below `sm`, so views and the panel end 64px above the edge there): the map (`MapView`), the family chart (`FamilyChart`), the hierarchy list (`HierarchyView`, default), the timeline (`TimelineView`) and the people list (`PeopleView`, filter box plus group picker). Choosing a person in any view opens `PersonCard` in a side panel (a bottom sheet on phones); its delete actions are in the card's "more" menu. The chart and map read `persons`/`relationships` from `App.tsx`.
+
+**Birthdays.** `BirthdaysDialog` (the cake button in the top bar) lists the next birthday of everyone in all Families and contacts, from `packages/shared/src/birthdays.ts`, which the calendar feed uses too. `apps/api/src/calendar/birthday-ics.ts` writes the iCalendar file: one event per person and year, so the title can say the age. The feed reads only names and dates (`findBirthdayPeople`), never the encrypted columns; keep notes and contact details out of it, because anyone with the link can read it.
 
 **Contact channels.** `packages/shared/src/contactChannels.ts` holds the types, limits and phone matching, and `contactHref`, the only place a stored value becomes a link (never `javascript:`). `contactChannels` on a PATCH is the whole list. The card's age is `apps/web/src/lib/age.ts`.
 
@@ -217,7 +223,7 @@ Tailwind v4 custom-property gotcha: `bg-[--foo]` (bracket syntax) silently gener
 
 ### Top bar & layout
 
-There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing). Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, job title, contact channels, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
+There is no sidebar. `TopBar.tsx` is the single header on every screen size: group switcher, person search (inline on desktop, behind an icon on phones; results show only while typing), birthdays. Search and the people view share `apps/web/src/lib/personSearch.ts`, which matches nickname, full name, birth place, job title, contact channels, custom-field values and group names and reports what matched, and a user menu. Group management (including the Members panel, `MembersDialog`), custom fields, link requests, settings and sign-out live in that menu as named rows (`TreeMenu`, `ui/menu-row.tsx`: give a new action a label, not just an icon); adding a person is a floating button, or a button in the bar below `sm`. The people view starts on the open Family and can switch to contacts or both. Adding a person asks whether they are in this Family or a contact. Views fill the area below the 56px bar (`main` is `absolute top-14`). Destructive actions go through the shared `ConfirmDialog` (`apps/web/src/components/ui/confirm-dialog.tsx`) rather than a native `confirm()`.
 
 The timeline needs about 720px for its year axis, so below the `md` breakpoint it renders each group as a year-sorted list instead. Subgroups (`groupTree`, `groupLabel` in `packages/shared/src/groups.ts`) are lanes inside their group's lane, and someone in a subgroup counts as in the group. Groups are reordered by drag handle (`@dnd-kit`; keyboard works too) and saved with one `PATCH /api/groups/order`.
 
@@ -241,7 +247,7 @@ The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `s
 
 ## Spec-Driven Development (OpenSpec)
 
-This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline, landing-page, mcp-connector). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
+This repo uses [OpenSpec](https://github.com/Fission-AI/OpenSpec) for spec-driven development. Capability specs describing current system behavior live in `openspec/specs/<capability>/spec.md` (appearance, authentication, custom-fields, family-tree-management, field-encryption, localization, map-visualization, navigation, person-management, pwa-support, relationship-management, timeline, landing-page, mcp-connector, birthdays). These specs are the baseline source of truth for behavior — treat `CLAUDE.md`'s architecture prose as a secondary summary, and the specs as canonical when they disagree.
 
 `openspec/capabilities.yaml` is a status tracker layered on top of the specs (implementation status, linked GitHub issues) that OpenSpec itself doesn't capture — see "Capability status" below.
 
@@ -255,7 +261,7 @@ Run `openspec validate --all` after editing any spec (requirements need SHALL/MU
 
 ### Capability status
 
-`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 14 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
+`openspec/capabilities.yaml` tracks, per capability: requirement count, `status`, and any linked GitHub issues/notes for known gaps. As of the last update all 15 capabilities are `implemented`; known limitations are written in each entry's `notes`. Role enforcement on the persons and relationships endpoints, once tracked as a gap in issue #9, is wired and tested (`tree-member.guard.spec.ts`).
 
 The app is deployed on **Vercel** (`vercel.json`):
 
