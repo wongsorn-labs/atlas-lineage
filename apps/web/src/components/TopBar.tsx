@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { LogOut, Search, UserPlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { APP_VERSION, groupTree, type Person } from '@wongsorn-labs/atlas-lineage-shared';
+import { APP_VERSION, groupTree, type Person, type TimelinePerson } from '@wongsorn-labs/atlas-lineage-shared';
 import { Avatar } from './ui/avatar';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { PersonForm, type KnownThrough, type PersonFormValues } from './PersonForm';
 import { MenuSection, TreeMenu } from './TreeMenu';
+import { BirthdaysDialog } from './BirthdaysDialog';
 import { SettingsDialog } from './SettingsDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
@@ -21,10 +22,13 @@ interface TopBarProps {
   persons: Person[];
   /** People the user knows who are in no Family. Searched too, and marked. */
   contacts?: Person[];
+  /** The people of all the user's Families and their contacts, whose birthdays are listed. */
+  everyone?: TimelinePerson[];
   onSelectPerson: (person: Person | null) => void;
 }
 
 const NO_CONTACTS: Person[] = [];
+const NO_ONE: TimelinePerson[] = [];
 
 /**
  * Single top bar for every screen size: group name, person search, and a
@@ -32,7 +36,7 @@ const NO_CONTACTS: Person[] = [];
  * views get the full screen. Adding a person is a floating button, or a
  * button in the bar on phones, where it would cover the list.
  */
-export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopBarProps) {
+export function TopBar({ persons, contacts = NO_CONTACTS, everyone = NO_ONE, onSelectPerson }: TopBarProps) {
   const { t } = useTranslation();
   const { signOut, user } = useAuth();
   const { trees, currentTree, currentTreeId, setCurrentTreeId } = useTree();
@@ -141,7 +145,7 @@ export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopB
           value={currentTreeId != null ? String(currentTreeId) : undefined}
           onValueChange={(value) => setCurrentTreeId(Number(value))}
         >
-          <SelectTrigger data-testid="tree-select" aria-label={t('tree.selectLabel')} className="h-9 w-36 text-xs md:w-52">
+          <SelectTrigger data-testid="tree-select" aria-label={t('tree.selectLabel')} className="h-9 w-36 min-w-0 shrink text-xs md:w-52">
             <SelectValue placeholder={t('tree.selectLabel')}>
               {(value: string | null) => trees.find((tree) => String(tree.id) === value)?.name ?? t('tree.selectLabel')}
             </SelectValue>
@@ -166,6 +170,7 @@ export function TopBar({ persons, contacts = NO_CONTACTS, onSelectPerson }: TopB
           >
             <Search className="size-4" />
           </button>
+          <BirthdaysDialog people={everyone} onSelectPerson={onSelectPerson} />
           <button
             type="button"
             onClick={() => setAddDialog(true)}
