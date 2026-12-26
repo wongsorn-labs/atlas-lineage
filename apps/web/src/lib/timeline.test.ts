@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupTree, type KnowledgeGroup, type KnowledgePeriod } from '@wongsorn-labs/atlas-lineage-shared';
-import { decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from './timeline';
+import { axisYears, decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from './timeline';
 
 const p = (over: Partial<KnowledgePeriod>): KnowledgePeriod => ({
   id: 1, treeId: 1, personId: 1, groupId: 1, groupName: 'เพื่อน', fromYear: 2550, toYear: 2556, createdAt: '', ...over,
@@ -15,8 +15,9 @@ describe('timelineRange', () => {
     expect(timelineRange([p({ fromYear: 1997, toYear: 2003 })], 2026)).toEqual({ min: 1997, max: 2026 });
   });
 
-  it('keeps at least ten years of axis', () => {
-    expect(timelineRange([p({ fromYear: 2000, toYear: 2001 })], 2000)).toEqual({ min: 2000, max: 2010 });
+  it('keeps at least ten years of axis by starting earlier, never by running past this year', () => {
+    expect(timelineRange([p({ fromYear: 2022, toYear: null })], 2026)).toEqual({ min: 2016, max: 2026 });
+    expect(timelineRange([p({ fromYear: 2010, toYear: 2040 })], 2026)).toEqual({ min: 2010, max: 2026 });
   });
 });
 
@@ -35,6 +36,23 @@ describe('periodPosition', () => {
     const pos = periodPosition(p({ fromYear: 2559, toYear: 2559 }), range);
     expect(pos.width).toBeGreaterThanOrEqual(4);
     expect(pos.left + pos.width).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('periods past the end of the axis', () => {
+  const range = { min: 2010, max: 2020 };
+
+  it('are cut off at its end, and stay visible when they start after it', () => {
+    expect(periodPosition(p({ fromYear: 2015, toYear: 2040 }), range)).toEqual({ left: 50, width: 50 });
+    expect(periodPosition(p({ fromYear: 2030, toYear: 2040 }), range)).toEqual({ left: 96, width: 4 });
+  });
+});
+
+describe('axisYears', () => {
+  it('ends with the last year, and drops a decade too close to it', () => {
+    expect(axisYears({ min: 1996, max: 2026 })).toEqual([2000, 2010, 2020, 2026]);
+    expect(axisYears({ min: 1971, max: 2021 })).toEqual([1980, 1990, 2000, 2010, 2021]);
+    expect(axisYears({ min: 2010, max: 2020 })).toEqual([2010, 2020]);
   });
 });
 

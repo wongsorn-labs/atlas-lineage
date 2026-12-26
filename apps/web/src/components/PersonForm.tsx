@@ -13,9 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import {
   CONTACT_CHANNELS_MAX, CONTACT_CHANNEL_TYPES, CONTACT_LABEL_MAX, CONTACT_VALUE_MAX, JOB_TITLE_MAX, PERIOD_MAX_YEAR, PERIOD_MIN_YEAR,
-  hasRequiredLink,
+  groupTree, hasRequiredLink,
 } from '@wongsorn-labs/atlas-lineage-shared';
-import type { ContactChannel, FieldDefinition, Gender, Person } from '@wongsorn-labs/atlas-lineage-shared';
+import type { ContactChannel, FieldDefinition, Gender, KnowledgeGroup, Person } from '@wongsorn-labs/atlas-lineage-shared';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
 import { cn } from '@/lib/utils';
 import { BirthPlaceFields } from './BirthPlaceFields';
@@ -69,8 +69,8 @@ export interface KnownThrough {
 interface PersonFormProps {
   initial?: Person;
   fieldDefinitions?: FieldDefinition[];
-  /** The tree's groups. When given, the form also asks how you know the person. */
-  groupNames?: string[];
+  /** The user's timeline groups. When given, the form also asks how you know the person. */
+  groups?: KnowledgeGroup[];
   /** A rejected promise keeps the form open with a "could not save" message. */
   onSubmit: (values: PersonFormValues, known: KnownThrough | null) => void | Promise<void>;
   onCancel: () => void;
@@ -114,7 +114,7 @@ function Fold({ title, hint, defaultOpen, hasError, children }: {
 const FIELD = 'h-11 md:h-9';
 const NATIVE_SELECT = `${FIELD} w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm`;
 
-export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmit, onCancel, isLoading }: PersonFormProps) {
+export function PersonForm({ initial, fieldDefinitions = [], groups, onSubmit, onCancel, isLoading }: PersonFormProps) {
   const { t, i18n } = useTranslation();
   const buddhistEra = i18n.language === 'th';
   const displayYear = (y: number | null | undefined) => (y == null ? undefined : buddhistEra ? toBuddhistYear(y) : y);
@@ -196,6 +196,14 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
     reader.readAsDataURL(file);
   };
 
+  const tree = groupTree(groups ?? []);
+  // The main group is the one picked, or the one that holds the picked subgroup.
+  const main = newGroup ? undefined : tree.find((node) => [node.group, ...node.children].some((g) => g.name === group));
+  const chip = (name: string, on: boolean, onClick: () => void) => (
+    <button key={name} type="button" aria-pressed={on} onClick={onClick} className={cn('min-h-10 rounded-full border px-3.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', on ? 'border-transparent bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}>
+      {name}
+    </button>
+  );
   const pickGroup = (name: string | null, isNew = false) => {
     setGroup(name);
     setNewGroup(isNew);
@@ -297,22 +305,23 @@ export function PersonForm({ initial, fieldDefinitions = [], groupNames, onSubmi
         </div>
       </div>
 
-      {groupNames && (
+      {groups && (
         <div className="pb-4" role="group" aria-labelledby="known-through" data-testid="known-through">
           <p id="known-through" className="pb-2 text-sm font-medium">{t('person.known')}</p>
           <div className="flex flex-wrap gap-2">
-            {groupNames.map((name) => {
-              const on = !newGroup && group === name;
-              return (
-                <button key={name} type="button" aria-pressed={on} onClick={() => pickGroup(on ? null : name)} className={cn('min-h-10 rounded-full border px-3.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', on ? 'border-transparent bg-primary text-primary-foreground' : 'border-border hover:bg-muted')}>
-                  {name}
-                </button>
-              );
-            })}
+            {tree.map((node) => chip(node.group.name, node === main, () => pickGroup(node === main ? null : node.group.name)))}
             <button type="button" aria-pressed={newGroup} onClick={() => (newGroup ? pickGroup(null) : pickGroup('', true))} className={cn('min-h-10 rounded-full border border-dashed px-3.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', newGroup ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:bg-muted')}>
               + {t('person.knownNew')}
             </button>
           </div>
+          {main && main.children.length > 0 && (
+            <div className="pt-3" role="group" aria-label={t('timeline.subgroup')} data-testid="known-subgroups">
+              <p className="pb-2 text-xs text-muted-foreground">{t('timeline.subgroup')}</p>
+              <div className="flex flex-wrap gap-2">
+                {main.children.map(({ name }) => chip(name, group === name, () => pickGroup(group === name ? main.group.name : name)))}
+              </div>
+            </div>
+          )}
           {group != null && (
             <div className="flex flex-wrap items-end gap-2 pt-3">
               {newGroup && (

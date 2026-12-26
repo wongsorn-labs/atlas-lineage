@@ -6,6 +6,8 @@ import type { Person } from '@wongsorn-labs/atlas-lineage-shared';
 
 const noop = () => {};
 
+const RUNNING = { id: 1, name: 'Running club', sortOrder: 0, parentId: null };
+
 describe('PersonForm', () => {
   afterEach(() => i18n.changeLanguage('en'));
 
@@ -300,7 +302,7 @@ describe('PersonForm', () => {
   it('asks for a year with the chosen group and submits both', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();
-    render(<PersonForm groupNames={['Running club']} onSubmit={onSubmit} onCancel={noop} />);
+    render(<PersonForm groups={[RUNNING]} onSubmit={onSubmit} onCancel={noop} />);
     await user.type(screen.getByTestId('nickname-input'), 'Ball');
     await user.click(screen.getByRole('button', { name: 'Running club' }));
     await user.click(screen.getByRole('button', { name: /add person/i }));
@@ -310,6 +312,22 @@ describe('PersonForm', () => {
     await user.click(screen.getByRole('button', { name: /add person/i }));
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { groupName: 'Running club', fromYear: 2018 });
+    });
+  });
+
+  it('offers the subgroups of a group once it is chosen', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    render(<PersonForm groups={[RUNNING, { id: 2, name: 'Sunday team', sortOrder: 1, parentId: 1 }]} onSubmit={onSubmit} onCancel={noop} />);
+    await user.type(screen.getByTestId('nickname-input'), 'Ball');
+    expect(screen.queryByRole('button', { name: 'Sunday team' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Running club' }));
+    await user.click(screen.getByRole('button', { name: 'Sunday team' }));
+    expect(screen.getByRole('button', { name: 'Running club' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(screen.getByTestId('known-year-input'), '2018');
+    await user.click(screen.getByRole('button', { name: /add person/i }));
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(expect.anything(), { groupName: 'Sunday team', fromYear: 2018 });
     });
   });
 
