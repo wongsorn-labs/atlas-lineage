@@ -10,4 +10,5 @@ export * from './queries/periods';
 export * from './queries/groups';
 export * from './queries/contacts';
 export * from './queries/timeline-people';
+export * from './queries/calendar-feeds';
 export { runMigrations } from './migrate';

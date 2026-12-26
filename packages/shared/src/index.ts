@@ -6,4 +6,5 @@ export * from './groups';
 export * from './personSearch';
 export * from './thaiPlaces';
 export * from './thaiProvinces';
+export * from './birthdays';
 export * from './version';
