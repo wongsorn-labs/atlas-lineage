@@ -7,6 +7,7 @@ import { HierarchyView } from './components/HierarchyView';
 import { TopBar } from './components/TopBar';
 import { TimelineView } from './components/TimelineView';
 import { PeopleView } from './components/PeopleView';
+import { WhatsNewDialog } from './components/WhatsNew';
 import { ViewSwitcher, type ViewMode } from './components/ViewSwitcher';
 import { PersonPanel } from './components/PersonPanel';
 import { usePersons, useTimelinePeople } from './hooks/usePersons';
@@ -170,6 +171,7 @@ export default function App() {
           {selectedPerson && <PersonPanel person={selectedPerson} onSelect={setSelectedPerson} />}
         </div>
       </main>
+      <WhatsNewDialog />
     </div>
   );
 }

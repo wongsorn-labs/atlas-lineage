@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Called by semantic-release's prepare step (.releaserc.json) with the new
 // version. Writes it to every workspace package.json and to APP_VERSION, which
-// the user menu and GET /api/health show.
+// the user menu and GET /api/health show. Also files the unreleased user-facing
+// notes under that version, for "What's new".
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const version = process.argv[2];
@@ -32,4 +33,11 @@ if (updated === source && !source.includes(`'${version}'`)) {
   process.exit(1);
 }
 writeFileSync(versionFile, updated);
+
+const notesFile = 'apps/web/src/releaseNotes.json';
+const { unreleased, releases } = JSON.parse(readFileSync(notesFile, 'utf8'));
+if (unreleased.length > 0) {
+  releases.unshift({ version, date: new Date().toISOString().slice(0, 10), notes: unreleased });
+  writeFileSync(notesFile, `${JSON.stringify({ unreleased: [], releases }, null, 2)}\n`);
+}
 console.log(`Set version ${version} in ${packageFiles.length} package.json files and ${versionFile}`);

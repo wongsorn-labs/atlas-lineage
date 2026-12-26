@@ -15,7 +15,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // src/pwa/appUpdate.ts registers the service worker.
       injectRegister: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
@@ -31,9 +31,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The plugin sets these two itself only when it also injects the registration script.
-        // Without them a new version waits until every open tab is closed, however often the
-        // page is refreshed.
+        // Without these two a new version waits until every open tab is closed, however often
+        // the page is refreshed. The open page is told, and reloads when the user says so.
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],

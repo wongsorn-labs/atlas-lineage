@@ -612,5 +612,14 @@
     "turnOffTitle": "Turn off the calendar link?",
     "turnOffBody": "The link stops working. You may still have to remove the calendar in your calendar app.",
     "cancel": "Cancel"
+  },
+  "update": {
+    "title": "A new version is ready",
+    "body": "Update to use the latest version.",
+    "now": "Update",
+    "later": "Later",
+    "whatsNew": "What's new",
+    "whatsNewTitle": "The app is updated: here is what's new",
+    "gotIt": "Got it"
   }
 }
