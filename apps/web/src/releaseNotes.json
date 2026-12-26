@@ -1,15 +1,20 @@
 {
-  "unreleased": [
-    {
-      "en": "The app tells you when a new version is ready to update to.",
-      "th": "แอปแจ้งเมื่อมีเวอร์ชันใหม่ให้กดอัปเดต"
-    },
-    {
-      "en": "After an update, see what changed. You can read it again under \"What's new\" in the menu.",
-      "th": "หลังอัปเดตจะเห็นว่ามีอะไรเปลี่ยนบ้าง และเปิดดูย้อนหลังได้ที่ \"มีอะไรใหม่\" ในเมนู"
-    }
-  ],
+  "unreleased": [],
   "releases": [
+    {
+      "version": "0.13.0",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "The app tells you when a new version is ready to update to.",
+          "th": "แอปแจ้งเมื่อมีเวอร์ชันใหม่ให้กดอัปเดต"
+        },
+        {
+          "en": "After an update, see what changed. You can read it again under \"What's new\" in the menu.",
+          "th": "หลังอัปเดตจะเห็นว่ามีอะไรเปลี่ยนบ้าง และเปิดดูย้อนหลังได้ที่ \"มีอะไรใหม่\" ในเมนู"
+        }
+      ]
+    },
     {
       "version": "0.12.1",
       "date": "2026-12-26",

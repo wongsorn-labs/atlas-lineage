@@ -1,3 +1,10 @@
+# [0.13.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.12.1...v0.13.0) (2026-12-26)
+
+
+### Features
+
+* **web:** tell users about new versions ([48e7b32](https://github.com/wongsorn-labs/atlas-lineage/commit/48e7b3250841fe598baa5b0524b7f5560e70f38e))
+
 ## [0.12.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.12.0...v0.12.1) (2026-12-26)
 
 
