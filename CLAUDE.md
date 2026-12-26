@@ -235,7 +235,11 @@ The app supports English (`en`) and Thai (`th`) via `react-i18next`. Locale file
 
 ### PWA
 
-The web app is a PWA via `vite-plugin-pwa`. Service worker registration is in `src/pwa/registerSW.ts`. The manifest is defined in `apps/web/vite.config.ts` with app name "Atlas Lineage", theme color `#1e40af`, and 192×512 icons.
+The web app is a PWA via `vite-plugin-pwa`. `src/pwa/appUpdate.ts` registers the service worker and looks for a new version hourly and when the app is shown again. A new worker takes over at once, so any reload opens the new version, but the open page is never reloaded by itself: `UpdateNotice` asks the user. The manifest is defined in `apps/web/vite.config.ts` with app name "Atlas Lineage", theme color `#1e40af`, and 192×512 icons.
+
+### Release notes ("What's new")
+
+`WhatsNewDialog` opens once after an update with the notes of every version since the one last seen (`localStorage` `seenVersion`, `src/lib/releaseNotes.ts`). The notes are written by hand in `apps/web/src/releaseNotes.json`: **a PR that changes something users notice adds a short `{ en, th }` entry to `unreleased`**, in everyday words. Leave `releases` alone: `scripts/set-version.mjs` moves the entries there under the new version when semantic-release runs. A release without entries shows no dialog.
 
 ### Testing conventions
 
@@ -285,7 +289,7 @@ flowchart LR
 1. **Branch** off the latest `main` with a short kebab-case name that says what changes: `feature/…`, `fix/…`, `docs/…`, `refactor/…`, `test/…`, `chore/…`, `ci/…` (e.g. `feature/people-search-filter`, `fix/map-strictmode-crash`). Sessions that must use a `claude/` prefix still follow it with a descriptive name.
 2. **Open a PR to `main`.** `test.yml` runs the tests and checks every commit message with commitlint; Vercel builds a preview.
 3. **Merge** once CI is green.
-4. **Release (automatic).** When `test.yml` passes on the push to `main`, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`). If the new commits include `feat` (minor), `fix`/`perf` (patch) or a `BREAKING CHANGE` (major; minor while below 1.0), it sets the version in every `package.json` and `APP_VERSION` (`scripts/set-version.mjs` → `packages/shared/src/version.ts`), updates `CHANGELOG.md`, tags `vX.Y.Z`, publishes a GitHub Release and pushes `chore(release): X.Y.Z [skip ci]` to `main`.
+4. **Release (automatic).** When `test.yml` passes on the push to `main`, `.github/workflows/release.yml` runs semantic-release (`.releaserc.json`). If the new commits include `feat` (minor), `fix`/`perf` (patch) or a `BREAKING CHANGE` (major; minor while below 1.0), it sets the version in every `package.json` and `APP_VERSION` (`scripts/set-version.mjs` → `packages/shared/src/version.ts`), files the unreleased notes of `releaseNotes.json` under the version, updates `CHANGELOG.md`, tags `vX.Y.Z`, publishes a GitHub Release and pushes `chore(release): X.Y.Z [skip ci]` to `main`.
 5. **Production deploys only that release commit.** `vercel.json`'s `ignoreCommand` runs `scripts/vercel-ignore-build.sh`, which skips every other production build. A commit that fails CI, or that doesn't bump the version (`docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `style:`), never reaches production on its own, so use `feat:`/`fix:`/`perf:` for anything users should get. Previews always build, and manual/CLI redeploys (no git commit message) still go through.
 
 Don't bump versions by hand. The user menu and `GET /api/health` show `APP_VERSION` and the Vercel commit (`VERCEL_GIT_COMMIT_SHA`). semantic-release pushes to `main` with `GITHUB_TOKEN`, so a ruleset on `main` must let GitHub Actions bypass it. It needs Node 22.14+ (semantic-release 25; 26 needs Node 26).

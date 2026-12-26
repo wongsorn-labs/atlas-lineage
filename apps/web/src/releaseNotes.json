@@ -1,0 +1,86 @@
+{
+  "unreleased": [
+    {
+      "en": "The app tells you when a new version is ready to update to.",
+      "th": "แอปแจ้งเมื่อมีเวอร์ชันใหม่ให้กดอัปเดต"
+    },
+    {
+      "en": "After an update, see what changed. You can read it again under \"What's new\" in the menu.",
+      "th": "หลังอัปเดตจะเห็นว่ามีอะไรเปลี่ยนบ้าง และเปิดดูย้อนหลังได้ที่ \"มีอะไรใหม่\" ในเมนู"
+    }
+  ],
+  "releases": [
+    {
+      "version": "0.12.1",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "The timeline ends at this year instead of running into the future.",
+          "th": "เส้นเวลาจบที่ปีปัจจุบัน ไม่เลยไปในอนาคต"
+        },
+        {
+          "en": "Subgroups are offered once you have picked their group.",
+          "th": "เลือกกลุ่มก่อน แล้วจึงเลือกกลุ่มย่อยของกลุ่มนั้น"
+        }
+      ]
+    },
+    {
+      "version": "0.12.0",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "See upcoming birthdays from the cake button at the top.",
+          "th": "ดูวันเกิดที่กำลังจะมาถึงได้จากปุ่มรูปเค้กด้านบน"
+        },
+        {
+          "en": "Put everyone's birthday in your calendar app, with reminders.",
+          "th": "เพิ่มวันเกิดของทุกคนลงในแอปปฏิทิน พร้อมการเตือนล่วงหน้า"
+        }
+      ]
+    },
+    {
+      "version": "0.11.0",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "Pick a timeline group from a list instead of typing its name.",
+          "th": "เลือกกลุ่มในเส้นเวลาจากรายการได้ ไม่ต้องพิมพ์ชื่อเอง"
+        }
+      ]
+    },
+    {
+      "version": "0.10.0",
+      "date": "2026-12-26",
+      "notes": [
+        {
+          "en": "Pick a birthplace by province, district and subdistrict.",
+          "th": "เลือกสถานที่เกิดได้ถึงระดับจังหวัด อำเภอ และตำบล"
+        }
+      ]
+    },
+    {
+      "version": "0.9.0",
+      "date": "2026-12-25",
+      "notes": [
+        {
+          "en": "Split a timeline group into subgroups, such as a team at work.",
+          "th": "แบ่งกลุ่มในเส้นเวลาเป็นกลุ่มย่อยได้ เช่น ทีมในที่ทำงาน"
+        }
+      ]
+    },
+    {
+      "version": "0.8.0",
+      "date": "2026-12-25",
+      "notes": [
+        {
+          "en": "Save phone numbers, emails, social accounts and a job title for each person.",
+          "th": "บันทึกเบอร์โทร อีเมล โซเชียล และตำแหน่งงานของแต่ละคนได้"
+        },
+        {
+          "en": "A person's card shows their age.",
+          "th": "การ์ดของแต่ละคนแสดงอายุ"
+        }
+      ]
+    }
+  ]
+}

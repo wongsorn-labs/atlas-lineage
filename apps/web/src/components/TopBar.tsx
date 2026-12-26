@@ -9,6 +9,7 @@ import { PersonForm, type KnownThrough, type PersonFormValues } from './PersonFo
 import { MenuSection, TreeMenu } from './TreeMenu';
 import { BirthdaysDialog } from './BirthdaysDialog';
 import { SettingsDialog } from './SettingsDialog';
+import { ReleaseHistoryDialog } from './WhatsNew';
 import { useAuth } from '../contexts/AuthContext';
 import { useTree } from '../contexts/TreeContext';
 import { useCreatePerson, useUpdatePerson } from '@/hooks/usePersons';
@@ -255,6 +256,7 @@ export function TopBar({ persons, contacts = NO_CONTACTS, everyone = NO_ONE, onS
             <TreeMenu contactsTreeId={contactsTreeId} />
             <MenuSection title={user?.email ?? t('sidebar.accountSection')}>
               <SettingsDialog />
+              <ReleaseHistoryDialog />
               <button
                 type="button"
                 onClick={() => void signOut()}
