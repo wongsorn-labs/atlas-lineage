@@ -195,7 +195,7 @@ export class McpDataService {
       ...values,
       treeId,
       ...(contacts ? { contactChannels: contacts } : {}),
-      ...(values.birthPlace ? pinForBirthPlace(values.birthPlace, '', { birthLat: null, birthLng: null }) : {}),
+      ...(values.birthPlace ? await pinForBirthPlace(values.birthPlace, '', { birthLat: null, birthLng: null }) : {}),
       ...(details ? { attributes: await this.withDetails({}, details, treeId) } : {}),
     });
     return this.getPerson(userId, created.id);
@@ -213,7 +213,7 @@ export class McpDataService {
       ...(values.nickname && person.name === person.nickname ? { name: values.nickname } : {}),
       ...Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)),
       ...(contacts ? { contactChannels: contacts } : {}),
-      ...(values.birthPlace !== undefined ? pinForBirthPlace(values.birthPlace ?? '', person.birthPlace ?? '', person) : {}),
+      ...(values.birthPlace !== undefined ? await pinForBirthPlace(values.birthPlace ?? '', person.birthPlace ?? '', person) : {}),
       ...(details ? { attributes: await this.withDetails(person.attributes, details, person.treeId) } : {}),
     });
     return this.getPerson(userId, personId);

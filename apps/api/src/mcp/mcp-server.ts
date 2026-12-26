@@ -38,7 +38,7 @@ const personFields = {
   deathYear: lifeYear('Year of death'),
   deathMonth: month,
   deathDay: day,
-  birthPlace: z.string().trim().max(200).nullable().optional().describe('A Thai province name also pins them on the map'),
+  birthPlace: z.string().trim().max(200).nullable().optional().describe('A Thai place also pins them on the map: "subdistrict, district, province", "district, province" or just the province, in Thai or English'),
   jobTitle: z.string().trim().max(JOB_TITLE_MAX).nullable().optional().describe('Their job title or position'),
   contacts: z.array(z.object({
     type: z.enum(CONTACT_CHANNEL_TYPES),
