@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { groupLabel } from '@wongsorn-labs/atlas-lineage-shared';
+import { groupKey, groupLabel, groupTree } from '@wongsorn-labs/atlas-lineage-shared';
 import type { KnowledgePeriod, UpdatePeriodInput } from '@wongsorn-labs/atlas-lineage-shared';
 import { useGroups } from '../hooks/useGroups';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
@@ -13,9 +13,15 @@ export interface PeriodDraft {
   fromYear: string;
   toYear: string;
   ongoing: boolean;
+  /** Typing the name of a new group, instead of picking one that exists. */
+  newGroup: boolean;
 }
 
-export const EMPTY_PERIOD: PeriodDraft = { groupName: '', fromYear: '', toYear: '', ongoing: true };
+/** Values of the group list that are not a group's id. */
+const NEW = 'new';
+const UNLISTED = 'unlisted';
+
+export const EMPTY_PERIOD: PeriodDraft = { newGroup: false, groupName: '', fromYear: '', toYear: '', ongoing: true };
 
 export function draftOf(period: KnowledgePeriod, buddhistEra: boolean): PeriodDraft {
   const shown = (year: number) => String(buddhistEra ? toBuddhistYear(year) : year);
@@ -24,6 +30,7 @@ export function draftOf(period: KnowledgePeriod, buddhistEra: boolean): PeriodDr
     fromYear: shown(period.fromYear),
     toYear: period.toYear == null ? '' : shown(period.toYear),
     ongoing: period.toYear == null,
+    newGroup: false,
   };
 }
 
@@ -42,32 +49,61 @@ interface PeriodFieldsProps {
   onChange: (draft: PeriodDraft) => void;
 }
 
-/** Group, years and "still in touch", for adding a period and for changing one. */
+/**
+ * Group, years and "still in touch", for adding a period and for changing one. The group is picked
+ * from a list, so a typing mistake cannot create another one; only a new group's name is typed.
+ */
 export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
   const { t, i18n } = useTranslation();
   const era = i18n.language === 'th' ? '(พ.ศ.)' : '';
-  const { data: groups = [] } = useGroups();
+  const { data: groups = [], isSuccess } = useGroups();
   const id = useId();
   const set = (change: Partial<PeriodDraft>) => onChange({ ...draft, ...change });
+
+  const options = groupTree(groups).flatMap(({ group, children }) => [
+    { ...group, label: group.name },
+    ...children.map((child) => ({ ...child, label: groupLabel(child.name, group.name) })),
+  ]);
+  const nothingToPick = isSuccess && groups.length === 0;
+  const current = options.find((g) => groupKey(g.name) === groupKey(draft.groupName));
+  // A group the list does not hold (yet), such as one that was just created, still shows as picked.
+  const picked = draft.newGroup ? NEW : current ? String(current.id) : draft.groupName ? UNLISTED : '';
+  const pick = (value: string) => {
+    if (value === NEW) return set({ newGroup: true, groupName: '' });
+    const group = options.find((g) => String(g.id) === value);
+    if (group) set({ newGroup: false, groupName: group.name });
+  };
 
   return (
     <>
       <div>
         <Label htmlFor={`${id}-group`}>{t('timeline.group')}</Label>
-        <Input
-          id={`${id}-group`}
-          data-testid="period-group"
-          list={`${id}-groups`}
-          maxLength={60}
-          value={draft.groupName}
-          onChange={(e) => set({ groupName: e.target.value })}
-          placeholder={t('timeline.groupPlaceholder')}
-        />
-        <datalist id={`${id}-groups`}>
-          {groups.map((g) => (
-            <option key={g.id} value={g.name} label={g.parentId == null ? undefined : groupLabel(g.name, groups.find((p) => p.id === g.parentId)?.name)} />
-          ))}
-        </datalist>
+        {!nothingToPick && (
+          <select
+            id={`${id}-group`}
+            data-testid="period-group-select"
+            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-sm"
+            value={picked}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value="" disabled>{t('timeline.chooseGroup')}</option>
+            {picked === UNLISTED && <option value={UNLISTED}>{draft.groupName}</option>}
+            {options.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            <option value={NEW}>{t('timeline.newGroup')}</option>
+          </select>
+        )}
+        {(nothingToPick || draft.newGroup) && (
+          <Input
+            id={nothingToPick ? `${id}-group` : undefined}
+            data-testid="period-group"
+            className={nothingToPick ? undefined : 'mt-2'}
+            aria-label={nothingToPick ? undefined : t('timeline.newGroupName')}
+            maxLength={60}
+            value={draft.groupName}
+            onChange={(e) => set({ groupName: e.target.value })}
+            placeholder={t('timeline.groupPlaceholder')}
+          />
+        )}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>

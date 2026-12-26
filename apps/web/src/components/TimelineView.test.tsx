@@ -32,7 +32,7 @@ const setup = (props: { readOnly?: boolean } = {}, groups = [COWORKERS]) => {
 };
 
 const fillAndSave = async () => {
-  await userEvent.type(screen.getByTestId('period-group'), 'Coworkers');
+  await userEvent.selectOptions(screen.getByTestId('period-group-select'), 'Coworkers');
   await userEvent.type(screen.getByTestId('period-from'), '2019');
   await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
 };
@@ -83,6 +83,7 @@ describe('TimelineView', () => {
     const remove = vi.spyOn(api.periods, 'delete').mockResolvedValue(undefined as never);
     setup();
     await userEvent.click(await screen.findByRole('button', { name: 'Add period' }));
+    await userEvent.selectOptions(screen.getByTestId('period-group-select'), '+ Add a new group');
     await userEvent.type(screen.getByTestId('period-group'), 'Club');
     await userEvent.click(screen.getByRole('button', { name: /^Beam · Coworkers.*2012.*Edit$/ }));
     await userEvent.click(within(screen.getByTestId('edit-period-dialog')).getByRole('button', { name: 'Delete period' }));
@@ -133,6 +134,25 @@ describe('TimelineView', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move into another group' }));
     await userEvent.click(within(screen.getByTestId('move-group-dialog')).getByRole('button', { name: 'Coworkers' }));
     expect(update).toHaveBeenLastCalledWith(7, { parentId: 5 });
+  });
+
+  it('lists groups and subgroups to pick from, and types only a new one', async () => {
+    const create = vi.spyOn(api.periods, 'create').mockResolvedValue({} as never);
+    setup({}, [COWORKERS, { id: 6, name: 'Echo', sortOrder: 1, parentId: 5 }]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add period' }));
+    await userEvent.click(within(screen.getByTestId('period-person-results')).getByRole('button', { name: /Beam/ }));
+    const select = screen.getByLabelText('Group');
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(
+      ['Choose a group', 'Coworkers', 'Coworkers › Echo', '+ Add a new group'],
+    );
+    expect(screen.queryByTestId('period-group')).not.toBeInTheDocument();
+    await userEvent.type(screen.getByTestId('period-from'), '2019');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose a person, a group');
+
+    await userEvent.selectOptions(select, 'Coworkers › Echo');
+    await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
+    expect(create).toHaveBeenLastCalledWith({ personId: 2, groupName: 'Echo', fromYear: 2019, toYear: null });
   });
 
   it('offers no change when read-only', async () => {

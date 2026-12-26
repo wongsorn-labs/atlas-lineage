@@ -89,7 +89,7 @@ export function AddPeriodDialog({ open, onOpenChange, person, trigger }: AddPeri
       savedContact.current = null;
       choose(null);
       setQuery('');
-      setDraft({ ...draft, fromYear: '', toYear: '' });
+      setDraft({ ...draft, fromYear: '', toYear: '', newGroup: false });
       if (person) onOpenChange(false);
     } catch (e) {
       setError((e as Error).message);
