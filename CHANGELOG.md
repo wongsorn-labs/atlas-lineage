@@ -1,3 +1,10 @@
+# [0.10.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.9.0...v0.10.0) (2026-12-26)
+
+
+### Features
+
+* **web:** pick birthplace down to subdistrict ([18c5fea](https://github.com/wongsorn-labs/atlas-lineage/commit/18c5feaaf5798bd5af7a26307e53b1d88f4f7aab))
+
 # [0.9.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.8.1...v0.9.0) (2026-12-25)
 
 

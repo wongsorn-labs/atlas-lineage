@@ -1,7 +1,7 @@
 {
   "name": "atlas-lineage",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "scripts": {
     "dev": "concurrently \"pnpm --filter @wongsorn-labs/atlas-lineage-api dev\" \"pnpm --filter @wongsorn-labs/atlas-lineage-web dev\"",
     "build": "pnpm --filter @wongsorn-labs/atlas-lineage-web build",
