@@ -161,7 +161,7 @@ capabilities:
 
   - name: timeline
     spec: specs/timeline/spec.md
-    requirements: 5
+    requirements: 6
     status: implemented
     notes: >-
       knowledge_groups and knowledge_periods. Groups are unique by

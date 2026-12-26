@@ -1,3 +1,10 @@
+# [0.11.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.10.0...v0.11.0) (2026-12-26)
+
+
+### Features
+
+* **web:** pick a period's group from a list ([9b49b08](https://github.com/wongsorn-labs/atlas-lineage/commit/9b49b08bd80b671b53db57a99e59c9690a3cbafe))
+
 # [0.10.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.9.0...v0.10.0) (2026-12-26)
 
 
