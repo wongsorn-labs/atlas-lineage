@@ -1,3 +1,12 @@
+# [0.12.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* **api:** serve birthdays as a calendar feed ([dbeaf6f](https://github.com/wongsorn-labs/atlas-lineage/commit/dbeaf6fba807bd59ad2308d6df6ab8157a3d2f3a))
+* **db:** store a private calendar link per user ([06bd370](https://github.com/wongsorn-labs/atlas-lineage/commit/06bd370f5eb83d4ed6d43a5f687b887f4f488061))
+* **web:** list birthdays and link a calendar ([f9b698a](https://github.com/wongsorn-labs/atlas-lineage/commit/f9b698a0746646bd57f5469cb4c2cfcdee2391a4))
+
 # [0.11.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.10.0...v0.11.0) (2026-12-26)
 
 
