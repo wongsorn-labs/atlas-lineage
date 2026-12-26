@@ -10,7 +10,7 @@ The system SHALL use one top bar on every screen size, with no sidebar, and SHAL
 
 #### Scenario: Top bar contents
 - **WHEN** a signed-in user opens the app
-- **THEN** the top bar shows the group switcher, a person search and a user menu, and one button adds a person: a labelled one in the bar on phones, a floating one otherwise
+- **THEN** the top bar shows the group switcher, a person search, a birthdays button and a user menu, and one button adds a person: a labelled one in the bar on phones, a floating one otherwise
 
 #### Scenario: User menu
 - **WHEN** the user opens the menu

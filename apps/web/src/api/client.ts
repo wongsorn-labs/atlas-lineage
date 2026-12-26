@@ -20,6 +20,8 @@ import type {
   FieldDefinition,
   HierarchyNode,
   OAuthConsentRequest,
+  CalendarFeed,
+  CalendarFeedSettings,
   KnowledgePeriod,
   MoveToFamilyInput,
   TimelinePerson,
@@ -215,6 +217,13 @@ export const api = {
   },
   timeline: {
     people: () => request<TimelinePerson[]>('/timeline/people'),
+  },
+  calendar: {
+    feed: () => request<{ feed: CalendarFeed | null }>('/calendar/feed'),
+    save: (data: CalendarFeedSettings) =>
+      request<{ feed: CalendarFeed }>('/calendar/feed', { method: 'PUT', body: JSON.stringify(data) }),
+    replaceLink: () => request<{ feed: CalendarFeed }>('/calendar/feed/replace-link', { method: 'POST' }),
+    turnOff: () => request<void>('/calendar/feed', { method: 'DELETE' }),
   },
   periods: {
     list: () => request<KnowledgePeriod[]>('/periods'),

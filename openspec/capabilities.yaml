@@ -7,7 +7,7 @@
 #
 # status values: implemented | gap | in-progress | planned
 
-updated: 2026-12-25
+updated: 2026-12-26
 
 capabilities:
   - name: appearance
@@ -210,3 +210,13 @@ capabilities:
       once the OAuth server is enabled in the Supabase dashboard. The e2e
       suite runs the whole sign-in with a real MCP client against the mock
       Supabase server; it has not been run against Supabase itself.
+
+  - name: birthdays
+    spec: specs/birthdays/spec.md
+    requirements: 3
+    status: implemented
+    notes: >-
+      Upcoming birthdays in the top bar and a private iCalendar link that
+      calendar apps subscribe to (change 2026-12-26-birthday-calendar).
+      Google Calendar ignores the reminders in the file, so its users set one
+      there. Migration 0018 must be applied to production before the release.

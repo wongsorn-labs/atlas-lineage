@@ -138,7 +138,7 @@ export default function App() {
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-(--bg-base)">
-      <TopBar persons={persons} contacts={contacts} onSelectPerson={setSelectedPerson} />
+      <TopBar persons={persons} contacts={contacts} everyone={timelinePeople} onSelectPerson={setSelectedPerson} />
       {/* Views fill everything below the top bar; nothing else takes screen width. */}
       <main className="absolute inset-x-0 bottom-0 top-14">
         <ViewSwitcher value={viewMode} onChange={setViewMode} />

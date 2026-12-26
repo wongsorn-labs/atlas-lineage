@@ -155,3 +155,17 @@ export const personTrees = pgTable('person_trees', {
 }, (table) => ({
   personTreesPersonTreeUidx: uniqueIndex('person_trees_person_tree_uidx').on(table.personId, table.treeId),
 }));
+
+/** A user's private calendar link: their calendar app reads birthdays from it with no sign-in. */
+export const calendarFeeds = pgTable('calendar_feeds', {
+  userId: text('user_id').primaryKey().references(() => profiles.id, { onDelete: 'cascade' }),
+  /** SHA-256 of the link's secret, to find the feed by. */
+  tokenHash: text('token_hash').notNull(),
+  /** The secret itself, encrypted, so the user can see the link again. */
+  token: text('token').notNull(),
+  remindDaysBefore: integer('remind_days_before').notNull().default(3),
+  language: text('language').notNull().default('en'),
+  createdAt: timestamp('created_at').defaultNow(),
+}, (table) => ({
+  calendarFeedsTokenHashUidx: uniqueIndex('calendar_feeds_token_hash_uidx').on(table.tokenHash),
+}));
