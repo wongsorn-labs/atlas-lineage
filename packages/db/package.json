@@ -1,6 +1,6 @@
 {
   "name": "@wongsorn-labs/atlas-lineage-db",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "main": "./dist/index.js",
   "types": "./src/index.ts",
   "exports": {

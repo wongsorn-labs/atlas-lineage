@@ -1,3 +1,10 @@
+## [0.12.1](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.12.0...v0.12.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **web:** end the timeline axis at this year ([093ae3f](https://github.com/wongsorn-labs/atlas-lineage/commit/093ae3f61bf9da9c09501b2efae3ca8aedc1cb95))
+
 # [0.12.0](https://github.com/wongsorn-labs/atlas-lineage/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 
