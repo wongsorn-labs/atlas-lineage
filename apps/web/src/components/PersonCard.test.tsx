@@ -110,7 +110,7 @@ describe('PersonCard', () => {
     await userEvent.click(await screen.findByTestId('edit-period-button'));
     const from = screen.getByTestId('period-from');
     const save = screen.getByRole('button', { name: 'Save changes' });
-    expect(screen.getByTestId('period-group')).toHaveValue('Running club');
+    expect(screen.getByLabelText('Group')).toHaveDisplayValue('Running club');
     expect(from).toHaveValue(2018);
     await userEvent.clear(from);
     await userEvent.type(from, '2016');
