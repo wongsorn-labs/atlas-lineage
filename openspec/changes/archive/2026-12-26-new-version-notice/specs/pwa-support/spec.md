@@ -7,13 +7,13 @@ The system SHALL register a service worker on load, look for new versions while 
 - **WHEN** the production web app boots
 - **THEN** it registers the Workbox-generated service worker immediately
 
-#### Scenario: New version deployed while the app is open
+#### Scenario: New version deployed
 - **WHEN** a new build is deployed and the app is shown again, or an hour has passed since the last check
 - **THEN** the new build is downloaded and a notice offers to update, without reloading the page or losing what is typed in a form
 
-#### Scenario: Updating
-- **WHEN** the user presses "Update" on the notice, or refreshes the page
-- **THEN** the page opens on the new build, even while other tabs are still on the old one
+#### Scenario: Refreshing one of several open tabs
+- **WHEN** a new build is ready and the user presses "Update" on the notice, or refreshes the page, while other tabs stay open
+- **THEN** that tab opens on the new build, and the others offer the update
 
 #### Scenario: Putting it off
 - **WHEN** the user presses "Later"
