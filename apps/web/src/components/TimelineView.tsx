@@ -14,7 +14,7 @@ import {
   SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from '@/lib/timeline';
+import { axisYears, decadeTicks, groupLanes, orderAfterMove, periodPosition, timelineRange } from '@/lib/timeline';
 import { toBuddhistYear } from '@/lib/formatPartialDate';
 import { AddPeriodDialog } from './AddPeriodDialog';
 import { MoveGroupDialog, SubgroupDialog } from './GroupDialogs';
@@ -153,8 +153,8 @@ export function TimelineView({ onSelectPerson, readOnly = false }: TimelineViewP
             <div className="relative md:min-w-[720px]">
               {/* Year axis (wide screens only; phones get a year-sorted list instead) */}
               <div className="relative hidden h-6 border-b border-dashed border-(--border) text-[11px] text-(--text-muted) md:block">
-                {decadeTicks(range).map((y) => (
-                  <span key={y} className="absolute top-0 -translate-x-1/2" style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}>
+                {axisYears(range).map((y) => (
+                  <span key={y} className={`absolute top-0 ${y === range.max ? '-translate-x-full' : '-translate-x-1/2'}`} style={{ left: `${((y - range.min) / (range.max - range.min)) * 100}%` }}>
                     {year(y)}
                   </span>
                 ))}

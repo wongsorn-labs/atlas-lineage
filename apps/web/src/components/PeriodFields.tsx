@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { groupKey, groupLabel, groupTree } from '@wongsorn-labs/atlas-lineage-shared';
-import type { KnowledgePeriod, UpdatePeriodInput } from '@wongsorn-labs/atlas-lineage-shared';
+import { groupKey, groupTree } from '@wongsorn-labs/atlas-lineage-shared';
+import type { KnowledgeGroup, KnowledgePeriod, UpdatePeriodInput } from '@wongsorn-labs/atlas-lineage-shared';
 import { useGroups } from '../hooks/useGroups';
 import { toBuddhistYear, toGregorianYear } from '@/lib/formatPartialDate';
 import { Input } from './ui/input';
@@ -16,6 +16,9 @@ export interface PeriodDraft {
   /** Typing the name of a new group, instead of picking one that exists. */
   newGroup: boolean;
 }
+
+const SELECT =
+  'h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-sm';
 
 /** Values of the group list that are not a group's id. */
 const NEW = 'new';
@@ -52,6 +55,7 @@ interface PeriodFieldsProps {
 /**
  * Group, years and "still in touch", for adding a period and for changing one. The group is picked
  * from a list, so a typing mistake cannot create another one; only a new group's name is typed.
+ * The subgroups of a group are offered once that group is picked.
  */
 export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
   const { t, i18n } = useTranslation();
@@ -60,17 +64,16 @@ export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
   const id = useId();
   const set = (change: Partial<PeriodDraft>) => onChange({ ...draft, ...change });
 
-  const options = groupTree(groups).flatMap(({ group, children }) => [
-    { ...group, label: group.name },
-    ...children.map((child) => ({ ...child, label: groupLabel(child.name, group.name) })),
-  ]);
+  const tree = groupTree(groups);
   const nothingToPick = isSuccess && groups.length === 0;
-  const current = options.find((g) => groupKey(g.name) === groupKey(draft.groupName));
+  const isDraft = (g: KnowledgeGroup) => !draft.newGroup && groupKey(g.name) === groupKey(draft.groupName);
+  // The main group is the one picked, or the one that holds the picked subgroup.
+  const main = tree.find(({ group, children }) => isDraft(group) || children.some(isDraft));
   // A group the list does not hold (yet), such as one that was just created, still shows as picked.
-  const picked = draft.newGroup ? NEW : current ? String(current.id) : draft.groupName ? UNLISTED : '';
+  const picked = draft.newGroup ? NEW : main ? String(main.group.id) : draft.groupName ? UNLISTED : '';
   const pick = (value: string) => {
     if (value === NEW) return set({ newGroup: true, groupName: '' });
-    const group = options.find((g) => String(g.id) === value);
+    const group = groups.find((g) => String(g.id) === value);
     if (group) set({ newGroup: false, groupName: group.name });
   };
 
@@ -82,13 +85,13 @@ export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
           <select
             id={`${id}-group`}
             data-testid="period-group-select"
-            className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-9 md:text-sm"
+            className={SELECT}
             value={picked}
             onChange={(e) => pick(e.target.value)}
           >
             <option value="" disabled>{t('timeline.chooseGroup')}</option>
             {picked === UNLISTED && <option value={UNLISTED}>{draft.groupName}</option>}
-            {options.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            {tree.map(({ group }) => <option key={group.id} value={group.id}>{group.name}</option>)}
             <option value={NEW}>{t('timeline.newGroup')}</option>
           </select>
         )}
@@ -105,6 +108,21 @@ export function PeriodFields({ draft, onChange }: PeriodFieldsProps) {
           />
         )}
       </div>
+      {main && main.children.length > 0 && (
+        <div>
+          <Label htmlFor={`${id}-subgroup`}>{t('timeline.subgroup')}</Label>
+          <select
+            id={`${id}-subgroup`}
+            data-testid="period-subgroup-select"
+            className={SELECT}
+            value={main.children.find(isDraft)?.id ?? main.group.id}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <option value={main.group.id}>{t('timeline.noSubgroup')}</option>
+            {main.children.map((child) => <option key={child.id} value={child.id}>{child.name}</option>)}
+          </select>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <div>
           <Label htmlFor={`${id}-from`}>{t('timeline.from')} {era}</Label>

@@ -243,6 +243,8 @@
   },
   "saving": "กำลังบันทึก…",
   "timeline": {
+    "subgroup": "กลุ่มย่อย",
+    "noSubgroup": "ไม่อยู่ในกลุ่มย่อย",
     "chooseGroup": "เลือกกลุ่ม",
     "newGroup": "+ เพิ่มกลุ่มใหม่",
     "newGroupName": "ชื่อกลุ่มใหม่",

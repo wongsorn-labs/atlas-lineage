@@ -136,21 +136,27 @@ describe('TimelineView', () => {
     expect(update).toHaveBeenLastCalledWith(7, { parentId: 5 });
   });
 
-  it('lists groups and subgroups to pick from, and types only a new one', async () => {
+  it('lists main groups to pick from, then the subgroups of the one picked', async () => {
     const create = vi.spyOn(api.periods, 'create').mockResolvedValue({} as never);
-    setup({}, [COWORKERS, { id: 6, name: 'Echo', sortOrder: 1, parentId: 5 }]);
+    setup({}, [COWORKERS, { id: 6, name: 'Echo', sortOrder: 1, parentId: 5 }, { id: 7, name: 'School', sortOrder: 2, parentId: null }]);
     await userEvent.click(await screen.findByRole('button', { name: 'Add period' }));
     await userEvent.click(within(screen.getByTestId('period-person-results')).getByRole('button', { name: /Beam/ }));
     const select = screen.getByLabelText('Group');
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(
-      ['Choose a group', 'Coworkers', 'Coworkers › Echo', '+ Add a new group'],
+      ['Choose a group', 'Coworkers', 'School', '+ Add a new group'],
     );
     expect(screen.queryByTestId('period-group')).not.toBeInTheDocument();
     await userEvent.type(screen.getByTestId('period-from'), '2019');
     await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Choose a person, a group');
 
-    await userEvent.selectOptions(select, 'Coworkers › Echo');
+    expect(screen.queryByLabelText('Subgroup')).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, 'School');
+    expect(screen.queryByLabelText('Subgroup')).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, 'Coworkers');
+    expect(screen.getByLabelText('Subgroup')).toHaveDisplayValue('Not in a subgroup');
+    await userEvent.selectOptions(screen.getByLabelText('Subgroup'), 'Echo');
+    expect(select).toHaveDisplayValue('Coworkers');
     await userEvent.click(screen.getByRole('button', { name: 'Save period' }));
     expect(create).toHaveBeenLastCalledWith({ personId: 2, groupName: 'Echo', fromYear: 2019, toYear: null });
   });

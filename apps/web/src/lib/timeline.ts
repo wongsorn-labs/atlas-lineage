@@ -6,24 +6,22 @@ export interface TimelineRange {
 }
 
 /**
- * Year range shown on the axis: covers every period, always spans at least
- * ten years so one short period is still readable, and ends no earlier than
- * the current year.
+ * Year range shown on the axis. It always ends at the current year, and starts at the earliest
+ * period or ten years ago, whichever is earlier, so a few recent periods are still readable.
  */
 export function timelineRange(periods: KnowledgePeriod[], currentYear: number): TimelineRange {
-  if (periods.length === 0) return { min: currentYear - 10, max: currentYear };
-  const min = Math.min(...periods.map((p) => p.fromYear));
-  const max = Math.max(currentYear, ...periods.map((p) => p.toYear ?? p.fromYear));
-  const span = max - min;
-  return span >= 10 ? { min, max } : { min, max: min + 10 };
+  return { min: Math.min(currentYear - 10, ...periods.map((p) => p.fromYear)), max: currentYear };
 }
 
-/** Left and width as percentages of the axis. Ongoing periods run to the axis end. */
+/** Width in percent below which a card could not be seen or tapped. */
+const MIN_WIDTH = 4;
+
+/** Left and width as percentages of the axis. Ongoing periods, and any that end in the future, run to its end. */
 export function periodPosition(period: KnowledgePeriod, range: TimelineRange): { left: number; width: number } {
   const total = Math.max(1, range.max - range.min);
-  const end = period.toYear ?? range.max;
-  const left = ((period.fromYear - range.min) / total) * 100;
-  const width = Math.max(((end - period.fromYear) / total) * 100, 4);
+  const end = Math.min(period.toYear ?? range.max, range.max);
+  const left = Math.min(((period.fromYear - range.min) / total) * 100, 100 - MIN_WIDTH);
+  const width = Math.max(((end - period.fromYear) / total) * 100, MIN_WIDTH);
   return { left, width: Math.min(width, 100 - left) };
 }
 
@@ -53,4 +51,10 @@ export function orderAfterMove(tree: GroupNode<KnowledgeGroup>[], parentId: numb
     group.id,
     ...(group.id === parentId ? siblings : children.map((c) => c.id)),
   ]);
+}
+
+/** The years written on the axis: its last year, and each decade that leaves room for it. */
+export function axisYears(range: TimelineRange): number[] {
+  const room = (range.max - range.min) * 0.06;
+  return [...decadeTicks(range).filter((y) => range.max - y >= room), range.max];
 }

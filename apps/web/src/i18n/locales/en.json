@@ -250,6 +250,8 @@
   },
   "saving": "Saving…",
   "timeline": {
+    "subgroup": "Subgroup",
+    "noSubgroup": "Not in a subgroup",
     "chooseGroup": "Choose a group",
     "newGroup": "+ Add a new group",
     "newGroupName": "Name of the new group",
